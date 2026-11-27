@@ -1,15 +1,10 @@
 // Load environment variables from server/.env before reading process.env
 import 'dotenv/config';
 import express from 'express';
-import pg from 'pg';
+import pool from './db/pool.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
-
-// A Pool reuses open PostgreSQL connections across incoming requests
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-});
 
 // Parse incoming JSON request bodies into req.body
 app.use(express.json());
