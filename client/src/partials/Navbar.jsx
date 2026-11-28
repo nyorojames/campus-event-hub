@@ -26,6 +26,16 @@ export default function Navbar({ user, authLoading, onLogout }) {
             <Nav.Link as={Link} to="/clubs">
               Clubs
             </Nav.Link>
+            {user && (user.role === 'club_rep' || user.role === 'admin') && (
+              <Nav.Link as={Link} to="/rep">
+                Club Panel
+              </Nav.Link>
+            )}
+            {user && user.role === 'admin' && (
+              <Nav.Link as={Link} to="/admin">
+                Admin
+              </Nav.Link>
+            )}
           </Nav>
 
           {!authLoading && (

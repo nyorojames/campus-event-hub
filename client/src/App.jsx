@@ -7,6 +7,9 @@ import HomeView from './views/HomeView.jsx';
 import PlaceholderView from './views/PlaceholderView.jsx';
 import LoginView from './views/LoginView.jsx';
 import RegisterView from './views/RegisterView.jsx';
+import RepPanelView from './views/RepPanelView.jsx';
+import AdminView from './views/AdminView.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -77,6 +80,30 @@ export default function App() {
           <Route
             path="/register"
             element={<RegisterView user={user} onAuthSuccess={setUser} />}
+          />
+          <Route
+            path="/rep"
+            element={
+              <ProtectedRoute
+                user={user}
+                authLoading={authLoading}
+                allowedRoles={['club_rep', 'admin']}
+              >
+                <RepPanelView />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute
+                user={user}
+                authLoading={authLoading}
+                allowedRoles={['admin']}
+              >
+                <AdminView />
+              </ProtectedRoute>
+            }
           />
         </Routes>
       </Container>
