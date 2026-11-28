@@ -33,6 +33,11 @@ export const loginRules = [
     .isString()
     .notEmpty()
     .withMessage('Password is required'),
+  body('rememberMe')
+    .optional()
+    .isBoolean()
+    .withMessage('Remember me must be true or false')
+    .toBoolean(),
 ];
 
 // Reusable middleware: stops invalid requests with 400 before the controller runs

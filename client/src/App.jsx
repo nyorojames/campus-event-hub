@@ -1,14 +1,63 @@
+import { useEffect, useState } from 'react';
 import { Container } from 'react-bootstrap';
 import { Route, Routes } from 'react-router-dom';
 import Navbar from './partials/Navbar.jsx';
 import Footer from './partials/Footer.jsx';
 import HomeView from './views/HomeView.jsx';
 import PlaceholderView from './views/PlaceholderView.jsx';
+import LoginView from './views/LoginView.jsx';
+import RegisterView from './views/RegisterView.jsx';
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // Ask Express who is logged in on initial page load / refresh
+    async function loadCurrentUser() {
+      try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            setUser(data.user || null);
+          }
+        }
+      } catch {
+        // Leave user as null if backend is unreachable
+      } finally {
+        if (!cancelled) {
+          setAuthLoading(false);
+        }
+      }
+    }
+
+    loadCurrentUser();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleLogout() {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } finally {
+      setUser(null);
+    }
+  }
+
   return (
     <div className="d-flex flex-column min-vh-100">
-      <Navbar />
+      <Navbar
+        user={user}
+        authLoading={authLoading}
+        onLogout={handleLogout}
+      />
 
       <Container as="main" className="flex-grow-1">
         <Routes>
@@ -20,6 +69,14 @@ export default function App() {
           <Route
             path="/clubs"
             element={<PlaceholderView title="Clubs" />}
+          />
+          <Route
+            path="/login"
+            element={<LoginView user={user} onAuthSuccess={setUser} />}
+          />
+          <Route
+            path="/register"
+            element={<RegisterView user={user} onAuthSuccess={setUser} />}
           />
         </Routes>
       </Container>

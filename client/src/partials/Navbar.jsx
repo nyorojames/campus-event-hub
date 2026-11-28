@@ -1,7 +1,13 @@
-import { Container, Nav, Navbar as BootstrapNavbar } from 'react-bootstrap';
+import {
+  Badge,
+  Button,
+  Container,
+  Nav,
+  Navbar as BootstrapNavbar,
+} from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 
-export default function Navbar() {
+export default function Navbar({ user, authLoading, onLogout }) {
   return (
     <BootstrapNavbar bg="dark" variant="dark" expand="md" className="mb-4">
       <Container>
@@ -21,6 +27,41 @@ export default function Navbar() {
               Clubs
             </Nav.Link>
           </Nav>
+
+          {!authLoading && (
+            <Nav className="align-items-md-center gap-2">
+              {user ? (
+                <>
+                  <span className="navbar-text text-light">
+                    {user.name}{' '}
+                    <Badge bg="secondary">{user.role}</Badge>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline-light"
+                    size="sm"
+                    onClick={onLogout}
+                  >
+                    Log out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Nav.Link as={Link} to="/login">
+                    Sign in
+                  </Nav.Link>
+                  <Button
+                    as={Link}
+                    to="/register"
+                    variant="outline-light"
+                    size="sm"
+                  >
+                    Create account
+                  </Button>
+                </>
+              )}
+            </Nav>
+          )}
         </BootstrapNavbar.Collapse>
       </Container>
     </BootstrapNavbar>

@@ -6,6 +6,7 @@ import {
 } from '../models/userModel.js';
 
 const SALT_ROUNDS = 10;
+const REMEMBER_ME_MAX_AGE = 1000 * 60 * 60 * 24 * 30; // 30 days in ms
 
 const cookieClearOptions = {
   httpOnly: true,
@@ -57,7 +58,7 @@ export async function register(req, res) {
 }
 
 export async function login(req, res) {
-  const { email, password } = req.body;
+  const { email, password, rememberMe } = req.body;
 
   try {
     const row = await findUserByEmail(email);
@@ -73,6 +74,13 @@ export async function login(req, res) {
     // Regenerate session ID on login to prevent session fixation attacks
     await regenerateSession(req);
     req.session.userId = row.id;
+    if (rememberMe) {
+      // Persistent HttpOnly cookie: survives closing and reopening the browser
+      req.session.cookie.maxAge = REMEMBER_ME_MAX_AGE;
+    } else {
+      // Session-only cookie: survives page refreshes, clears when browser closes
+      req.session.cookie.expires = false;
+    }
     await saveSession(req);
 
     // Return only safe fields — never include password_hash
