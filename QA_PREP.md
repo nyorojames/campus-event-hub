@@ -5,7 +5,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 ---
 
-## 1. Project Architecture, MVC & Request Flow (Days 1–3)
+## 1. Project Architecture, MVC & Request Flow (Days 1–4)
 
 ### High-level split: Express vs. React
 - **Express (`server/`) owns all security, data, and server-rendered/special routes:** database queries, sessions, roles, club ownership checks, CSRF validation, Turkish-safe slugs, visitor/online counters, image upload checks, and `/sitemap.xml`.
@@ -24,14 +24,15 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 - **How is the project organized in MVC?**
   - **Backend (`server/src/`):**
-    - **`models/` (`healthModel.js`, `userModel.js`):** plain parameterized `pg` SQL queries only—no knowledge of HTTP `req`/`res`.
-    - **`controllers/` (`healthController.js`, `authController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
-    - **`routes/` (`healthRoutes.js`, `authRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
-    - **`middleware/` (`session.js`, `validators/authValidator.js`):** shared request pipeline checks (session loading, input validation before controllers run, plus Day 4 role/ownership and Day 5 CSRF checks).
+    - **`models/` (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`):** plain parameterized `pg` SQL queries only—no knowledge of HTTP `req`/`res`.
+    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
+    - **`routes/` (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
+    - **`middleware/` (`session.js`, `authMiddleware.js`, `validators/authValidator.js`):** shared request pipeline checks (session loading, authentication/role/ownership enforcement, and input validation before controllers run; Day 5 adds CSRF).
     - **`db/` (`pool.js`, `seed.js`):** shared PostgreSQL pool and database seed script.
   - **Frontend (`client/src/` — the View layer):**
-    - **`views/` (`HomeView.jsx`, `PlaceholderView.jsx`):** one component per page/route.
+    - **`views/` (`HomeView.jsx`, `PlaceholderView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`):** one component per page/route.
     - **`partials/` (`Navbar.jsx`, `Footer.jsx`):** shared layout chrome reused across all routes in `App.jsx`.
+    - **`components/` (`ProtectedRoute.jsx`):** reusable route-guard/UI helpers.
   - **Example 5-step trace (`POST /api/auth/register`):**
     `server/src/index.js` (`express.json()` + `sessionMiddleware` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser`) → `db/pool.js` → PostgreSQL.
 
@@ -119,9 +120,37 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 ### Why did the `session` table appear only after the first register/login?
 `connect-pg-simple` (`v10`) creates the `session` table (`createTableIfMissing: true`) **lazily** on the very first store read or write (`get`/`set`). Because `server/src/middleware/session.js` sets `saveUninitialized: false`, anonymous requests like `GET /api/health` never create an empty session—and the `session` table is automatically created the moment the first user registers or logs in.
 
+### How does "Remember Me" work securely?
+*(Implemented in `client/src/views/LoginView.jsx`, `server/src/middleware/validators/authValidator.js`, and `server/src/controllers/authController.js`.)*
+- We **never** store a password or raw credentials in a browser cookie.
+- Instead, `rememberMe` (checked by default in `LoginView.jsx`) controls the expiration of the existing `HttpOnly` `connect.sid` session cookie inside `authController.login`:
+  - **Checked (`rememberMe: true`):** sets `req.session.cookie.maxAge = 30 days`, sending a **persistent `HttpOnly` cookie** that survives closing and reopening the browser (and `connect-pg-simple` sets `session.expire` 30 days ahead in PostgreSQL).
+  - **Unchecked (`rememberMe: false`):** sets `req.session.cookie.expires = false`, sending a **browser-session cookie** that survives page refreshes (`F5`) and clears automatically when the browser closes.
+
 ---
 
-## 4. Section 9 Oral-Exam Questions (`PLAN.md`)
+## 4. Roles, Ownership & Route Guards (Day 4 Implemented)
+
+### `401 Unauthorized` vs. `403 Forbidden`
+- **`401 Unauthorized` ("Who are you?"):** visitor is not logged in (no valid `req.session.userId`, or user account no longer exists in `users`).
+- **`403 Forbidden` ("I know who you are, and you aren't allowed"):** user *is* logged in, but their `role` or `club_reps` membership does not permit that action.
+
+### How `authMiddleware.js` and `clubRepModel.js` enforce permissions
+- **`requireLogin` (`server/src/middleware/authMiddleware.js`):** checks `req.session?.userId`, loads fresh `{ id, name, email, role }` from PostgreSQL via `findUserById`, destroys stale sessions if the user was deleted, and attaches `req.user` before calling `next()`. Always runs **first** in protected route chains.
+- **`requireRole(...allowedRoles)`:** a **higher-order function** (returns an Express `(req, res, next)` closure remembering `allowedRoles`, e.g., `requireRole('club_rep', 'admin')`). Must run after `requireLogin`.
+- **`requireClubOwnership(resolveClubId)`:**
+  1. Rejects regular `'student'` users immediately (`403`) *before* querying `posts` or `albums` (prevents probing private IDs).
+  2. Resolves the target `clubId` (`getClubIdFromParam`, `getClubIdFromBody`, `getClubIdFromPostParam`, or `getClubIdFromAlbumParam`), returning `400`/`404` for invalid or missing IDs.
+  3. **Never trusts `req.body.clubId` when editing an existing post:** `getClubIdFromPostParam` queries `posts.club_id` directly in PostgreSQL (`findPostClubId`) so Rep A cannot spoof Club A's ID while editing Club B's `postId`.
+  4. Lets `'admin'` straight through; for `'club_rep'`, checks `club_reps` via `isClubRep(req.user.id, resolved.clubId)` and returns `403` (`You can only manage your own club`) if not linked.
+
+### Small implementation details worth knowing
+- **Why `COUNT(*)::int` in `server/src/models/adminModel.js`?** PostgreSQL's `COUNT(*)` returns a 64-bit `bigint`, which the `pg` driver converts to a JS string (`"3"`) to avoid precision loss. `::int` casts it into a JSON number (`3`).
+- **Why does `client/src/components/ProtectedRoute.jsx` check `if (authLoading)` first?** When refreshing `/admin`, `user` is `null` briefly until `GET /api/me` answers. Waiting for `authLoading` shows a spinner instead of falsely kicking a logged-in admin back to `/login`.
+
+---
+
+## 5. Section 9 Oral-Exam Questions (`PLAN.md`)
 
 ### 1. How does a login session work, and where is it stored?
 *(Implemented in `server/src/middleware/session.js`, `server/src/controllers/authController.js`, and `server/src/models/userModel.js`.)*
@@ -143,13 +172,13 @@ When a user registers or logs in, `authController` verifies credentials, regener
 *(To be completed on Day 7 when the Turkish-safe slugify utility is written.)*
 
 ### 6. How do you stop a rep from editing another club's posts?
-*(Database foundation built on Day 1; middleware to be implemented on Day 4.)*
-- **Database side (built):** Every post has a `club_id`, and `club_reps (user_id, club_id)` maps each representative to the exact club(s) they are allowed to manage.
-- **Server enforcement (Day 4):** `requireClubOwnership` will look up the target post's `club_id` on the server and check `club_reps` for `(req.session.userId, post.club_id)` (bypassing only for `admin`). If no matching row exists, Express returns `403 Forbidden`.
+*(Implemented on Day 4 in `server/src/models/clubRepModel.js`, `server/src/middleware/authMiddleware.js`, and `server/src/routes/accessRoutes.js`.)*
+- **Database side:** Every post stores `club_id`, and `club_reps (user_id, club_id)` lists which clubs each rep is allowed to manage.
+- **Server enforcement (`requireLogin` → `requireClubOwnership(getClubIdFromPostParam)`):** `getClubIdFromPostParam` ignores any `clubId` sent in the request body and looks up the post's real `club_id` from PostgreSQL (`findPostClubId`). Admins bypass the check; for a `club_rep`, `isClubRep(req.user.id, clubId)` queries `club_reps` and returns `403 Forbidden` if there is no matching row.
 
 ### 7. Why is hiding a button in React not enough?
-*(To be expanded with examples on Day 4.)*
-React runs in the user's browser, where anyone can open DevTools, inspect network requests, or send a direct `POST`/`PUT`/`DELETE` request via `curl` or `fetch` bypassing the UI entirely. Real authorization must always be enforced on Express middleware before touching the database.
+*(Implemented on Day 4 across `client/src/partials/Navbar.jsx`, `client/src/components/ProtectedRoute.jsx`, and Express `accessRoutes.js`.)*
+React runs entirely in the user's browser: anyone can type `/admin` directly in the address bar, inspect or modify React state in DevTools, or bypass the UI altogether with `curl` / `fetch('/api/admin/overview')`. Hiding links in `Navbar.jsx` and blocking routes in `ProtectedRoute.jsx` are **UX only**; real security is enforced on the Express server (`requireLogin`, `requireRole`, `requireClubOwnership`), which returns `401`/`403` regardless of what the client displays.
 
 ### 8. How does the post approval flow work, and who can do each step?
 *(Database constraint built on Day 1; routes to be implemented on Days 7–8.)*
@@ -169,7 +198,7 @@ Events and announcements share almost every column (`club_id`, `author_id`, `cat
 *(To be completed on Day 12 when `/sitemap.xml` is implemented.)*
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
-*(Database side built on Day 1; role/ownership middleware & UI to be added on Day 4.)*
+*(Database & Day 4 enforcement implemented; Admin user-role UI to be added on Day 13.)*
 - **Database level (`schema.sql`):** Update the `CHECK (role IN ('student', 'club_rep', 'admin'))` constraint on `users.role` (via `ALTER TABLE users DROP CONSTRAINT ...; ADD CONSTRAINT ...`).
-- **Backend authorization (Day 4):** Update the `requireRole(...)` middleware calls on the relevant Express routes.
-- **Frontend UI (Day 4 & Day 13):** Update conditional UI/navigation (`partials/Navbar.jsx`, views) and the Admin user-role selector so the new role can be assigned and used.
+- **Backend authorization (`server/src/routes/*Routes.js` & `server/src/middleware/authMiddleware.js`):** Update the `requireRole(...)` calls on the relevant Express routes (or `requireClubOwnership` if club-level rules change).
+- **Frontend UI (`client/src/partials/Navbar.jsx`, `client/src/App.jsx` `<ProtectedRoute allowedRoles={...}>`, and Day 13 `AdminView.jsx`):** Update the visible navigation links, `allowedRoles` props, and the Admin role selector.
