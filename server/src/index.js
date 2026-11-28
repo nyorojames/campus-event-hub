@@ -3,6 +3,7 @@ import 'dotenv/config';
 import express from 'express';
 import pool from './db/pool.js';
 import sessionMiddleware from './middleware/session.js';
+import authRoutes from './routes/auth.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -12,6 +13,9 @@ app.use(express.json());
 
 // Attach req.session backed by PostgreSQL (`session` table)
 app.use(sessionMiddleware);
+
+// Mount authentication routes (/api/auth/* and /api/me)
+app.use('/api', authRoutes);
 
 // Health check route: verifies Express is up and can query PostgreSQL
 app.get('/api/health', async (req, res) => {
