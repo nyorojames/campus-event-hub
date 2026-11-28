@@ -6,7 +6,7 @@ export default function LoginView({ user, onAuthSuccess }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -97,7 +97,7 @@ export default function LoginView({ user, onAuthSuccess }) {
             type="checkbox"
             id="login-remember"
             name="rememberMe"
-            label="Remember me for 30 days"
+            label="Remember Me"
             className="mb-3"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
