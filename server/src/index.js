@@ -4,6 +4,7 @@ import express from 'express';
 import sessionMiddleware from './middleware/session.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import { me } from './controllers/authController.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -12,9 +13,10 @@ const port = process.env.PORT || 3000;
 app.use(express.json());
 app.use(sessionMiddleware);
 
-// API route modules
+// API routes
 app.use('/api', healthRoutes);
-app.use('/api', authRoutes);
+app.use('/api/auth', authRoutes);
+app.get('/api/me', me);
 
 app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);

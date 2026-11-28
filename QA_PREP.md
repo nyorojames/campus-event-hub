@@ -5,17 +5,45 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 ---
 
-## 1. Project Architecture & Request Flow (Days 1–2)
+## 1. Project Architecture, MVC & Request Flow (Days 1–3)
 
 ### High-level split: Express vs. React
 - **Express (`server/`) owns all security, data, and server-rendered/special routes:** database queries, sessions, roles, club ownership checks, CSRF validation, Turkish-safe slugs, visitor/online counters, image upload checks, and `/sitemap.xml`.
-- **React (`client/`) is only the UI:** displays data from `/api/*`, navigates between views via `react-router-dom`, and sends user actions to Express. Hiding a button in React is for UX only, never security.
+- **React (`client/`) is only the UI (the View layer):** displays data from `/api/*`, navigates between views via `react-router-dom`, and sends user actions to Express. Hiding a button in React is for UX only, never security.
 
 ### End-to-end request flow (`GET /api/health`)
-1. **Browser → Vite (`http://localhost:5173`):** When `HomePage` mounts in `client/src/App.jsx`, `useEffect` calls `fetch('/api/health')` (a relative URL on port `5173`).
+1. **Browser → Vite (`http://localhost:5173`):** When `HomeView` mounts in `client/src/views/HomeView.jsx`, `useEffect` calls `fetch('/api/health', { credentials: 'include' })` (a relative URL on port `5173`).
 2. **Vite proxy → Express (`http://localhost:3000`):** `client/vite.config.js` configures `server.proxy: { '/api': 'http://localhost:3000' }`, forwarding `/api/health` to Express without stripping `/api`.
-3. **Express → PostgreSQL (`localhost:5432/campus_hub`):** Express runs `app.use(express.json())`, matches `app.get('/api/health', ...)` in `server/src/index.js`, and runs `pool.query('SELECT NOW()')` through the shared `pg.Pool` in `server/src/db/pool.js`.
-4. **PostgreSQL → Express → Vite → Browser:** PostgreSQL returns the timestamp row (`result.rows[0].now`), Express sends `200` JSON (`{ ok: true, time: "..." }`), Vite hands it back to the browser, and React stores it in state (`setHealth(data)`) and renders the Bootstrap alert.
+3. **Express MVC pipeline (`server/src/`):**
+   - `index.js` runs `express.json()` and `sessionMiddleware`, then passes `/api/health` to `routes/healthRoutes.js`.
+   - `routes/healthRoutes.js` maps `GET /health` to `checkHealth` in `controllers/healthController.js`.
+   - `controllers/healthController.js` calls `getDatabaseTime()` in `models/healthModel.js`, which queries `SELECT NOW()` via the shared `pg.Pool` in `server/src/db/pool.js`.
+4. **PostgreSQL → Express → Vite → Browser:** PostgreSQL returns the timestamp (`result.rows[0].now`), the controller sends `200` JSON (`{ ok: true, time: "..." }`), Vite hands it back to the browser, and `HomeView` stores it in state (`setHealth(data)`) and renders the Bootstrap alert.
+
+### MVC Architecture & Routing (likely oral-exam questions)
+
+- **How is the project organized in MVC?**
+  - **Backend (`server/src/`):**
+    - **`models/` (`healthModel.js`, `userModel.js`):** plain parameterized `pg` SQL queries only—no knowledge of HTTP `req`/`res`.
+    - **`controllers/` (`healthController.js`, `authController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
+    - **`routes/` (`healthRoutes.js`, `authRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
+    - **`middleware/` (`session.js`, `validators/authValidator.js`):** shared request pipeline checks (session loading, input validation before controllers run, plus Day 4 role/ownership and Day 5 CSRF checks).
+    - **`db/` (`pool.js`, `seed.js`):** shared PostgreSQL pool and database seed script.
+  - **Frontend (`client/src/` — the View layer):**
+    - **`views/` (`HomeView.jsx`, `PlaceholderView.jsx`):** one component per page/route.
+    - **`partials/` (`Navbar.jsx`, `Footer.jsx`):** shared layout chrome reused across all routes in `App.jsx`.
+  - **Example 5-step trace (`POST /api/auth/register`):**
+    `server/src/index.js` (`express.json()` + `sessionMiddleware` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser`) → `db/pool.js` → PostgreSQL.
+
+- **Why React instead of EJS templates (and why not mix both)?**
+  Express requires Node.js on the backend, while React and EJS both perform the exact same **V (View)** job: EJS renders HTML templates on the server (`views/*.ejs`, `views/partials/*.ejs`), whereas React renders UI components in the browser from JSON APIs (`client/src/views/*.jsx`, `client/src/partials/*.jsx`). Mixing both would maintain two separate navbars and rendering engines, so we keep Express focused on Models, Controllers, Routes, and Middleware while React owns the View layer.
+
+- **Why do backend routes start with `/api` instead of `/auth` directly?**
+  1. **Avoids route collisions with React:** React owns browser page URLs like `/login`, `/clubs`, `/announcements`, and `/admin`. Prefixing every JSON endpoint with `/api` (`/api/auth/login`, `/api/me`, `/api/health`) cleanly separates HTML page routes from backend JSON routes.
+  2. **Single Vite proxy rule:** `client/vite.config.js` only needs one proxy entry (`'/api': 'http://localhost:3000'`) instead of duplicating rules for `/auth`, `/me`, `/clubs`, `/events`, and `/admin`.
+
+- **Why mount `app.use('/api/auth', authRoutes)` in `server/src/index.js`?**
+  Mounting the `/api/auth` prefix once in `index.js` avoids repeating `/auth` on every line inside `routes/authRoutes.js` (so it simply declares `/register`, `/login`, and `/logout`), while `app.get('/api/me', me)` keeps `/api/me` at its own clean top-level path per `PLAN.md`.
 
 ### Key Day 1–2 implementation choices (likely oral-exam follow-ups)
 - **Why proxy `/api` through Vite instead of calling `http://localhost:3000` directly from React?**
@@ -23,10 +51,10 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 - **Why `"type": "module"` and `node --watch src/index.js` in `server/package.json`?**
   `"type": "module"` enables standard ES module `import` / `export` syntax instead of legacy `require()`. `node --watch` uses Node's built-in file watcher to restart Express on save without installing `nodemon`.
 - **Why a shared `pg.Pool` in `server/src/db/pool.js` instead of opening a new client per request?**
-  Opening a fresh TCP connection + Postgres authentication on every HTTP request is slow. A `Pool` keeps reusable connections ready and acts as a single source of truth shared by `server/src/index.js`, future route files, and `server/src/db/seed.js`.
+  Opening a fresh TCP connection + Postgres authentication on every HTTP request is slow. A `Pool` keeps reusable connections ready and acts as a single source of truth shared by models and `server/src/db/seed.js`.
 - **Why `server/.env` and `.gitignore`?**
   Secrets (`DATABASE_URL`, `SESSION_SECRET`) never belong in Git history. Root `.gitignore` ignores `.env`, `node_modules/`, and `server/uploads/` at any folder depth. `import 'dotenv/config'` reads `server/.env` into `process.env` at startup.
-- **Why `as={Link}` on Bootstrap `<Nav.Link>` and `cancelled` inside `useEffect` (`client/src/App.jsx`)?**
+- **Why `as={Link}` on Bootstrap `<Nav.Link>` (`client/src/partials/Navbar.jsx`) and `cancelled` inside `useEffect` (`client/src/views/HomeView.jsx`)?**
   `as={Link}` renders a React Router `<Link>` instead of `<a href>` so switching tabs updates the view in JavaScript without reloading the whole page. The `cancelled` cleanup flag prevents calling `setState` if the user navigates away (or React `StrictMode` remounts in dev) before `fetch` finishes.
 - **Why check `if (!res.ok)` after `fetch('/api/health')`?**
   `fetch` only throws on network failures, *not* on HTTP `400`/`500` responses. Checking `res.ok` ensures an Express `500` error is caught and displayed in the red error `<Alert>`.
@@ -57,7 +85,7 @@ Parent tables with no foreign keys (`users`, `campuses`, `categories`) come firs
 - **Why store file paths (`clubs.logo_path`, `photos.path`) instead of image bytes in PostgreSQL?**
   Storing raw images as binary blobs bloats the database and slows queries/backups. Uploaded files will live on disk in `server/uploads/` (git-ignored), while PostgreSQL stores only the relative path string.
 - **Why is `session` not in `schema.sql`?**
-  `connect-pg-simple` creates and manages the `session` table automatically starting on Day 3.
+  `connect-pg-simple` creates and manages the `session` table automatically (`sid`, `sess`, `expire`, and index `IDX_session_expire`) starting on Day 3.
 
 ### Seed script design (`server/src/db/seed.js`)
 - **Parameterized SQL (`$1, $2, ...`):** keeps SQL structure separate from values, preventing SQL injection and cleanly handling Turkish UTF-8 characters (`Ballıca Kampüsü`, `Kültür & Sanat`).
@@ -67,7 +95,7 @@ Parent tables with no foreign keys (`users`, `campuses`, `categories`) come firs
 
 ---
 
-## 3. Cookie Sessions vs. `localStorage` / `sessionStorage` vs. Server RAM (Day 3 Design)
+## 3. Sessions & Authentication Mechanics (Day 3 Implemented)
 
 ### Why use an `HttpOnly` session cookie instead of browser `localStorage` / `sessionStorage`?
 - **XSS protection:** Anything stored in `localStorage` or `sessionStorage` can be read by any JavaScript running on the page (`localStorage.getItem(...)`). If an XSS bug ever happens, tokens in browser storage can be stolen immediately. An **`HttpOnly` cookie** cannot be read by browser JavaScript (`document.cookie` hides it).
@@ -79,18 +107,30 @@ Parent tables with no foreign keys (`users`, `campuses`, `categories`) come firs
 - **Production-safe & no memory leaks:** Express's built-in `MemoryStore` leaks memory and fails across multiple server instances; PostgreSQL handles expiry and pruning cleanly.
 - **Powers the "Online user count" rubric item (Day 12):** Because every active session is a row in the PostgreSQL `session` table, Express can query how many sessions were active in the last 5 minutes with plain SQL—something impossible if auth lived only in browser `localStorage`.
 
+### What do `regenerateSession`, `saveSession`, and `destroySession` in `server/src/controllers/authController.js` do, and why wrap them in `new Promise(...)`?
+- **`regenerateSession(req)` (`req.session.regenerate`):** discards any pre-existing session ID and issues a brand-new `connect.sid` on register/login. This prevents **session fixation** (an attacker tricking a user on a shared browser into logging in with a known session cookie).
+- **`saveSession(req)` (`req.session.save`):** forces `express-session` to flush `req.session.userId` to PostgreSQL *before* Express sends the HTTP response, preventing race conditions where a quick follow-up `GET /api/me` hits Postgres before the row is written.
+- **`destroySession(req)` (`req.session.destroy`):** deletes the session row from PostgreSQL on `POST /api/auth/logout` (paired with `res.clearCookie('connect.sid', cookieClearOptions)` so the browser removes the cookie too).
+- **Why wrap them in `new Promise(...)`?** `express-session` uses older Node callbacks instead of Promises, so you cannot write `await req.session.save()` directly. Wrapping `(err) => (err ? reject(err) : resolve())` converts callbacks into Promises so `register`, `login`, `logout`, and `me` can use clean `async/await` with one `try/catch`.
+
+### Why is there a `GET /api/me` route?
+When a logged-in user refreshes the page (`F5`), React's in-memory state (`useState`) resets, and React's JavaScript cannot read the `HttpOnly` `connect.sid` cookie to check who is logged in. Calling `GET /api/me` sends the cookie automatically to Express, which checks `req.session.userId`, queries fresh `{ id, name, email, role }` from `users` (so role changes apply immediately), and returns `{ user }` or `{ user: null }`.
+
+### Why did the `session` table appear only after the first register/login?
+`connect-pg-simple` (`v10`) creates the `session` table (`createTableIfMissing: true`) **lazily** on the very first store read or write (`get`/`set`). Because `server/src/middleware/session.js` sets `saveUninitialized: false`, anonymous requests like `GET /api/health` never create an empty session—and the `session` table is automatically created the moment the first user registers or logs in.
+
 ---
 
 ## 4. Section 9 Oral-Exam Questions (`PLAN.md`)
 
 ### 1. How does a login session work, and where is it stored?
-*(Design finalized; code to be implemented on Day 3.)*
-When a user logs in, Express verifies their password, creates a session record containing their `userId` in the PostgreSQL `session` table (via `connect-pg-simple`), and sends back an `HttpOnly`, signed cookie (`connect.sid`) holding only the session ID. On each later request, the browser sends that cookie automatically, `express-session` verifies the signature, loads the matching row from PostgreSQL into `req.session`, and routes like `/api/me` look up the fresh user record (`id`, `name`, `email`, `role`) from `users`.
+*(Implemented in `server/src/middleware/session.js`, `server/src/controllers/authController.js`, and `server/src/models/userModel.js`.)*
+When a user registers or logs in, `authController` verifies credentials, regenerates the session ID (`regenerateSession`), sets `req.session.userId`, and `await saveSession(req)` saves the session row (`sid`, `sess`, `expire`) into PostgreSQL's `session` table via `connect-pg-simple`. Express sends back an `HttpOnly`, `SameSite=Lax` signed cookie (`connect.sid`) holding only the session ID. On later requests, `sessionMiddleware` verifies the signature, loads the session from PostgreSQL into `req.session`, and `GET /api/me` fetches fresh `{ id, name, email, role }` from `users` (never `password_hash`). On logout, `destroySession` deletes the DB row and `res.clearCookie` clears the cookie.
 
 ### 2. Why `bcrypt` instead of a plain or SHA hash?
-*(To be expanded with our exact implementation on Day 3.)*
+*(Implemented in `server/src/controllers/authController.js` with `SALT_ROUNDS = 10` and `authValidator.js` capping passwords at 72 characters.)*
 - Plain hashes like SHA-256 are designed to be **fast** (billions of guesses per second on a GPU) and without a unique per-user **salt**, identical passwords produce identical hashes (vulnerable to rainbow tables).
-- `bcrypt` automatically generates a random per-user **salt** (embedded in the hash string) and is deliberately **slow** via a configurable work factor/cost (e.g., `10`), making offline brute-force attacks vastly more expensive if the `users` table is ever leaked.
+- `bcrypt.hash(password, 10)` automatically generates a random per-user **salt** (embedded in the `$2b$10$...` hash string) and is deliberately **slow** ($2^{10}$ rounds), making offline brute-force attacks vastly more expensive if `users` is ever leaked. Passwords are capped at 72 characters because `bcrypt` truncates inputs beyond 72 bytes.
 
 ### 3. What is CSRF, and how does your token check stop it?
 *(To be completed on Day 5 when `csrf-csrf` is implemented.)*
@@ -117,7 +157,7 @@ React runs in the user's browser, where anyone can open DevTools, inspect networ
 - **Roles (`PLAN.md` permission matrix):** A `club_rep` (for their own club) or `admin` can create/submit posts (`pending`), while only an `admin` can approve (`published`) or reject (`rejected`).
 
 ### 9. How do you count visitors and online users, and how accurate is it?
-*(Tables planned — `visits (day, count)` built in `schema.sql`; logic to be implemented on Day 12.)*
+*(Tables planned — `visits (day, count)` built in `schema.sql`, `session` table active in Day 3; counter logic to be implemented on Day 12.)*
 
 ### 10. What stops someone uploading a malicious file?
 *(Database stores paths in `photos.path`; `multer` validation to be implemented on Day 11.)*
@@ -129,7 +169,7 @@ Events and announcements share almost every column (`club_id`, `author_id`, `cat
 *(To be completed on Day 12 when `/sitemap.xml` is implemented.)*
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
-*(Database side built on Day 1; middleware & UI to be added on Day 4.)*
+*(Database side built on Day 1; role/ownership middleware & UI to be added on Day 4.)*
 - **Database level (`schema.sql`):** Update the `CHECK (role IN ('student', 'club_rep', 'admin'))` constraint on `users.role` (via `ALTER TABLE users DROP CONSTRAINT ...; ADD CONSTRAINT ...`).
 - **Backend authorization (Day 4):** Update the `requireRole(...)` middleware calls on the relevant Express routes.
-- **Frontend UI (Day 4 & Day 13):** Update conditional UI/navigation and the Admin user-role selector so the new role can be assigned and used.
+- **Frontend UI (Day 4 & Day 13):** Update conditional UI/navigation (`partials/Navbar.jsx`, views) and the Admin user-role selector so the new role can be assigned and used.

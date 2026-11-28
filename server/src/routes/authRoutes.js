@@ -8,15 +8,13 @@ import {
   register,
   login,
   logout,
-  me,
 } from '../controllers/authController.js';
 
 const router = Router();
 
-// Routes only wire URL paths + validation middleware -> controller handlers
-router.post('/auth/register', registerRules, handleValidationErrors, register);
-router.post('/auth/login', loginRules, handleValidationErrors, login);
-router.post('/auth/logout', logout);
-router.get('/me', me);
+// Mounted at /api/auth in index.js so we do not repeat /auth on every route
+router.post('/register', registerRules, handleValidationErrors, register);
+router.post('/login', loginRules, handleValidationErrors, login);
+router.post('/logout', logout);
 
 export default router;
