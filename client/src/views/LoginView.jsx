@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Form, InputGroup } from 'react-bootstrap';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { apiFetch, clearCsrfToken } from '../utils/api.js';
 
 export default function LoginView({ user, onAuthSuccess }) {
   const navigate = useNavigate();
@@ -21,10 +22,9 @@ export default function LoginView({ user, onAuthSuccess }) {
     setSubmitting(true);
 
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ email, password, rememberMe }),
       });
       const data = await res.json();
@@ -34,6 +34,7 @@ export default function LoginView({ user, onAuthSuccess }) {
         return;
       }
 
+      clearCsrfToken();
       onAuthSuccess(data.user);
       navigate('/');
     } catch {

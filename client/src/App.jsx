@@ -10,6 +10,7 @@ import RegisterView from './views/RegisterView.jsx';
 import RepPanelView from './views/RepPanelView.jsx';
 import AdminView from './views/AdminView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import { apiFetch, clearCsrfToken } from './utils/api.js';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -21,7 +22,7 @@ export default function App() {
     // Ask Express who is logged in on initial page load / refresh
     async function loadCurrentUser() {
       try {
-        const res = await fetch('/api/me', { credentials: 'include' });
+        const res = await apiFetch('/api/me');
         if (res.ok) {
           const data = await res.json();
           if (!cancelled) {
@@ -45,11 +46,9 @@ export default function App() {
 
   async function handleLogout() {
     try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      });
+      await apiFetch('/api/auth/logout', { method: 'POST' });
     } finally {
+      clearCsrfToken();
       setUser(null);
     }
   }
