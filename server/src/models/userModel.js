@@ -28,3 +28,11 @@ export async function findUserById(id) {
   );
   return result.rows[0] || null;
 }
+
+// List all users safely for admin club-rep management (never select password_hash)
+export async function findAllUsers() {
+  const result = await pool.query(
+    'SELECT id, name, email, role FROM users ORDER BY name ASC, email ASC'
+  );
+  return result.rows;
+}

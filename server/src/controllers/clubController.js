@@ -1,0 +1,171 @@
+import { findAllUsers } from '../models/userModel.js';
+import {
+  findPublicClubs,
+  findAllClubsAdmin,
+  createClub,
+  updateClub,
+  setClubActive,
+  deleteClub,
+  assignRepToClub,
+  removeRepFromClub,
+} from '../models/clubModel.js';
+
+export async function listPublicClubs(req, res) {
+  const campusSlug =
+    typeof req.query.campus === 'string' && req.query.campus.trim()
+      ? req.query.campus.trim().toLowerCase()
+      : null;
+
+  try {
+    const clubs = await findPublicClubs({ campusSlug });
+    return res.json({ clubs });
+  } catch (err) {
+    console.error('List public clubs failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load clubs' });
+  }
+}
+
+export async function listAdminClubs(req, res) {
+  try {
+    const clubs = await findAllClubsAdmin();
+    return res.json({ clubs });
+  } catch (err) {
+    console.error('List admin clubs failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load clubs' });
+  }
+}
+
+export async function listAdminUsers(req, res) {
+  try {
+    const users = await findAllUsers();
+    return res.json({ users });
+  } catch (err) {
+    console.error('List admin users failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load users' });
+  }
+}
+
+export async function addClub(req, res) {
+  const { name, slug, description, campusId, instagramUrl, whatsappUrl } =
+    req.body;
+
+  try {
+    const club = await createClub({
+      name,
+      slug,
+      description,
+      campusId,
+      instagramUrl,
+      whatsappUrl,
+    });
+    return res.status(201).json({ club });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'A club with this name or slug already exists' });
+    }
+    if (err.code === '23503') {
+      return res.status(400).json({ error: 'Selected campus does not exist' });
+    }
+    console.error('Create club failed:', err.message);
+    return res.status(500).json({ error: 'Failed to create club' });
+  }
+}
+
+export async function editClub(req, res) {
+  const { name, slug, description, campusId, instagramUrl, whatsappUrl } =
+    req.body;
+  const isActive = req.body.isActive ?? true;
+
+  try {
+    const club = await updateClub(req.params.id, {
+      name,
+      slug,
+      description,
+      campusId,
+      instagramUrl,
+      whatsappUrl,
+      isActive,
+    });
+    if (!club) {
+      return res.status(404).json({ error: 'Club not found' });
+    }
+    return res.json({ club });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'A club with this name or slug already exists' });
+    }
+    if (err.code === '23503') {
+      return res.status(400).json({ error: 'Selected campus does not exist' });
+    }
+    console.error('Update club failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update club' });
+  }
+}
+
+export async function toggleClubStatus(req, res) {
+  try {
+    const club = await setClubActive(req.params.id, req.body.isActive);
+    if (!club) {
+      return res.status(404).json({ error: 'Club not found' });
+    }
+    return res.json({ club });
+  } catch (err) {
+    console.error('Toggle club status failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update club status' });
+  }
+}
+
+export async function removeClub(req, res) {
+  try {
+    const club = await deleteClub(req.params.id);
+    if (!club) {
+      return res.status(404).json({ error: 'Club not found' });
+    }
+    return res.json({ ok: true, deleted: club });
+  } catch (err) {
+    if (err.code === '23001' || err.code === '23503') {
+      return res.status(409).json({
+        error:
+          'Cannot delete a club that has posts or photo albums. Deactivate it instead.',
+      });
+    }
+    console.error('Delete club failed:', err.message);
+    return res.status(500).json({ error: 'Failed to delete club' });
+  }
+}
+
+export async function assignClubRep(req, res) {
+  try {
+    const result = await assignRepToClub({
+      clubId: req.params.clubId,
+      userId: req.body.userId,
+    });
+    if (result.error) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    return res.status(201).json({ rep: result.rep });
+  } catch (err) {
+    console.error('Assign club rep failed:', err.message);
+    return res.status(500).json({ error: 'Failed to assign club rep' });
+  }
+}
+
+export async function removeClubRep(req, res) {
+  try {
+    const result = await removeRepFromClub({
+      clubId: req.params.clubId,
+      userId: req.params.userId,
+    });
+    if (result.error) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('Remove club rep failed:', err.message);
+    return res.status(500).json({ error: 'Failed to remove club rep' });
+  }
+}
