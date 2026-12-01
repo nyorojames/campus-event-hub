@@ -1,0 +1,66 @@
+import {
+  findAllCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+} from '../models/categoryModel.js';
+
+export async function listCategories(req, res) {
+  try {
+    const categories = await findAllCategories();
+    return res.json({ categories });
+  } catch (err) {
+    console.error('List categories failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load categories' });
+  }
+}
+
+export async function addCategory(req, res) {
+  const { name, slug } = req.body;
+
+  try {
+    const category = await createCategory({ name, slug });
+    return res.status(201).json({ category });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'A category with this name or slug already exists' });
+    }
+    console.error('Create category failed:', err.message);
+    return res.status(500).json({ error: 'Failed to create category' });
+  }
+}
+
+export async function editCategory(req, res) {
+  const { name, slug } = req.body;
+
+  try {
+    const category = await updateCategory(req.params.id, { name, slug });
+    if (!category) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
+    return res.json({ category });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'A category with this name or slug already exists' });
+    }
+    console.error('Update category failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update category' });
+  }
+}
+
+export async function removeCategory(req, res) {
+  try {
+    const category = await deleteCategory(req.params.id);
+    if (!category) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
+    return res.json({ ok: true, deleted: category });
+  } catch (err) {
+    console.error('Delete category failed:', err.message);
+    return res.status(500).json({ error: 'Failed to delete category' });
+  }
+}

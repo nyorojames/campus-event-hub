@@ -1,0 +1,72 @@
+import {
+  findAllCampuses,
+  createCampus,
+  updateCampus,
+  deleteCampus,
+} from '../models/campusModel.js';
+
+export async function listCampuses(req, res) {
+  try {
+    const campuses = await findAllCampuses();
+    return res.json({ campuses });
+  } catch (err) {
+    console.error('List campuses failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load campuses' });
+  }
+}
+
+export async function addCampus(req, res) {
+  const { name, slug } = req.body;
+
+  try {
+    const campus = await createCampus({ name, slug });
+    return res.status(201).json({ campus });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'A campus with this name or slug already exists' });
+    }
+    console.error('Create campus failed:', err.message);
+    return res.status(500).json({ error: 'Failed to create campus' });
+  }
+}
+
+export async function editCampus(req, res) {
+  const { name, slug } = req.body;
+
+  try {
+    const campus = await updateCampus(req.params.id, { name, slug });
+    if (!campus) {
+      return res.status(404).json({ error: 'Campus not found' });
+    }
+    return res.json({ campus });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'A campus with this name or slug already exists' });
+    }
+    console.error('Update campus failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update campus' });
+  }
+}
+
+export async function removeCampus(req, res) {
+  try {
+    const campus = await deleteCampus(req.params.id);
+    if (!campus) {
+      return res.status(404).json({ error: 'Campus not found' });
+    }
+    return res.json({ ok: true, deleted: campus });
+  } catch (err) {
+    // PostgreSQL 23001 = restrict_violation (ON DELETE RESTRICT), 23503 = foreign_key_violation
+    if (err.code === '23001' || err.code === '23503') {
+      return res.status(409).json({
+        error: 'Cannot delete a campus while clubs or posts belong to it',
+      });
+    }
+    console.error('Delete campus failed:', err.message);
+    return res.status(500).json({ error: 'Failed to delete campus' });
+  }
+}
