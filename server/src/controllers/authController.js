@@ -4,6 +4,7 @@ import {
   findUserByEmail,
   findUserById,
 } from '../models/userModel.js';
+import { clearCsrfCookie } from '../middleware/csrfMiddleware.js';
 
 const SALT_ROUNDS = 10;
 const REMEMBER_ME_MAX_AGE = 1000 * 60 * 60 * 24 * 30; // 30 days in ms
@@ -45,6 +46,7 @@ export async function register(req, res) {
     await regenerateSession(req);
     req.session.userId = user.id;
     await saveSession(req);
+    clearCsrfCookie(res);
 
     return res.status(201).json({ user });
   } catch (err) {
@@ -82,6 +84,7 @@ export async function login(req, res) {
       req.session.cookie.expires = false;
     }
     await saveSession(req);
+    clearCsrfCookie(res);
 
     // Return only safe fields — never include password_hash
     const user = {
@@ -102,6 +105,7 @@ export async function logout(req, res) {
   try {
     await destroySession(req);
     res.clearCookie('connect.sid', cookieClearOptions);
+    clearCsrfCookie(res);
     return res.json({ ok: true });
   } catch (err) {
     console.error('Logout failed:', err.message);
@@ -122,6 +126,7 @@ export async function me(req, res) {
       // User no longer exists in DB — clear the stale session
       await destroySession(req);
       res.clearCookie('connect.sid', cookieClearOptions);
+      clearCsrfCookie(res);
       return res.json({ user: null });
     }
 
