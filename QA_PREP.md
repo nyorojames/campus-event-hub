@@ -5,7 +5,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 ---
 
-## 1. Project Architecture, MVC & Request Flow (Days 1–4)
+## 1. Project Architecture, MVC & Request Flow (Days 1–5)
 
 ### High-level split: Express vs. React
 - **Express (`server/`) owns all security, data, and server-rendered/special routes:** database queries, sessions, roles, club ownership checks, CSRF validation, Turkish-safe slugs, visitor/online counters, image upload checks, and `/sitemap.xml`.
@@ -15,7 +15,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 1. **Browser → Vite (`http://localhost:5173`):** When `HomeView` mounts in `client/src/views/HomeView.jsx`, `useEffect` calls `fetch('/api/health', { credentials: 'include' })` (a relative URL on port `5173`).
 2. **Vite proxy → Express (`http://localhost:3000`):** `client/vite.config.js` configures `server.proxy: { '/api': 'http://localhost:3000' }`, forwarding `/api/health` to Express without stripping `/api`.
 3. **Express MVC pipeline (`server/src/`):**
-   - `index.js` runs `express.json()` and `sessionMiddleware`, then passes `/api/health` to `routes/healthRoutes.js`.
+   - `index.js` runs `helmet()`, `express.json()`, `cookieParser()`, `sessionMiddleware`, `csrfRoutes`, and `doubleCsrfProtection` (which ignores `GET`/`HEAD`/`OPTIONS`), then passes `/api/health` to `routes/healthRoutes.js` (with `csrfErrorHandler` mounted after routes for failed write tokens).
    - `routes/healthRoutes.js` maps `GET /health` to `checkHealth` in `controllers/healthController.js`.
    - `controllers/healthController.js` calls `getDatabaseTime()` in `models/healthModel.js`, which queries `SELECT NOW()` via the shared `pg.Pool` in `server/src/db/pool.js`.
 4. **PostgreSQL → Express → Vite → Browser:** PostgreSQL returns the timestamp (`result.rows[0].now`), the controller sends `200` JSON (`{ ok: true, time: "..." }`), Vite hands it back to the browser, and `HomeView` stores it in state (`setHealth(data)`) and renders the Bootstrap alert.
@@ -25,16 +25,17 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 - **How is the project organized in MVC?**
   - **Backend (`server/src/`):**
     - **`models/` (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`):** plain parameterized `pg` SQL queries only—no knowledge of HTTP `req`/`res`.
-    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
-    - **`routes/` (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
-    - **`middleware/` (`session.js`, `authMiddleware.js`, `validators/authValidator.js`):** shared request pipeline checks (session loading, authentication/role/ownership enforcement, and input validation before controllers run; Day 5 adds CSRF).
+    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
+    - **`routes/` (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
+    - **`middleware/` (`session.js`, `authMiddleware.js`, `csrfMiddleware.js`, `validators/authValidator.js`):** shared request pipeline checks (session loading, CSRF validation, authentication/role/ownership enforcement, and input validation before controllers run).
     - **`db/` (`pool.js`, `seed.js`):** shared PostgreSQL pool and database seed script.
   - **Frontend (`client/src/` — the View layer):**
     - **`views/` (`HomeView.jsx`, `PlaceholderView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`):** one component per page/route.
     - **`partials/` (`Navbar.jsx`, `Footer.jsx`):** shared layout chrome reused across all routes in `App.jsx`.
     - **`components/` (`ProtectedRoute.jsx`):** reusable route-guard/UI helpers.
+    - **`utils/` (`api.js`):** CSRF-aware `apiFetch()` helper and `clearCsrfToken()`.
   - **Example 5-step trace (`POST /api/auth/register`):**
-    `server/src/index.js` (`express.json()` + `sessionMiddleware` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser`) → `db/pool.js` → PostgreSQL.
+    `server/src/index.js` (`helmet()` + `express.json()` + `cookieParser()` + `sessionMiddleware` + `doubleCsrfProtection` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser`) → `db/pool.js` → PostgreSQL.
 
 - **Why React instead of EJS templates (and why not mix both)?**
   Express requires Node.js on the backend, while React and EJS both perform the exact same **V (View)** job: EJS renders HTML templates on the server (`views/*.ejs`, `views/partials/*.ejs`), whereas React renders UI components in the browser from JSON APIs (`client/src/views/*.jsx`, `client/src/partials/*.jsx`). Mixing both would maintain two separate navbars and rendering engines, so we keep Express focused on Models, Controllers, Routes, and Middleware while React owns the View layer.
@@ -54,7 +55,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 - **Why a shared `pg.Pool` in `server/src/db/pool.js` instead of opening a new client per request?**
   Opening a fresh TCP connection + Postgres authentication on every HTTP request is slow. A `Pool` keeps reusable connections ready and acts as a single source of truth shared by models and `server/src/db/seed.js`.
 - **Why `server/.env` and `.gitignore`?**
-  Secrets (`DATABASE_URL`, `SESSION_SECRET`) never belong in Git history. Root `.gitignore` ignores `.env`, `node_modules/`, and `server/uploads/` at any folder depth. `import 'dotenv/config'` reads `server/.env` into `process.env` at startup.
+  Secrets (`DATABASE_URL`, `SESSION_SECRET`, `CSRF_SECRET`) never belong in Git history. Root `.gitignore` ignores `.env`, `node_modules/`, and `server/uploads/` at any folder depth. `import 'dotenv/config'` reads `server/.env` into `process.env` at startup.
 - **Why `as={Link}` on Bootstrap `<Nav.Link>` (`client/src/partials/Navbar.jsx`) and `cancelled` inside `useEffect` (`client/src/views/HomeView.jsx`)?**
   `as={Link}` renders a React Router `<Link>` instead of `<a href>` so switching tabs updates the view in JavaScript without reloading the whole page. The `cancelled` cleanup flag prevents calling `setState` if the user navigates away (or React `StrictMode` remounts in dev) before `fetch` finishes.
 - **Why check `if (!res.ok)` after `fetch('/api/health')`?**
@@ -150,7 +151,23 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 5. Section 9 Oral-Exam Questions (`PLAN.md`)
+## 5. CSRF Protection & Security Headers (Day 5 Implemented)
+
+### Signed Double-Submit Cookie Pattern (`csrf-csrf` v4 + `cookie-parser` + `helmet`)
+- **`GET /api/csrf-token` (`server/src/routes/csrfRoutes.js` → `csrfController.js`):** calls `generateCsrfToken(req, res)`, which sets a signed `HttpOnly`, `SameSite=Lax` cookie (`campus-hub.x-csrf-token` in dev, `__Host-campus-hub.x-csrf-token` in production) containing `<hmac>.<randomHex>` and returns `{ csrfToken }` in JSON.
+- **`doubleCsrfProtection` (`server/src/middleware/csrfMiddleware.js`):** mounted on `/api` in `server/src/index.js`. Read-only methods (`GET`, `HEAD`, `OPTIONS`) pass through; every write request (`POST`, `PUT`, `PATCH`, `DELETE`) must send `X-CSRF-Token` matching both the `HttpOnly` cookie and the server's HMAC-SHA256 signature (`CSRF_SECRET` + session identifier).
+- **`helmet()` (`server/src/index.js`):** adds defensive HTTP response headers such as `X-Content-Type-Options: nosniff` and `X-Frame-Options: SAMEORIGIN` before routes run.
+
+### Why we made these Day 5 implementation choices
+- **Why omit `__Host-` in development?** Browsers reject any cookie named `__Host-*` unless `Secure: true` over HTTPS. Over `http://localhost`, using `campus-hub.x-csrf-token` in dev and `__Host-campus-hub.x-csrf-token` when `NODE_ENV === 'production'` keeps both environments working cleanly.
+- **Why `getSessionIdentifier` uses `req.session?.userId ? req.session.id : 'anonymous'`?** Because `session.js` uses `saveUninitialized: false`, logged-out visitors on `/login` or `/register` do not have a persisted `connect.sid` yet. Returning `'anonymous'` keeps login and register CSRF-protected without inserting empty rows into Postgres's `session` table, while logged-in requests bind the HMAC to their exact persisted `req.session.id`.
+- **Why clear CSRF state on login, register, and logout?** Switching between `'anonymous'` and a persisted `req.session.id` changes the HMAC input, invalidating the old token. `authController.js` calls `clearCsrfCookie(res)` and React calls `clearCsrfToken()` so the very next write fetches a fresh token matching the new session state.
+- **Why `client/src/utils/api.js` caches in memory & wraps `new Headers(...)`:** Storing `cachedCsrfToken` in a JS module variable avoids `localStorage`, and copying `options.headers` without hardcoding `Content-Type: application/json` keeps Day 11 `FormData` file uploads working.
+- **Why middleware order in `server/src/index.js` matters:** `cookieParser()` must populate `req.cookies` and `sessionMiddleware` must load `req.session` *before* `csrfRoutes` and `doubleCsrfProtection`; `csrfErrorHandler(err, req, res, next)` must be mounted *after* all routes with all 4 parameters so Express treats it as an error handler and returns clean JSON `403 { error: 'Invalid or missing CSRF token' }` instead of an HTML stack trace.
+
+---
+
+## 6. Section 9 Oral-Exam Questions (`PLAN.md`)
 
 ### 1. How does a login session work, and where is it stored?
 *(Implemented in `server/src/middleware/session.js`, `server/src/controllers/authController.js`, and `server/src/models/userModel.js`.)*
@@ -162,7 +179,10 @@ When a user registers or logs in, `authController` verifies credentials, regener
 - `bcrypt.hash(password, 10)` automatically generates a random per-user **salt** (embedded in the `$2b$10$...` hash string) and is deliberately **slow** ($2^{10}$ rounds), making offline brute-force attacks vastly more expensive if `users` is ever leaked. Passwords are capped at 72 characters because `bcrypt` truncates inputs beyond 72 bytes.
 
 ### 3. What is CSRF, and how does your token check stop it?
-*(To be completed on Day 5 when `csrf-csrf` is implemented.)*
+*(Implemented on Day 5 in `server/src/middleware/csrfMiddleware.js`, `csrfController.js`, `csrfRoutes.js`, `server/src/index.js`, and `client/src/utils/api.js`.)*
+- **The attack (Cross-Site Request Forgery):** While a user is logged into our hub (`connect.sid` cookie stored in the browser), they visit a malicious website that submits a hidden form or `fetch` `POST`/`PUT`/`DELETE` to `localhost:5173/api/...`. Because browsers attach cookies automatically on matching-site requests, Express would otherwise think the logged-in user clicked that button.
+- **How our token check stops it:** Every write request must include an `X-CSRF-Token` header fetched from `GET /api/csrf-token` that matches the `HttpOnly` signed CSRF cookie (`<hmac>.<randomHex>`). An attacker's site cannot read `GET /api/csrf-token` or set cross-origin custom headers because of the browser's Same-Origin Policy, cannot read the `HttpOnly` cookie, and cannot forge the HMAC without `CSRF_SECRET` + `req.session.id`—so forged requests fail validation with `403 Forbidden`.
+- **Why JWT in `localStorage` wouldn't have this problem (and why we avoided it anyway):** A `localStorage` token isn't sent automatically by the browser (JS attaches an `Authorization` header manually), so it isn't vulnerable to CSRF—but any XSS bug lets malicious JS steal it immediately. Cookie sessions (`HttpOnly`) plus `csrf-csrf` protect against both XSS token theft and CSRF, and allow instant server-side logout/revocation in PostgreSQL.
 
 ### 4. Why cookie sessions rather than JWT here?
 - **Security:** Storing a JWT in `localStorage` exposes it to JavaScript/XSS theft, and stateless JWTs cannot easily be revoked before they expire (e.g., on logout or role downgrade) without building a server-side denylist anyway.

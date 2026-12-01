@@ -24,15 +24,16 @@ psql -U postgres -d campus_hub -c "\dt"
 
 ## 2. Configure backend environment variables
 
-Create `server/.env` (git-ignored — never commit this file) with your local PostgreSQL password and a random session secret:
+Create `server/.env` (git-ignored — never commit this file) with your local PostgreSQL password and random secrets:
 
 ```env
 PORT=3000
 DATABASE_URL=postgres://postgres:<your_password>@localhost:5432/campus_hub
-SESSION_SECRET=<your_random_secret>
+SESSION_SECRET=<your_random_session_secret>
+CSRF_SECRET=<your_random_csrf_secret>
 ```
 
-You can generate a random 64-character `SESSION_SECRET` with Node:
+Run this Node command twice to generate separate random 64-character hex values for `SESSION_SECRET` and `CSRF_SECRET`:
 
 ```powershell
 node -e "import('node:crypto').then(c => console.log(c.randomBytes(32).toString('hex')))"
@@ -49,8 +50,10 @@ npm run dev
 
 Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/health` → `{ "ok": true, "time": "..." }` from PostgreSQL
+- `GET /api/csrf-token` → sets signed `HttpOnly` CSRF cookie and returns `{ "csrfToken": "..." }` (required in `X-CSRF-Token` header on all `POST`/`PUT`/`PATCH`/`DELETE` requests)
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
 - `GET /api/me` → current logged-in user or `{ "user": null }`
+- `GET /api/rep/clubs`, `GET /api/rep/clubs/:clubId/verify`, `GET /api/rep/posts/:postId/verify`, `GET /api/admin/overview` (role- and ownership-protected)
 
 ## 4. Start the frontend (`client/`)
 
@@ -66,12 +69,14 @@ Vite runs at `http://localhost:5173` and proxies all `/api/*` requests to `http:
 
 ## Project structure (MVC)
 
-- `server/src/models/` — plain `pg` SQL queries (`healthModel.js`, `userModel.js`)
-- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`)
-- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`)
-- `server/src/middleware/` — session store (`session.js`) and request validators (`validators/authValidator.js`)
+- `server/src/models/` — plain `pg` SQL queries (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`)
+- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`)
+- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`)
+- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), and validators (`validators/authValidator.js`)
 - `server/src/db/` — PostgreSQL connection pool (`pool.js`) and idempotent seed script (`seed.js`)
-- `client/src/views/` — React page views (`HomeView.jsx`, `PlaceholderView.jsx`)
+- `client/src/views/` — React page views (`HomeView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`, `PlaceholderView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`)
+- `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
 - `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and study notes
