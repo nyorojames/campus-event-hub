@@ -169,7 +169,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Campuses, Clubs, Post Workflow & Public Events (Days 6–9 Implemented)
+## 6. Campuses, Clubs, Post Workflow & Public Site (Days 6–10 Implemented)
 
 ### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
@@ -202,6 +202,11 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **SQL behind `GET /api/events` (`findUpcomingPublishedEvents` in `server/src/models/postModel.js`):** Queries `posts p` joined with `clubs c`, `LEFT JOIN campuses ca`, and `LEFT JOIN categories cat`, enforcing `p.type = 'event'`, `p.status = 'published'`, `c.is_active = TRUE`, and `p.starts_at >= NOW()`. Optional `?campus=<slug>` and `?category=<slug>` append parameterized `ca.slug = $n` / `cat.slug = $n` clauses, sorted `ORDER BY p.starts_at ASC, p.id ASC`.
 - **Why query by `slug` instead of numeric `id` (`GET /api/events/:slug` → `findPublishedEventBySlug`):** Slugs create readable, shareable URLs without exposing sequential primary keys, and the SQL query enforces `p.type = 'event'`, `p.status = 'published'`, and `c.is_active = TRUE` (returning `404` for drafts, pending posts, or deactivated clubs). It omits `starts_at >= NOW()` so older shared published links continue working (`EventDetailView.jsx` displays a `Past event` badge).
 - **URL-synced filters & shared badge helper (`HomeView.jsx`, `EventDetailView.jsx`, `campusBadge.js`):** Storing `?campus=` and `?category=` via React Router's `useSearchParams()` preserves filters across page reloads and Back/Forward navigation, while `client/src/utils/campusBadge.js` centralizes campus badge styling across `HomeView.jsx`, `ClubsView.jsx`, and `EventDetailView.jsx`.
+
+### Public Announcements & Club Detail Pages (Day 10)
+- **Shared `PUBLIC_POST_SELECT` for events & announcements (`server/src/models/postModel.js`):** Both `GET /api/events` and `GET /api/announcements` reuse `PUBLIC_POST_SELECT` against the single `posts` table, separated by `p.type = 'event'` vs. `p.type = 'announcement'`. Announcements order newest-first (`ORDER BY p.created_at DESC, p.id DESC`), support optional `?campus=`, `?category=`, and clamped `?limit=` (`1..50`, used by the homepage `"Latest Announcements"` strip with `?limit=3`), and display an `"All Campuses"` badge when `p.campus_id` is `NULL`.
+- **Type isolation on detail slugs (`GET /api/events/:slug` & `GET /api/announcements/:slug`):** Each detail query filters on `p.type`, `p.status = 'published'`, and `c.is_active = TRUE`, so event slugs return `404` under `/api/announcements/:slug` and vice versa.
+- **Club detail aggregation (`GET /api/clubs/:slug` → `ClubDetailView.jsx`):** `clubController.getPublicClubBySlug` fetches the active club via `findPublicClubBySlug` (`404` for inactive/missing clubs) and loads its upcoming published events (`starts_at >= NOW()`) and published announcements in parallel via `Promise.all`.
 
 ---
 
