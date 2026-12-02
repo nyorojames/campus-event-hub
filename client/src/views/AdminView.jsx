@@ -3,6 +3,7 @@ import { Alert, Card, Col, Row, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { apiFetch } from '../utils/api.js';
 import StructureManager from '../components/admin/StructureManager.jsx';
 import ClubsManager from '../components/admin/ClubsManager.jsx';
+import ApprovalQueue from '../components/admin/ApprovalQueue.jsx';
 
 const STAT_LABELS = [
   { key: 'campuses', label: 'Campuses' },
@@ -125,10 +126,17 @@ export default function AdminView() {
           </Row>
 
           <Tabs
-            defaultActiveKey="clubs"
+            defaultActiveKey="approval"
             id="admin-management-tabs"
             className="mb-4"
           >
+            <Tab
+              eventKey="approval"
+              title={`Approval Queue (${counts.pending_posts})`}
+            >
+              <ApprovalQueue onChanged={loadAdminData} />
+            </Tab>
+
             <Tab eventKey="clubs" title={`Clubs & Reps (${clubs.length})`}>
               <ClubsManager
                 clubs={clubs}
