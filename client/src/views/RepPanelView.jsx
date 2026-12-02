@@ -1,41 +1,55 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, ListGroup, Spinner } from 'react-bootstrap';
 import { apiFetch } from '../utils/api.js';
 import CreatePostForm from '../components/rep/CreatePostForm.jsx';
+import RepPostsList from '../components/rep/RepPostsList.jsx';
 
 export default function RepPanelView() {
   const [clubs, setClubs] = useState([]);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [posts, setPosts] = useState([]);
   const [role, setRole] = useState('');
+  const [editingPost, setEditingPost] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const loadData = useCallback(async () => {
+    const [clubsRes, campusesRes, categoriesRes, postsRes] = await Promise.all([
+      apiFetch('/api/rep/clubs'),
+      apiFetch('/api/campuses'),
+      apiFetch('/api/categories'),
+      apiFetch('/api/rep/posts'),
+    ]);
+    const [clubsData, campusesData, categoriesData, postsData] =
+      await Promise.all([
+        clubsRes.json(),
+        campusesRes.json(),
+        categoriesRes.json(),
+        postsRes.json(),
+      ]);
+
+    if (!clubsRes.ok) {
+      throw new Error(clubsData.error || `HTTP ${clubsRes.status}`);
+    }
+    if (!postsRes.ok) {
+      throw new Error(postsData.error || `HTTP ${postsRes.status}`);
+    }
+
+    setClubs(clubsData.clubs || []);
+    setCampuses(campusesData.campuses || []);
+    setCategories(categoriesData.categories || []);
+    setPosts(postsData.posts || []);
+    setRole(clubsData.role || '');
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadData() {
+    async function init() {
       try {
-        const [clubsRes, campusesRes, categoriesRes] = await Promise.all([
-          apiFetch('/api/rep/clubs'),
-          apiFetch('/api/campuses'),
-          apiFetch('/api/categories'),
-        ]);
-        const [clubsData, campusesData, categoriesData] = await Promise.all([
-          clubsRes.json(),
-          campusesRes.json(),
-          categoriesRes.json(),
-        ]);
-
-        if (!clubsRes.ok) {
-          throw new Error(clubsData.error || `HTTP ${clubsRes.status}`);
-        }
-        if (!cancelled) {
-          setClubs(clubsData.clubs || []);
-          setCampuses(campusesData.campuses || []);
-          setCategories(categoriesData.categories || []);
-          setRole(clubsData.role || '');
-        }
+        await loadData();
       } catch (err) {
         if (!cancelled) {
           setError(err.message || 'Could not load managed clubs');
@@ -47,11 +61,29 @@ export default function RepPanelView() {
       }
     }
 
-    loadData();
+    init();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadData]);
+
+  async function handlePostSaved(post, wasEditing) {
+    setEditingPost(null);
+    setNotice({
+      verb: wasEditing ? 'Updated' : 'Saved',
+      post,
+    });
+    await loadData();
+  }
+
+  async function handlePostSubmitted(post) {
+    setEditingPost(null);
+    setNotice({
+      verb: 'Submitted',
+      post,
+    });
+    await loadData();
+  }
 
   return (
     <div>
@@ -64,7 +96,7 @@ export default function RepPanelView() {
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted">
-          <Spinner animation="border" size="sm" role="status" />
+          <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
           <span>Loading clubs...</span>
         </div>
       )}
@@ -100,10 +132,36 @@ export default function RepPanelView() {
             ))}
           </ListGroup>
 
+          {notice && (
+            <Alert variant="success" role="status" className="mt-4 mb-0">
+              {notice.verb} <strong>{notice.post.title}</strong> as{' '}
+              <Badge
+                bg={notice.post.status === 'pending' ? 'warning' : 'secondary'}
+                text={notice.post.status === 'pending' ? 'dark' : undefined}
+              >
+                {notice.post.status}
+              </Badge>{' '}
+              with slug <code>/{notice.post.slug}</code>.
+            </Alert>
+          )}
+
           <CreatePostForm
             clubs={clubs}
             campuses={campuses}
             categories={categories}
+            editingPost={editingPost}
+            onSaved={handlePostSaved}
+            onCancelEdit={() => setEditingPost(null)}
+          />
+
+          <RepPostsList
+            posts={posts}
+            editingPostId={editingPost?.id}
+            onEdit={(post) => {
+              setNotice(null);
+              setEditingPost(post);
+            }}
+            onSubmitted={handlePostSubmitted}
           />
         </>
       )}

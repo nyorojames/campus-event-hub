@@ -1,8 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 
-export default function CreatePostForm({ clubs, campuses, categories }) {
+// Format an ISO timestamp in the browser's local timezone for <input type="datetime-local">
+// (Avoids .toISOString().slice(0, 16), which shifts local times to UTC.)
+function toDateTimeLocalValue(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export default function CreatePostForm({
+  clubs,
+  campuses,
+  categories,
+  editingPost = null,
+  onSaved,
+  onCancelEdit,
+}) {
+  const titleInputRef = useRef(null);
+
   const [type, setType] = useState('event');
   const [clubId, setClubId] = useState('');
   const [campusId, setCampusId] = useState('');
@@ -18,15 +37,36 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
   const [createdPost, setCreatedPost] = useState(null);
 
   useEffect(() => {
-    if (clubs.length === 0) return;
-    if (!clubId) {
-      const firstClub = clubs[0];
-      setClubId(String(firstClub.id));
-      if (!campusId && firstClub.campus_id) {
-        setCampusId(String(firstClub.campus_id));
-      }
+    setError('');
+    setCreatedPost(null);
+
+    if (editingPost) {
+      setType(editingPost.type || 'event');
+      setClubId(String(editingPost.club_id));
+      setCampusId(editingPost.campus_id ? String(editingPost.campus_id) : '');
+      setCategoryId(
+        editingPost.category_id ? String(editingPost.category_id) : ''
+      );
+      setTitle(editingPost.title || '');
+      setBody(editingPost.body || '');
+      setStartsAt(toDateTimeLocalValue(editingPost.starts_at));
+      setVenue(editingPost.venue || '');
+      setOpenToNonMembers(Boolean(editingPost.open_to_non_members));
+      titleInputRef.current?.focus();
+      return;
     }
-  }, [clubs, clubId, campusId]);
+
+    const firstClub = clubs[0];
+    setType('event');
+    setClubId(firstClub ? String(firstClub.id) : '');
+    setCampusId(firstClub?.campus_id ? String(firstClub.campus_id) : '');
+    setCategoryId('');
+    setTitle('');
+    setBody('');
+    setStartsAt('');
+    setVenue('');
+    setOpenToNonMembers(true);
+  }, [editingPost, clubs]);
 
   function handleClubChange(nextClubId) {
     setClubId(nextClubId);
@@ -54,10 +94,13 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
 
     const submitStatus =
       e.nativeEvent?.submitter?.value === 'draft' ? 'draft' : 'pending';
+    const isEditing = Boolean(editingPost);
+    const url = isEditing ? `/api/posts/${editingPost.id}` : '/api/posts';
+    const method = isEditing ? 'PUT' : 'POST';
 
     const payload = {
       type,
-      clubId: Number(clubId),
+      ...(isEditing ? {} : { clubId: Number(clubId) }),
       campusId: campusId ? Number(campusId) : null,
       categoryId: categoryId ? Number(categoryId) : null,
       title,
@@ -66,12 +109,12 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
         type === 'event' && startsAt ? new Date(startsAt).toISOString() : null,
       venue: type === 'event' ? venue : null,
       openToNonMembers: type === 'event' ? openToNonMembers : true,
-      status: submitStatus,
+      status: editingPost?.status === 'published' ? 'pending' : submitStatus,
     };
 
     try {
-      const res = await apiFetch('/api/posts', {
-        method: 'POST',
+      const res = await apiFetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -82,11 +125,18 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
         return;
       }
 
-      setCreatedPost(data.post);
-      setTitle('');
-      setBody('');
-      setStartsAt('');
-      setVenue('');
+      if (!isEditing) {
+        setTitle('');
+        setBody('');
+        setStartsAt('');
+        setVenue('');
+      }
+
+      if (onSaved) {
+        await onSaved(data.post, isEditing);
+      } else {
+        setCreatedPost(data.post);
+      }
     } catch {
       setError('Could not reach the server. Please try again.');
     } finally {
@@ -94,16 +144,32 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
     }
   }
 
+  const isEditing = Boolean(editingPost);
+  const isEditingPublished = editingPost?.status === 'published';
+
   return (
     <Card className="shadow-sm mt-4">
       <Card.Body>
         <h2 id="create-post-heading" className="h5 mb-3">
-          Create Event or Announcement
+          {isEditing ? 'Edit Post' : 'Create Event or Announcement'}
         </h2>
 
         {error && (
           <Alert variant="danger" role="alert">
             {error}
+          </Alert>
+        )}
+
+        {isEditingPublished && (
+          <Alert variant="warning">
+            This post is currently published. Saving edits will send it back to{' '}
+            <strong>pending</strong> for admin re-approval.
+          </Alert>
+        )}
+
+        {editingPost?.status === 'rejected' && editingPost?.rejection_reason && (
+          <Alert variant="danger">
+            <strong>Rejection reason:</strong> {editingPost.rejection_reason}
           </Alert>
         )}
 
@@ -158,6 +224,7 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
                 <Form.Select
                   name="clubId"
                   required
+                  disabled={isEditing}
                   value={clubId}
                   onChange={(e) => handleClubChange(e.target.value)}
                 >
@@ -215,6 +282,7 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
               <Form.Group controlId="post-title">
                 <Form.Label>Title</Form.Label>
                 <Form.Control
+                  ref={titleInputRef}
                   type="text"
                   name="title"
                   required
@@ -296,17 +364,37 @@ export default function CreatePostForm({ clubs, campuses, categories }) {
                 variant="primary"
                 disabled={submitting}
               >
-                {submitting ? 'Saving...' : 'Submit for approval'}
+                {submitting
+                  ? 'Saving...'
+                  : isEditingPublished
+                    ? 'Save & re-submit for approval'
+                    : isEditing
+                      ? 'Save & submit for approval'
+                      : 'Submit for approval'}
               </Button>
-              <Button
-                type="submit"
-                name="status"
-                value="draft"
-                variant="outline-secondary"
-                disabled={submitting}
-              >
-                Save as draft
-              </Button>
+
+              {!isEditingPublished && (
+                <Button
+                  type="submit"
+                  name="status"
+                  value="draft"
+                  variant="outline-secondary"
+                  disabled={submitting}
+                >
+                  Save as draft
+                </Button>
+              )}
+
+              {isEditing && (
+                <Button
+                  type="button"
+                  variant="outline-dark"
+                  disabled={submitting}
+                  onClick={onCancelEdit}
+                >
+                  Cancel
+                </Button>
+              )}
             </Col>
           </Row>
         </Form>
