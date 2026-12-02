@@ -169,7 +169,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Campuses, Clubs, Rep Transactions & Post Workflow (Days 6–8 Implemented)
+## 6. Campuses, Clubs, Post Workflow & Public Events (Days 6–9 Implemented)
 
 ### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
@@ -197,6 +197,11 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
   - `POST /api/admin/posts/:postId/approve` and `POST /api/admin/posts/:postId/reject` (requiring `reason`, 5–500 chars) enforce `WHERE id = $1 AND status = 'pending'` in SQL so drafts or already-published posts cannot bypass pending review (`409`).
 - **Editing a `published` post returns it to `pending`:** Inside `postController.editPost`, if `existing.status === 'published'`, Express forces `status = 'pending'` and clears `reviewed_by` and `rejection_reason` so live public content cannot be altered without admin re-review, while `club_id`, `author_id`, and `slug` stay unchanged so existing links never break.
 - **Local datetime editing (`toDateTimeLocalValue` in `CreatePostForm.jsx`):** Formats PostgreSQL's UTC `starts_at` timestamp using local `getFullYear()`/`getHours()`/`getMinutes()` helpers instead of `.toISOString().slice(0, 16)`, preventing UTC+3 event times from shifting backward by 3 hours when opened in `<input type="datetime-local">`.
+
+### Public Homepage & Event Detail Pages (Day 9)
+- **SQL behind `GET /api/events` (`findUpcomingPublishedEvents` in `server/src/models/postModel.js`):** Queries `posts p` joined with `clubs c`, `LEFT JOIN campuses ca`, and `LEFT JOIN categories cat`, enforcing `p.type = 'event'`, `p.status = 'published'`, `c.is_active = TRUE`, and `p.starts_at >= NOW()`. Optional `?campus=<slug>` and `?category=<slug>` append parameterized `ca.slug = $n` / `cat.slug = $n` clauses, sorted `ORDER BY p.starts_at ASC, p.id ASC`.
+- **Why query by `slug` instead of numeric `id` (`GET /api/events/:slug` → `findPublishedEventBySlug`):** Slugs create readable, shareable URLs without exposing sequential primary keys, and the SQL query enforces `p.type = 'event'`, `p.status = 'published'`, and `c.is_active = TRUE` (returning `404` for drafts, pending posts, or deactivated clubs). It omits `starts_at >= NOW()` so older shared published links continue working (`EventDetailView.jsx` displays a `Past event` badge).
+- **URL-synced filters & shared badge helper (`HomeView.jsx`, `EventDetailView.jsx`, `campusBadge.js`):** Storing `?campus=` and `?category=` via React Router's `useSearchParams()` preserves filters across page reloads and Back/Forward navigation, while `client/src/utils/campusBadge.js` centralizes campus badge styling across `HomeView.jsx`, `ClubsView.jsx`, and `EventDetailView.jsx`.
 
 ---
 
