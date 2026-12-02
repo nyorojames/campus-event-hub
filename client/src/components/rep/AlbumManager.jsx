@@ -1,0 +1,414 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Form,
+  Row,
+  Spinner,
+} from 'react-bootstrap';
+import { Link } from 'react-router-dom';
+import { apiFetch } from '../../utils/api.js';
+
+function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
+  const [caption, setCaption] = useState('');
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const fileInputRef = useRef(null);
+
+  async function handleUpload(e) {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!files || files.length === 0) {
+      setError('Please select at least one JPEG, PNG, or WebP image.');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      if (caption.trim()) {
+        formData.append('caption', caption.trim());
+      }
+      for (const file of files) {
+        formData.append('photos', file);
+      }
+
+      const res = await apiFetch(`/api/albums/${albumId}/photos`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      setCaption('');
+      setFiles([]);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      setSuccess(
+        `Uploaded ${data.photos?.length || 1} photo(s) to ${albumTitle}.`,
+      );
+      await onUploaded();
+    } catch (err) {
+      setError(err.message || 'Could not upload photos.');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <Form onSubmit={handleUpload} className="bg-light border rounded p-3 mt-3">
+      {error && (
+        <Alert variant="danger" role="alert" className="py-2">
+          {error}
+        </Alert>
+      )}
+      {success && (
+        <Alert variant="success" role="status" className="py-2">
+          {success}
+        </Alert>
+      )}
+
+      <Row className="g-2 align-items-end">
+        <Col xs={12} md={5}>
+          <Form.Group controlId={`album-upload-files-${albumId}`}>
+            <Form.Label className="small fw-semibold">
+              Add photos
+            </Form.Label>
+            <Form.Control
+              ref={fileInputRef}
+              type="file"
+              size="sm"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => setFiles(Array.from(e.target.files || []))}
+            />
+            <Form.Text className="text-muted">
+              JPEG, PNG, or WebP — up to 5 MB each (max 10 files)
+            </Form.Text>
+          </Form.Group>
+        </Col>
+
+        <Col xs={12} md={4}>
+          <Form.Group controlId={`album-upload-caption-${albumId}`}>
+            <Form.Label className="small fw-semibold">
+              Caption (optional)
+            </Form.Label>
+            <Form.Control
+              type="text"
+              size="sm"
+              maxLength={200}
+              placeholder="e.g. Hangar flight prep"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+            />
+          </Form.Group>
+        </Col>
+
+        <Col xs={12} md={3} className="d-grid">
+          <Button
+            type="submit"
+            size="sm"
+            variant="primary"
+            disabled={uploading}
+          >
+            {uploading ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-1" />
+                Uploading...
+              </>
+            ) : (
+              'Upload photos'
+            )}
+          </Button>
+        </Col>
+      </Row>
+    </Form>
+  );
+}
+
+export default function AlbumManager({ clubs, posts, albums, onChanged }) {
+  const [clubId, setClubId] = useState(() =>
+    clubs[0]?.id ? String(clubs[0].id) : '',
+  );
+  const [title, setTitle] = useState('');
+  const [postId, setPostId] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [createSuccess, setCreateSuccess] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [busyId, setBusyId] = useState('');
+
+  useEffect(() => {
+    if (clubs.length > 0 && !clubs.some((c) => String(c.id) === clubId)) {
+      setClubId(String(clubs[0].id));
+    }
+  }, [clubs, clubId]);
+
+  const clubEvents = posts.filter(
+    (post) =>
+      post.type === 'event' && String(post.club_id) === String(clubId),
+  );
+
+  async function handleCreateAlbum(e) {
+    e.preventDefault();
+    setCreateError('');
+    setCreateSuccess('');
+    setCreating(true);
+
+    try {
+      const res = await apiFetch('/api/albums', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clubId: Number(clubId),
+          title,
+          postId: postId ? Number(postId) : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      setTitle('');
+      setPostId('');
+      setCreateSuccess(
+        `Created album "${data.album.title}" (/${data.album.slug}).`,
+      );
+      await onChanged();
+    } catch (err) {
+      setCreateError(err.message || 'Could not create album.');
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteAlbum(albumId) {
+    setActionError('');
+    setBusyId(`album-${albumId}`);
+    try {
+      const res = await apiFetch(`/api/albums/${albumId}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      await onChanged();
+    } catch (err) {
+      setActionError(err.message || 'Could not delete album.');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function handleDeletePhoto(photoId) {
+    setActionError('');
+    setBusyId(`photo-${photoId}`);
+    try {
+      const res = await apiFetch(`/api/photos/${photoId}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      await onChanged();
+    } catch (err) {
+      setActionError(err.message || 'Could not delete photo.');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  return (
+    <div>
+      <Card className="mb-4">
+        <Card.Body>
+          <h2 className="h5 mb-3">Create Photo Album</h2>
+
+          {createError && (
+            <Alert variant="danger" role="alert">
+              {createError}
+            </Alert>
+          )}
+          {createSuccess && (
+            <Alert variant="success" role="status">
+              {createSuccess}
+            </Alert>
+          )}
+
+          <Form onSubmit={handleCreateAlbum}>
+            <Row className="g-3">
+              <Col xs={12} md={4}>
+                <Form.Group controlId="album-club">
+                  <Form.Label>Club</Form.Label>
+                  <Form.Select
+                    value={clubId}
+                    onChange={(e) => {
+                      setClubId(e.target.value);
+                      setPostId('');
+                    }}
+                    required
+                  >
+                    {clubs.map((club) => (
+                      <option key={club.id} value={club.id}>
+                        {club.name}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} md={4}>
+                <Form.Group controlId="album-title">
+                  <Form.Label>Album Title</Form.Label>
+                  <Form.Control
+                    type="text"
+                    minLength={3}
+                    maxLength={160}
+                    placeholder="e.g. Bahar Şenliği Fotoğrafları"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} md={4}>
+                <Form.Group controlId="album-post">
+                  <Form.Label>Linked Event (optional)</Form.Label>
+                  <Form.Select
+                    value={postId}
+                    onChange={(e) => setPostId(e.target.value)}
+                  >
+                    <option value="">None (general club album)</option>
+                    {clubEvents.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
+
+            <div className="mt-3">
+              <Button type="submit" variant="primary" disabled={creating}>
+                {creating ? 'Creating...' : 'Create album'}
+              </Button>
+            </div>
+          </Form>
+        </Card.Body>
+      </Card>
+
+      {actionError && (
+        <Alert variant="danger" role="alert">
+          {actionError}
+        </Alert>
+      )}
+
+      {albums.length === 0 ? (
+        <Alert variant="light" className="border" role="status">
+          No photo albums yet. Create one above to start uploading event photos.
+        </Alert>
+      ) : (
+        albums.map((album) => {
+          const photos = album.photos || [];
+          return (
+            <Card as="article" key={album.id} className="mb-4 shadow-sm">
+              <Card.Body>
+                <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                  <div>
+                    <h3 className="h5 mb-1">{album.title}</h3>
+                    <div className="small text-muted">
+                      <span>{album.club_name}</span>
+                      {album.post_title && (
+                        <span> &middot; Event: {album.post_title}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="d-flex flex-wrap align-items-center gap-2">
+                    <Badge bg="secondary">{album.photo_count} photo(s)</Badge>
+                    <Link
+                      to={`/albums/${album.slug}`}
+                      className="btn btn-outline-primary btn-sm"
+                    >
+                      View public gallery
+                    </Link>
+                    <Button
+                      type="button"
+                      variant="outline-danger"
+                      size="sm"
+                      disabled={busyId === `album-${album.id}`}
+                      onClick={() => handleDeleteAlbum(album.id)}
+                    >
+                      Delete album
+                    </Button>
+                  </div>
+                </div>
+
+                <AlbumUploadForm
+                  albumId={album.id}
+                  albumTitle={album.title}
+                  onUploaded={onChanged}
+                />
+
+                {photos.length > 0 && (
+                  <Row xs={2} sm={3} md={4} className="g-3 mt-2">
+                    {photos.map((photo) => (
+                      <Col key={photo.id}>
+                        <div className="border rounded p-2 h-100 d-flex flex-column">
+                          <div className="ratio ratio-4x3 bg-light rounded overflow-hidden mb-2">
+                            <img
+                              src={photo.path}
+                              alt={photo.caption || `${album.title} photo`}
+                              width={400}
+                              height={300}
+                              loading="lazy"
+                              className="w-100 h-100 object-fit-cover"
+                            />
+                          </div>
+                          {photo.caption && (
+                            <p className="small text-muted mb-2 flex-grow-1">
+                              {photo.caption}
+                            </p>
+                          )}
+                          <Button
+                            type="button"
+                            variant="outline-danger"
+                            size="sm"
+                            className="mt-auto"
+                            disabled={busyId === `photo-${photo.id}`}
+                            onClick={() => handleDeletePhoto(photo.id)}
+                          >
+                            Delete
+                            <span className="visually-hidden">
+                              {' '}
+                              photo from {album.title}
+                            </span>
+                          </Button>
+                        </div>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </Card.Body>
+            </Card>
+          );
+        })
+      )}
+    </div>
+  );
+}

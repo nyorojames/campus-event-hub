@@ -47,6 +47,7 @@ export default function ClubDetailView() {
   const [club, setClub] = useState(null);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [albums, setAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
@@ -61,6 +62,7 @@ export default function ClubDetailView() {
       setClub(null);
       setUpcomingEvents([]);
       setAnnouncements([]);
+      setAlbums([]);
 
       try {
         const res = await apiFetch(
@@ -81,6 +83,7 @@ export default function ClubDetailView() {
           setClub(data.club || null);
           setUpcomingEvents(data.upcomingEvents || []);
           setAnnouncements(data.announcements || []);
+          setAlbums(data.albums || []);
         }
       } catch (err) {
         if (!cancelled) {
@@ -289,7 +292,7 @@ export default function ClubDetailView() {
             )}
           </section>
 
-          <section aria-labelledby="club-announcements-heading">
+          <section aria-labelledby="club-announcements-heading" className="mb-5">
             <h2 id="club-announcements-heading" className="h4 mb-3">
               Announcements ({announcements.length})
             </h2>
@@ -365,6 +368,81 @@ export default function ClubDetailView() {
                     </Col>
                   );
                 })}
+              </Row>
+            )}
+          </section>
+
+          <section aria-labelledby="club-albums-heading">
+            <h2 id="club-albums-heading" className="h4 mb-3">
+              Photo Albums ({albums.length})
+            </h2>
+
+            {albums.length === 0 ? (
+              <Alert variant="light" className="border" role="status">
+                No photo albums shared by this club yet.
+              </Alert>
+            ) : (
+              <Row xs={1} md={2} lg={3} className="g-4">
+                {albums.map((album) => (
+                  <Col key={album.id}>
+                    <Card
+                      as="article"
+                      className="h-100 shadow-sm overflow-hidden"
+                    >
+                      {album.cover_photo_path && (
+                        <div className="ratio ratio-16x9 bg-light">
+                          <img
+                            src={album.cover_photo_path}
+                            alt={`Cover photo for ${album.title}`}
+                            width={640}
+                            height={360}
+                            loading="lazy"
+                            className="w-100 h-100 object-fit-cover"
+                          />
+                        </div>
+                      )}
+
+                      <Card.Body className="d-flex flex-column">
+                        <div className="mb-2">
+                          <Badge bg="secondary">
+                            {album.photo_count} photo(s)
+                          </Badge>
+                        </div>
+
+                        <Card.Title as="h3" className="h5 mb-2">
+                          <Link
+                            to={`/albums/${album.slug}`}
+                            className="text-decoration-none text-dark"
+                          >
+                            {album.title}
+                          </Link>
+                        </Card.Title>
+
+                        {album.post_title && (
+                          <div className="small text-muted">
+                            Event: {album.post_title}
+                          </div>
+                        )}
+                      </Card.Body>
+
+                      <Card.Footer
+                        as="footer"
+                        className="bg-transparent border-top-0 pt-0"
+                      >
+                        <Link
+                          to={`/albums/${album.slug}`}
+                          className="btn btn-outline-primary btn-sm"
+                        >
+                          View album
+                          <span className="visually-hidden">
+                            {' '}
+                            — {album.title}
+                          </span>
+                        </Link>
+                      </Card.Footer>
+                    </Card>
+                  </Col>
+                ))}
               </Row>
             )}
           </section>

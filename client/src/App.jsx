@@ -12,6 +12,7 @@ import RepPanelView from './views/RepPanelView.jsx';
 import AdminView from './views/AdminView.jsx';
 import ClubsView from './views/ClubsView.jsx';
 import ClubDetailView from './views/ClubDetailView.jsx';
+import AlbumDetailView from './views/AlbumDetailView.jsx';
 import EventDetailView from './views/EventDetailView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
@@ -76,6 +77,7 @@ export default function App() {
           />
           <Route path="/clubs" element={<ClubsView />} />
           <Route path="/clubs/:slug" element={<ClubDetailView />} />
+          <Route path="/albums/:slug" element={<AlbumDetailView />} />
           <Route
             path="/login"
             element={<LoginView user={user} onAuthSuccess={setUser} />}

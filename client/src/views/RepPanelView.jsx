@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, ListGroup, Spinner } from 'react-bootstrap';
+import { Alert, Badge, ListGroup, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { apiFetch } from '../utils/api.js';
 import CreatePostForm from '../components/rep/CreatePostForm.jsx';
 import RepPostsList from '../components/rep/RepPostsList.jsx';
+import AlbumManager from '../components/rep/AlbumManager.jsx';
 
 export default function RepPanelView() {
   const [clubs, setClubs] = useState([]);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [posts, setPosts] = useState([]);
+  const [albums, setAlbums] = useState([]);
   const [role, setRole] = useState('');
   const [editingPost, setEditingPost] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -16,18 +18,21 @@ export default function RepPanelView() {
   const [error, setError] = useState('');
 
   const loadData = useCallback(async () => {
-    const [clubsRes, campusesRes, categoriesRes, postsRes] = await Promise.all([
-      apiFetch('/api/rep/clubs'),
-      apiFetch('/api/campuses'),
-      apiFetch('/api/categories'),
-      apiFetch('/api/rep/posts'),
-    ]);
-    const [clubsData, campusesData, categoriesData, postsData] =
+    const [clubsRes, campusesRes, categoriesRes, postsRes, albumsRes] =
+      await Promise.all([
+        apiFetch('/api/rep/clubs'),
+        apiFetch('/api/campuses'),
+        apiFetch('/api/categories'),
+        apiFetch('/api/rep/posts'),
+        apiFetch('/api/rep/albums'),
+      ]);
+    const [clubsData, campusesData, categoriesData, postsData, albumsData] =
       await Promise.all([
         clubsRes.json(),
         campusesRes.json(),
         categoriesRes.json(),
         postsRes.json(),
+        albumsRes.json(),
       ]);
 
     if (!clubsRes.ok) {
@@ -36,11 +41,15 @@ export default function RepPanelView() {
     if (!postsRes.ok) {
       throw new Error(postsData.error || `HTTP ${postsRes.status}`);
     }
+    if (!albumsRes.ok) {
+      throw new Error(albumsData.error || `HTTP ${albumsRes.status}`);
+    }
 
     setClubs(clubsData.clubs || []);
     setCampuses(campusesData.campuses || []);
     setCategories(categoriesData.categories || []);
     setPosts(postsData.posts || []);
+    setAlbums(albumsData.albums || []);
     setRole(clubsData.role || '');
   }, []);
 
@@ -132,37 +141,54 @@ export default function RepPanelView() {
             ))}
           </ListGroup>
 
-          {notice && (
-            <Alert variant="success" role="status" className="mt-4 mb-0">
-              {notice.verb} <strong>{notice.post.title}</strong> as{' '}
-              <Badge
-                bg={notice.post.status === 'pending' ? 'warning' : 'secondary'}
-                text={notice.post.status === 'pending' ? 'dark' : undefined}
-              >
-                {notice.post.status}
-              </Badge>{' '}
-              with slug <code>/{notice.post.slug}</code>.
-            </Alert>
-          )}
+          <Tabs defaultActiveKey="posts" id="rep-panel-tabs" className="mt-4">
+            <Tab eventKey="posts" title={`Posts (${posts.length})`}>
+              <div className="pt-3">
+                {notice && (
+                  <Alert variant="success" role="status" className="mb-3">
+                    {notice.verb} <strong>{notice.post.title}</strong> as{' '}
+                    <Badge
+                      bg={notice.post.status === 'pending' ? 'warning' : 'secondary'}
+                      text={notice.post.status === 'pending' ? 'dark' : undefined}
+                    >
+                      {notice.post.status}
+                    </Badge>{' '}
+                    with slug <code>/{notice.post.slug}</code>.
+                  </Alert>
+                )}
 
-          <CreatePostForm
-            clubs={clubs}
-            campuses={campuses}
-            categories={categories}
-            editingPost={editingPost}
-            onSaved={handlePostSaved}
-            onCancelEdit={() => setEditingPost(null)}
-          />
+                <CreatePostForm
+                  clubs={clubs}
+                  campuses={campuses}
+                  categories={categories}
+                  editingPost={editingPost}
+                  onSaved={handlePostSaved}
+                  onCancelEdit={() => setEditingPost(null)}
+                />
 
-          <RepPostsList
-            posts={posts}
-            editingPostId={editingPost?.id}
-            onEdit={(post) => {
-              setNotice(null);
-              setEditingPost(post);
-            }}
-            onSubmitted={handlePostSubmitted}
-          />
+                <RepPostsList
+                  posts={posts}
+                  editingPostId={editingPost?.id}
+                  onEdit={(post) => {
+                    setNotice(null);
+                    setEditingPost(post);
+                  }}
+                  onSubmitted={handlePostSubmitted}
+                />
+              </div>
+            </Tab>
+
+            <Tab eventKey="albums" title={`Photo Albums (${albums.length})`}>
+              <div className="pt-3">
+                <AlbumManager
+                  clubs={clubs}
+                  posts={posts}
+                  albums={albums}
+                  onChanged={loadData}
+                />
+              </div>
+            </Tab>
+          </Tabs>
         </>
       )}
     </div>
