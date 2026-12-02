@@ -169,7 +169,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Campuses, Clubs, Post Workflow & Public Site (Days 6–10 Implemented)
+## 6. Campuses, Clubs, Post Workflow, Public Site & Gallery (Days 6–11 Implemented)
 
 ### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
@@ -207,6 +207,11 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **Shared `PUBLIC_POST_SELECT` for events & announcements (`server/src/models/postModel.js`):** Both `GET /api/events` and `GET /api/announcements` reuse `PUBLIC_POST_SELECT` against the single `posts` table, separated by `p.type = 'event'` vs. `p.type = 'announcement'`. Announcements order newest-first (`ORDER BY p.created_at DESC, p.id DESC`), support optional `?campus=`, `?category=`, and clamped `?limit=` (`1..50`, used by the homepage `"Latest Announcements"` strip with `?limit=3`), and display an `"All Campuses"` badge when `p.campus_id` is `NULL`.
 - **Type isolation on detail slugs (`GET /api/events/:slug` & `GET /api/announcements/:slug`):** Each detail query filters on `p.type`, `p.status = 'published'`, and `c.is_active = TRUE`, so event slugs return `404` under `/api/announcements/:slug` and vice versa.
 - **Club detail aggregation (`GET /api/clubs/:slug` → `ClubDetailView.jsx`):** `clubController.getPublicClubBySlug` fetches the active club via `findPublicClubBySlug` (`404` for inactive/missing clubs) and loads its upcoming published events (`starts_at >= NOW()`) and published announcements in parallel via `Promise.all`.
+
+### Photo Albums & Safe Image Uploads (Day 11)
+- **Route ordering (`albumRoutes.js`):** `doubleCsrfProtection` → `requireLogin` → `requireClubOwnership(getClubIdFromAlbumParam)` run *before* `uploadPhotosMiddleware` buffers any bytes into memory, blocking unauthenticated users (`401`) and other clubs' reps (`403`) before upload parsing begins.
+- **In-memory magic-byte validation (`uploadMiddleware.js`):** Uses `multer.memoryStorage()` (`5 MB` per file, max `10` files, MIME + extension pre-filter), verifies binary magic bytes (`JPEG: FF D8 FF`, `PNG: 89 50 4E 47 0D 0A 1A 0A`, `WebP: RIFF...WEBP`) via `detectImageExtension`, and writes verified images to `server/uploads/<crypto.randomUUID()>.<ext>`.
+- **Disk + DB cleanup:** PostgreSQL stores only `/uploads/<uuid>.<ext>` in `photos.path` (while files live in git-ignored `server/uploads/`). Deleting a photo (`DELETE /api/photos/:photoId`) or album (`DELETE /api/albums/:albumId`, `ON DELETE CASCADE`) removes both DB rows and disk files via `deleteUploadFile` (`path.basename` prevents traversal).
 
 ---
 
@@ -260,7 +265,12 @@ React runs entirely in the user's browser: anyone can type `/admin` directly in 
 *(Tables planned — `visits (day, count)` built in `schema.sql`, `session` table active in Day 3; counter logic to be implemented on Day 12.)*
 
 ### 10. What stops someone uploading a malicious file?
-*(Database stores paths in `photos.path`; `multer` validation to be implemented on Day 11.)*
+*(Implemented on Day 11 in `server/src/routes/albumRoutes.js`, `server/src/middleware/uploadMiddleware.js`, `server/src/controllers/albumController.js`, and `server/src/index.js`.)*
+Four defense layers block malicious uploads before and after parsing:
+1. **Authentication & ownership before buffering:** `doubleCsrfProtection`, `requireLogin`, and `requireClubOwnership(getClubIdFromAlbumParam)` execute before `uploadPhotosMiddleware`, so unauthorized users never even get to upload bytes into memory.
+2. **MIME, extension & size caps:** `multer.memoryStorage()` limits uploads to `5 MB` per file (`10` files max) and `fileFilter` rejects any file whose MIME type or extension is not JPEG, PNG, or WebP.
+3. **Magic-byte inspection before disk write:** `detectImageExtension(file.buffer)` inspects raw binary headers (`FF D8 FF` for JPEG, `89 50 4E 47 0D 0A 1A 0A` for PNG, `RIFF...WEBP` for WebP) across all buffered files *before* writing anything to disk, so a PHP/JS script renamed `evil.jpg` fails with `400`.
+4. **UUID filenames & read-only serving:** Saved files receive server-generated `crypto.randomUUID() + '.' + ext` names in `server/uploads/` (never trusting `originalname`), only `/uploads/<uuid>.<ext>` is stored in `photos.path`, and `express.static(..., { dotfiles: 'deny', index: false })` runs behind `helmet()`'s `X-Content-Type-Options: nosniff` header.
 
 ### 11. Why one `posts` table for events and announcements?
 Events and announcements share almost every column (`club_id`, `author_id`, `category_id`, `campus_id`, `title`, `slug`, `body`, `status`, `reviewed_by`, `rejection_reason`, `created_at`) and go through the exact same admin approval workflow. Keeping them in one `posts` table avoids duplicating schema, routes, and approval queues—`type` (`'event'` vs. `'announcement'`) separates them in queries, while event-only fields (`starts_at`, `venue`) are simply left `NULL` for announcements.
