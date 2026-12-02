@@ -16,6 +16,10 @@ import structureRoutes from './routes/structureRoutes.js';
 import clubRoutes from './routes/clubRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import albumRoutes from './routes/albumRoutes.js';
+import statsRoutes from './routes/statsRoutes.js';
+import sitemapRoutes from './routes/sitemapRoutes.js';
+import savedEventRoutes from './routes/savedEventRoutes.js';
+import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
 
@@ -27,6 +31,7 @@ app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());
 app.use(sessionMiddleware);
+app.use(touchSessionActivity);
 
 // Serve uploaded club gallery images read-only (after helmet sets nosniff)
 app.use(
@@ -34,9 +39,11 @@ app.use(
   express.static(UPLOADS_DIR, { dotfiles: 'deny', index: false })
 );
 
-// Public read / CSRF bootstrap endpoints
+// Public read / sitemap / CSRF bootstrap endpoints
+app.use(sitemapRoutes);
 app.use('/api', healthRoutes);
 app.use('/api', csrfRoutes);
+app.use('/api', statsRoutes);
 
 // Protect all state-changing /api requests with signed double-submit CSRF checks
 app.use('/api', doubleCsrfProtection);
@@ -49,6 +56,7 @@ app.use('/api', structureRoutes);
 app.use('/api', clubRoutes);
 app.use('/api', postRoutes);
 app.use('/api', albumRoutes);
+app.use('/api', savedEventRoutes);
 
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);
