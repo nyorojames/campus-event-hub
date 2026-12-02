@@ -14,6 +14,7 @@ import authRoutes from './routes/authRoutes.js';
 import accessRoutes from './routes/accessRoutes.js';
 import structureRoutes from './routes/structureRoutes.js';
 import clubRoutes from './routes/clubRoutes.js';
+import postRoutes from './routes/postRoutes.js';
 import { me } from './controllers/authController.js';
 
 const app = express();
@@ -38,6 +39,7 @@ app.get('/api/me', me);
 app.use('/api', accessRoutes);
 app.use('/api', structureRoutes);
 app.use('/api', clubRoutes);
+app.use('/api', postRoutes);
 
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);
