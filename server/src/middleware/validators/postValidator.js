@@ -1,4 +1,4 @@
-import { body } from 'express-validator';
+import { body, param, query } from 'express-validator';
 import { handleValidationErrors } from './authValidator.js';
 
 function emptyToNull(value) {
@@ -14,11 +14,10 @@ function assertPositiveInt(value, label) {
   }
 }
 
-export const createPostRules = [
+const postContentRules = [
   body('type')
     .isIn(['event', 'announcement'])
     .withMessage('Post type must be event or announcement'),
-  body('clubId').isInt({ min: 1 }).withMessage('Club is required').toInt(),
   body('title')
     .isString()
     .withMessage('Title is required')
@@ -90,6 +89,11 @@ export const createPostRules = [
     .isBoolean()
     .withMessage('openToNonMembers must be true or false')
     .toBoolean(),
+];
+
+export const createPostRules = [
+  body('clubId').isInt({ min: 1 }).withMessage('Club is required').toInt(),
+  ...postContentRules,
   // Clients may only save as draft or submit as pending; never allow self-publishing
   body('status')
     .customSanitizer((value) => {
@@ -98,6 +102,41 @@ export const createPostRules = [
     })
     .isIn(['pending', 'draft'])
     .withMessage('New posts can only be saved as draft or submitted as pending'),
+];
+
+export const updatePostRules = [
+  ...postContentRules,
+  body('status')
+    .customSanitizer((value) => {
+      const clean = emptyToNull(value);
+      return clean === null ? null : String(clean).trim().toLowerCase();
+    })
+    .optional({ values: 'null' })
+    .isIn(['pending', 'draft'])
+    .withMessage('Posts can only be saved as draft or submitted as pending'),
+];
+
+export const postIdParamRule = [
+  param('postId')
+    .isInt({ min: 1 })
+    .withMessage('Invalid post ID')
+    .toInt(),
+];
+
+export const rejectPostRules = [
+  body('reason')
+    .isString()
+    .withMessage('Rejection reason is required')
+    .trim()
+    .isLength({ min: 5, max: 500 })
+    .withMessage('Rejection reason must be between 5 and 500 characters'),
+];
+
+export const adminPostListRules = [
+  query('status')
+    .optional()
+    .isIn(['pending', 'published', 'rejected', 'draft', 'all'])
+    .withMessage('Invalid status filter'),
 ];
 
 export { handleValidationErrors };

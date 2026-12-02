@@ -1,4 +1,14 @@
-import { createPost, postSlugExists } from '../models/postModel.js';
+import {
+  approvePost,
+  createPost,
+  findAdminPosts,
+  findPostById,
+  findPostsForRep,
+  postSlugExists,
+  rejectPost,
+  submitPost,
+  updatePost,
+} from '../models/postModel.js';
 import { generateUniqueSlug } from '../utils/slugify.js';
 
 const MAX_SLUG_ATTEMPTS = 3;
@@ -45,4 +55,154 @@ export async function addPost(req, res) {
   }
 
   return res.status(500).json({ error: 'Failed to generate unique slug' });
+}
+
+/** List posts belonging to clubs managed by the logged-in rep (or all posts for an admin). */
+export async function listRepPosts(req, res) {
+  try {
+    const posts = await findPostsForRep({
+      userId: req.user.id,
+      isAdmin: req.user.role === 'admin',
+    });
+    return res.json({ posts });
+  } catch (err) {
+    console.error('List rep posts failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load club posts' });
+  }
+}
+
+/** Edit an existing post. Editing a published post always returns it to pending for re-approval. */
+export async function editPost(req, res) {
+  try {
+    const existing = await findPostById(req.params.postId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+
+    const { type, title, body, categoryId = null, campusId = null } = req.body;
+    const openToNonMembers =
+      req.body.openToNonMembers ?? existing.open_to_non_members;
+    const startsAt = type === 'event' ? req.body.startsAt : null;
+    const venue = type === 'event' ? req.body.venue : null;
+
+    let nextStatus;
+    let clearReview;
+    if (existing.status === 'published') {
+      // Published edits cannot go live without re-review by an admin
+      nextStatus = 'pending';
+      clearReview = true;
+    } else if (req.body.status) {
+      nextStatus = req.body.status;
+      clearReview = nextStatus === 'pending';
+    } else {
+      nextStatus = existing.status;
+      clearReview = false;
+    }
+
+    const post = await updatePost(req.params.postId, {
+      type,
+      categoryId,
+      campusId,
+      title,
+      body,
+      startsAt,
+      venue,
+      openToNonMembers,
+      status: nextStatus,
+      clearReview,
+    });
+
+    return res.json({ post });
+  } catch (err) {
+    if (err.code === '23503') {
+      return res
+        .status(400)
+        .json({ error: 'Selected campus or category does not exist' });
+    }
+    console.error('Update post failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update post' });
+  }
+}
+
+/** Submit a draft or rejected post to the admin approval queue. */
+export async function submitPostForApproval(req, res) {
+  try {
+    const existing = await findPostById(req.params.postId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+
+    const updated = await submitPost(req.params.postId);
+    if (!updated) {
+      return res.status(409).json({
+        error: 'Only draft or rejected posts can be submitted for approval',
+      });
+    }
+    return res.json({ post: updated });
+  } catch (err) {
+    console.error('Submit post failed:', err.message);
+    return res.status(500).json({ error: 'Failed to submit post' });
+  }
+}
+
+/** List posts for the admin approval queue (defaults to pending). */
+export async function listAdminPosts(req, res) {
+  const status = req.query.status || 'pending';
+
+  try {
+    const posts = await findAdminPosts({ status });
+    return res.json({ posts });
+  } catch (err) {
+    console.error('List admin posts failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load approval queue' });
+  }
+}
+
+/** Approve a pending post (admin only). */
+export async function approvePostHandler(req, res) {
+  try {
+    const existing = await findPostById(req.params.postId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+
+    const updated = await approvePost({
+      postId: req.params.postId,
+      reviewerId: req.user.id,
+    });
+    if (!updated) {
+      return res
+        .status(409)
+        .json({ error: 'Only pending posts can be approved' });
+    }
+    return res.json({ post: updated });
+  } catch (err) {
+    console.error('Approve post failed:', err.message);
+    return res.status(500).json({ error: 'Failed to approve post' });
+  }
+}
+
+/** Reject a pending post with a mandatory reason (admin only). */
+export async function rejectPostHandler(req, res) {
+  try {
+    const existing = await findPostById(req.params.postId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+
+    const updated = await rejectPost({
+      postId: req.params.postId,
+      reviewerId: req.user.id,
+      reason: req.body.reason,
+    });
+    if (!updated) {
+      return res
+        .status(409)
+        .json({ error: 'Only pending posts can be rejected' });
+    }
+    return res.json({ post: updated });
+  } catch (err) {
+    console.error('Reject post failed:', err.message);
+    return res.status(500).json({ error: 'Failed to reject post' });
+  }
 }

@@ -1,5 +1,37 @@
 import pool from '../db/pool.js';
 
+const POST_WITH_META_SELECT = `
+  SELECT p.id,
+         p.type,
+         p.club_id,
+         c.name AS club_name,
+         c.slug AS club_slug,
+         p.author_id,
+         u.name AS author_name,
+         p.category_id,
+         cat.name AS category_name,
+         p.campus_id,
+         ca.name AS campus_name,
+         ca.slug AS campus_slug,
+         p.title,
+         p.slug,
+         p.body,
+         p.starts_at,
+         p.venue,
+         p.open_to_non_members,
+         p.status,
+         p.reviewed_by,
+         rev.name AS reviewer_name,
+         p.rejection_reason,
+         p.created_at
+  FROM posts p
+  INNER JOIN clubs c ON c.id = p.club_id
+  INNER JOIN users u ON u.id = p.author_id
+  LEFT JOIN categories cat ON cat.id = p.category_id
+  LEFT JOIN campuses ca ON ca.id = p.campus_id
+  LEFT JOIN users rev ON rev.id = p.reviewed_by
+`;
+
 /** Return true if a post with this slug already exists in PostgreSQL. */
 export async function postSlugExists(slug) {
   const result = await pool.query('SELECT 1 FROM posts WHERE slug = $1', [
@@ -8,7 +40,15 @@ export async function postSlugExists(slug) {
   return result.rows.length > 0;
 }
 
-/** Insert a new event or announcement post and return the created row. */
+/** Look up a single post with joined club/author/category/campus/reviewer details. */
+export async function findPostById(id) {
+  const result = await pool.query(`${POST_WITH_META_SELECT} WHERE p.id = $1`, [
+    id,
+  ]);
+  return result.rows[0] || null;
+}
+
+/** Insert a new event or announcement post and return the created record with metadata. */
 export async function createPost({
   type,
   clubId,
@@ -29,9 +69,7 @@ export async function createPost({
        title, slug, body, starts_at, venue, open_to_non_members, status
      )
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-     RETURNING id, type, club_id, author_id, category_id, campus_id,
-               title, slug, body, starts_at, venue, open_to_non_members,
-               status, created_at`,
+     RETURNING id`,
     [
       type,
       clubId,
@@ -47,5 +85,147 @@ export async function createPost({
       status,
     ]
   );
-  return result.rows[0];
+  return findPostById(result.rows[0].id);
+}
+
+/** List posts owned by clubs the rep manages (or all posts for an admin). */
+export async function findPostsForRep({ userId, isAdmin }) {
+  if (isAdmin) {
+    const result = await pool.query(
+      `${POST_WITH_META_SELECT} ORDER BY p.created_at DESC, p.id DESC`
+    );
+    return result.rows;
+  }
+
+  const result = await pool.query(
+    `${POST_WITH_META_SELECT}
+     INNER JOIN club_reps cr ON cr.club_id = p.club_id
+     WHERE cr.user_id = $1
+     ORDER BY p.created_at DESC, p.id DESC`,
+    [userId]
+  );
+  return result.rows;
+}
+
+/** List posts for the admin approval queue, ordered oldest-first when reviewing pending. */
+export async function findAdminPosts({ status = 'pending' } = {}) {
+  if (status === 'all') {
+    const result = await pool.query(
+      `${POST_WITH_META_SELECT} ORDER BY p.created_at DESC, p.id DESC`
+    );
+    return result.rows;
+  }
+
+  const orderClause =
+    status === 'pending'
+      ? 'ORDER BY p.created_at ASC, p.id ASC'
+      : 'ORDER BY p.created_at DESC, p.id DESC';
+
+  const result = await pool.query(
+    `${POST_WITH_META_SELECT} WHERE p.status = $1 ${orderClause}`,
+    [status]
+  );
+  return result.rows;
+}
+
+/** Update editable content fields (keeping club_id, author_id, and slug stable). */
+export async function updatePost(
+  id,
+  {
+    type,
+    categoryId,
+    campusId,
+    title,
+    body,
+    startsAt,
+    venue,
+    openToNonMembers,
+    status,
+    clearReview,
+  }
+) {
+  const result = await pool.query(
+    `UPDATE posts
+     SET type = $1,
+         category_id = $2,
+         campus_id = $3,
+         title = $4,
+         body = $5,
+         starts_at = $6,
+         venue = $7,
+         open_to_non_members = $8,
+         status = $9,
+         reviewed_by = CASE WHEN $10 THEN NULL ELSE reviewed_by END,
+         rejection_reason = CASE WHEN $10 THEN NULL ELSE rejection_reason END
+     WHERE id = $11
+     RETURNING id`,
+    [
+      type,
+      categoryId,
+      campusId,
+      title,
+      body,
+      startsAt,
+      venue,
+      openToNonMembers,
+      status,
+      Boolean(clearReview),
+      id,
+    ]
+  );
+  if (result.rows.length === 0) {
+    return null;
+  }
+  return findPostById(result.rows[0].id);
+}
+
+/** Submit a draft or rejected post into the pending review queue. */
+export async function submitPost(id) {
+  const result = await pool.query(
+    `UPDATE posts
+     SET status = 'pending',
+         reviewed_by = NULL,
+         rejection_reason = NULL
+     WHERE id = $1 AND status IN ('draft', 'rejected')
+     RETURNING id`,
+    [id]
+  );
+  if (result.rows.length === 0) {
+    return null;
+  }
+  return findPostById(result.rows[0].id);
+}
+
+/** Approve a pending post for public visibility. */
+export async function approvePost({ postId, reviewerId }) {
+  const result = await pool.query(
+    `UPDATE posts
+     SET status = 'published',
+         reviewed_by = $2,
+         rejection_reason = NULL
+     WHERE id = $1 AND status = 'pending'
+     RETURNING id`,
+    [postId, reviewerId]
+  );
+  if (result.rows.length === 0) {
+    return null;
+  }
+  return findPostById(result.rows[0].id);
+}
+
+/** Reject a pending post with an admin explanation. */
+export async function rejectPost({ postId, reviewerId, reason }) {
+  const result = await pool.query(
+    `UPDATE posts
+     SET status = 'rejected',
+         reviewed_by = $2,
+         rejection_reason = $3
+     WHERE id = $1 AND status = 'pending'
+     RETURNING id`,
+    [postId, reviewerId, reason]
+  );
+  if (result.rows.length === 0) {
+    return null;
+  }
+  return findPostById(result.rows[0].id);
 }
