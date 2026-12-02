@@ -83,6 +83,9 @@ const Club = sequelize.define(
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: false,
+    indexes: [
+      { name: 'idx_clubs_active_campus', fields: ['is_active', 'campus_id'] },
+    ],
   }
 );
 

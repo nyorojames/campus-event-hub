@@ -115,6 +115,14 @@ const Post = sequelize.define(
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: false,
+    indexes: [
+      {
+        name: 'idx_posts_public_events',
+        fields: ['type', 'status', 'starts_at'],
+      },
+      { name: 'idx_posts_club_status', fields: ['club_id', 'status'] },
+      { name: 'idx_posts_status_created', fields: ['status', 'created_at'] },
+    ],
   }
 );
 

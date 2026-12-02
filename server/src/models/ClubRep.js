@@ -22,6 +22,7 @@ const ClubRep = sequelize.define(
   {
     tableName: 'club_reps',
     timestamps: false,
+    indexes: [{ name: 'idx_club_reps_club', fields: ['club_id'] }],
   }
 );
 

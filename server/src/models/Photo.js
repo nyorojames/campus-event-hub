@@ -37,6 +37,7 @@ const Photo = sequelize.define(
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: false,
+    indexes: [{ name: 'idx_photos_album', fields: ['album_id'] }],
   }
 );
 

@@ -114,5 +114,14 @@ CREATE TABLE visits (
   count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0)
 );
 
+-- 11. Indexes on frequent public feeds, club lookups, and moderation queues
+CREATE INDEX IF NOT EXISTS idx_posts_public_events ON posts (type, status, starts_at);
+CREATE INDEX IF NOT EXISTS idx_posts_club_status ON posts (club_id, status);
+CREATE INDEX IF NOT EXISTS idx_posts_status_created ON posts (status, created_at);
+CREATE INDEX IF NOT EXISTS idx_clubs_active_campus ON clubs (is_active, campus_id);
+CREATE INDEX IF NOT EXISTS idx_albums_club ON albums (club_id);
+CREATE INDEX IF NOT EXISTS idx_photos_album ON photos (album_id);
+CREATE INDEX IF NOT EXISTS idx_club_reps_club ON club_reps (club_id);
+
 -- Note: The `session` table is intentionally not defined here;
 -- connect-pg-simple creates and manages it on Day 3 (Authentication).

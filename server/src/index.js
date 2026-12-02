@@ -34,15 +34,20 @@ const port = process.env.PORT || 3000;
 
 // Core middleware (order matters: parse cookies & load session before CSRF)
 app.use(helmet());
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 app.use(sessionMiddleware);
 app.use(touchSessionActivity);
 
-// Serve uploaded club gallery images read-only (after helmet sets nosniff)
+// Serve uploaded club gallery images read-only with long browser cache (UUID filenames never mutate)
 app.use(
   '/uploads',
-  express.static(UPLOADS_DIR, { dotfiles: 'deny', index: false })
+  express.static(UPLOADS_DIR, {
+    dotfiles: 'deny',
+    index: false,
+    maxAge: '30d',
+    immutable: true,
+  })
 );
 
 // Public read / sitemap / CSRF bootstrap endpoints
@@ -71,6 +76,20 @@ app.use('/api/admin', adminRoutes);
 
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);
+
+// Return clean JSON 404 for unknown /api routes instead of Express's default HTML page
+app.use('/api', (req, res) => {
+  return res.status(404).json({ error: 'API endpoint not found' });
+});
+
+// Global JSON error fallback (catches malformed JSON bodies and unexpected errors)
+app.use((err, req, res, next) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON request body' });
+  }
+  console.error('Unhandled server error:', err?.message || err);
+  return res.status(500).json({ error: 'Internal server error' });
+});
 
 async function startServer() {
   try {

@@ -52,6 +52,7 @@ const Album = sequelize.define(
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: false,
+    indexes: [{ name: 'idx_albums_club', fields: ['club_id'] }],
   }
 );
 
