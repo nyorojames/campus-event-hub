@@ -19,6 +19,7 @@ import albumRoutes from './routes/albumRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
 import savedEventRoutes from './routes/savedEventRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
@@ -57,6 +58,7 @@ app.use('/api', clubRoutes);
 app.use('/api', postRoutes);
 app.use('/api', albumRoutes);
 app.use('/api', savedEventRoutes);
+app.use('/api', userRoutes);
 
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);
