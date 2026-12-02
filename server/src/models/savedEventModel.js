@@ -1,71 +1,115 @@
-import pool from '../db/pool.js';
+import { SavedEvent, Post, Club, Campus, Category } from '../db/models/index.js';
 
 /** Check whether postId refers to an active club's published event. */
 export async function isPublishedActiveEvent(postId) {
-  const result = await pool.query(
-    `SELECT 1
-     FROM posts p
-     INNER JOIN clubs c ON c.id = p.club_id
-     WHERE p.id = $1
-       AND p.type = 'event'
-       AND p.status = 'published'
-       AND c.is_active = TRUE`,
-    [postId]
-  );
-  return result.rows.length > 0;
+  const post = await Post.findOne({
+    where: {
+      id: postId,
+      type: 'event',
+      status: 'published',
+    },
+    attributes: ['id'],
+    include: [
+      {
+        model: Club,
+        as: 'club',
+        attributes: [],
+        where: { is_active: true },
+        required: true,
+      },
+    ],
+  });
+  return Boolean(post);
 }
 
 /** Save an event bookmark for a user (composite PK prevents duplicates cleanly). */
 export async function saveEventForUser(userId, postId) {
-  await pool.query(
-    `INSERT INTO saved_events (user_id, post_id)
-     VALUES ($1, $2)
-     ON CONFLICT (user_id, post_id) DO NOTHING`,
-    [userId, postId]
-  );
+  await SavedEvent.bulkCreate([{ user_id: userId, post_id: postId }], {
+    ignoreDuplicates: true,
+  });
 }
 
 /** Remove a saved event bookmark for a user. */
 export async function unsaveEventForUser(userId, postId) {
-  await pool.query(
-    'DELETE FROM saved_events WHERE user_id = $1 AND post_id = $2',
-    [userId, postId]
-  );
+  await SavedEvent.destroy({
+    where: { user_id: userId, post_id: postId },
+  });
 }
 
 /** List all saved published events for a user, ordered soonest-first. */
 export async function findSavedEventsByUser(userId) {
-  const result = await pool.query(
-    `SELECT p.id,
-            p.type,
-            p.title,
-            p.slug,
-            p.body,
-            p.starts_at,
-            p.venue,
-            p.open_to_non_members,
-            p.created_at,
-            se.created_at AS saved_at,
-            c.id AS club_id,
-            c.name AS club_name,
-            c.slug AS club_slug,
-            ca.id AS campus_id,
-            ca.name AS campus_name,
-            ca.slug AS campus_slug,
-            cat.id AS category_id,
-            cat.name AS category_name,
-            cat.slug AS category_slug
-     FROM saved_events se
-     INNER JOIN posts p ON p.id = se.post_id
-     INNER JOIN clubs c ON c.id = p.club_id
-     LEFT JOIN campuses ca ON ca.id = p.campus_id
-     LEFT JOIN categories cat ON cat.id = p.category_id
-     WHERE se.user_id = $1
-       AND p.type = 'event'
-       AND p.status = 'published'
-       AND c.is_active = TRUE
-     ORDER BY p.starts_at ASC, p.id ASC`,
-    [userId]
-  );
-  return result.rows;
+  const savedRows = await SavedEvent.findAll({
+    where: { user_id: userId },
+    attributes: ['created_at'],
+    include: [
+      {
+        model: Post,
+        as: 'post',
+        where: { type: 'event', status: 'published' },
+        required: true,
+        attributes: [
+          'id',
+          'type',
+          'title',
+          'slug',
+          'body',
+          'starts_at',
+          'venue',
+          'open_to_non_members',
+          'created_at',
+        ],
+        include: [
+          {
+            model: Club,
+            as: 'club',
+            where: { is_active: true },
+            required: true,
+            attributes: ['id', 'name', 'slug'],
+          },
+          {
+            model: Campus,
+            as: 'campus',
+            required: false,
+            attributes: ['id', 'name', 'slug'],
+          },
+          {
+            model: Category,
+            as: 'category',
+            required: false,
+            attributes: ['id', 'name', 'slug'],
+          },
+        ],
+      },
+    ],
+    order: [
+      [{ model: Post, as: 'post' }, 'starts_at', 'ASC'],
+      [{ model: Post, as: 'post' }, 'id', 'ASC'],
+    ],
+  });
+
+  return savedRows.map((row) => {
+    const plain = row.get({ plain: true });
+    const post = plain.post;
+    return {
+      id: post.id,
+      type: post.type,
+      title: post.title,
+      slug: post.slug,
+      body: post.body,
+      starts_at: post.starts_at,
+      venue: post.venue,
+      open_to_non_members: post.open_to_non_members,
+      created_at: post.created_at,
+      saved_at: plain.created_at,
+      club_id: post.club.id,
+      club_name: post.club.name,
+      club_slug: post.club.slug,
+      campus_id: post.campus?.id ?? null,
+      campus_name: post.campus?.name ?? null,
+      campus_slug: post.campus?.slug ?? null,
+      category_id: post.category?.id ?? null,
+      category_name: post.category?.name ?? null,
+      category_slug: post.category?.slug ?? null,
+    };
+  });
 }

@@ -1,51 +1,163 @@
-import pool from '../db/pool.js';
+import { Op, fn } from 'sequelize';
+import { Post, Club, User, Category, Campus } from '../db/models/index.js';
 
-const POST_WITH_META_SELECT = `
-  SELECT p.id,
-         p.type,
-         p.club_id,
-         c.name AS club_name,
-         c.slug AS club_slug,
-         p.author_id,
-         u.name AS author_name,
-         p.category_id,
-         cat.name AS category_name,
-         p.campus_id,
-         ca.name AS campus_name,
-         ca.slug AS campus_slug,
-         p.title,
-         p.slug,
-         p.body,
-         p.starts_at,
-         p.venue,
-         p.open_to_non_members,
-         p.status,
-         p.reviewed_by,
-         rev.name AS reviewer_name,
-         p.rejection_reason,
-         p.created_at
-  FROM posts p
-  INNER JOIN clubs c ON c.id = p.club_id
-  INNER JOIN users u ON u.id = p.author_id
-  LEFT JOIN categories cat ON cat.id = p.category_id
-  LEFT JOIN campuses ca ON ca.id = p.campus_id
-  LEFT JOIN users rev ON rev.id = p.reviewed_by
-`;
+function buildMetaIncludes({ repUserId = null } = {}) {
+  const clubInclude = {
+    model: Club,
+    as: 'club',
+    attributes: ['name', 'slug'],
+    required: true,
+  };
+
+  if (repUserId !== null) {
+    clubInclude.include = [
+      {
+        model: User,
+        as: 'reps',
+        attributes: [],
+        through: { attributes: [] },
+        where: { id: repUserId },
+        required: true,
+      },
+    ];
+  }
+
+  return [
+    clubInclude,
+    {
+      model: User,
+      as: 'author',
+      attributes: ['name'],
+      required: true,
+    },
+    {
+      model: Category,
+      as: 'category',
+      attributes: ['name'],
+      required: false,
+    },
+    {
+      model: Campus,
+      as: 'campus',
+      attributes: ['name', 'slug'],
+      required: false,
+    },
+    {
+      model: User,
+      as: 'reviewer',
+      attributes: ['name'],
+      required: false,
+    },
+  ];
+}
+
+function formatPostWithMeta(postInstance) {
+  const plain = postInstance.get({ plain: true });
+  return {
+    id: plain.id,
+    type: plain.type,
+    club_id: plain.club_id,
+    club_name: plain.club?.name ?? null,
+    club_slug: plain.club?.slug ?? null,
+    author_id: plain.author_id,
+    author_name: plain.author?.name ?? null,
+    category_id: plain.category_id ?? null,
+    category_name: plain.category?.name ?? null,
+    campus_id: plain.campus_id ?? null,
+    campus_name: plain.campus?.name ?? null,
+    campus_slug: plain.campus?.slug ?? null,
+    title: plain.title,
+    slug: plain.slug,
+    body: plain.body,
+    starts_at: plain.starts_at,
+    venue: plain.venue,
+    open_to_non_members: plain.open_to_non_members,
+    status: plain.status,
+    reviewed_by: plain.reviewed_by ?? null,
+    reviewer_name: plain.reviewer?.name ?? null,
+    rejection_reason: plain.rejection_reason,
+    created_at: plain.created_at,
+  };
+}
+
+function buildPublicIncludes({ campusSlug = null, categorySlug = null } = {}) {
+  return [
+    {
+      model: Club,
+      as: 'club',
+      where: { is_active: true },
+      required: true,
+      attributes: [
+        'id',
+        'name',
+        'slug',
+        'description',
+        'instagram_url',
+        'whatsapp_url',
+      ],
+    },
+    {
+      model: Campus,
+      as: 'campus',
+      attributes: ['id', 'name', 'slug'],
+      ...(campusSlug
+        ? { where: { slug: campusSlug }, required: true }
+        : { required: false }),
+    },
+    {
+      model: Category,
+      as: 'category',
+      attributes: ['id', 'name', 'slug'],
+      ...(categorySlug
+        ? { where: { slug: categorySlug }, required: true }
+        : { required: false }),
+    },
+  ];
+}
+
+function formatPublicPost(postInstance) {
+  const plain = postInstance.get({ plain: true });
+  return {
+    id: plain.id,
+    type: plain.type,
+    title: plain.title,
+    slug: plain.slug,
+    body: plain.body,
+    starts_at: plain.starts_at,
+    venue: plain.venue,
+    open_to_non_members: plain.open_to_non_members,
+    created_at: plain.created_at,
+    club_id: plain.club.id,
+    club_name: plain.club.name,
+    club_slug: plain.club.slug,
+    club_description: plain.club.description,
+    club_instagram_url: plain.club.instagram_url,
+    club_whatsapp_url: plain.club.whatsapp_url,
+    campus_id: plain.campus?.id ?? null,
+    campus_name: plain.campus?.name ?? null,
+    campus_slug: plain.campus?.slug ?? null,
+    category_id: plain.category?.id ?? null,
+    category_name: plain.category?.name ?? null,
+    category_slug: plain.category?.slug ?? null,
+  };
+}
 
 /** Return true if a post with this slug already exists in PostgreSQL. */
 export async function postSlugExists(slug) {
-  const result = await pool.query('SELECT 1 FROM posts WHERE slug = $1', [
-    slug,
-  ]);
-  return result.rows.length > 0;
+  const post = await Post.findOne({
+    where: { slug },
+    attributes: ['id'],
+    raw: true,
+  });
+  return Boolean(post);
 }
 
 /** Look up a single post with joined club/author/category/campus/reviewer details. */
 export async function findPostById(id) {
-  const result = await pool.query(`${POST_WITH_META_SELECT} WHERE p.id = $1`, [
-    id,
-  ]);
-  return result.rows[0] || null;
+  const post = await Post.findByPk(id, {
+    include: buildMetaIncludes(),
+  });
+  return post ? formatPostWithMeta(post) : null;
 }
 
 /** Insert a new event or announcement post and return the created record with metadata. */
@@ -63,69 +175,55 @@ export async function createPost({
   openToNonMembers,
   status,
 }) {
-  const result = await pool.query(
-    `INSERT INTO posts (
-       type, club_id, author_id, category_id, campus_id,
-       title, slug, body, starts_at, venue, open_to_non_members, status
-     )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-     RETURNING id`,
-    [
-      type,
-      clubId,
-      authorId,
-      categoryId,
-      campusId,
-      title,
-      slug,
-      body,
-      startsAt,
-      venue,
-      openToNonMembers,
-      status,
-    ]
-  );
-  return findPostById(result.rows[0].id);
+  const created = await Post.create({
+    type,
+    club_id: clubId,
+    author_id: authorId,
+    category_id: categoryId,
+    campus_id: campusId,
+    title,
+    slug,
+    body,
+    starts_at: startsAt,
+    venue,
+    open_to_non_members: openToNonMembers,
+    status,
+  });
+  return findPostById(created.id);
 }
 
 /** List posts owned by clubs the rep manages (or all posts for an admin). */
 export async function findPostsForRep({ userId, isAdmin }) {
-  if (isAdmin) {
-    const result = await pool.query(
-      `${POST_WITH_META_SELECT} ORDER BY p.created_at DESC, p.id DESC`
-    );
-    return result.rows;
-  }
-
-  const result = await pool.query(
-    `${POST_WITH_META_SELECT}
-     INNER JOIN club_reps cr ON cr.club_id = p.club_id
-     WHERE cr.user_id = $1
-     ORDER BY p.created_at DESC, p.id DESC`,
-    [userId]
-  );
-  return result.rows;
+  const posts = await Post.findAll({
+    include: buildMetaIncludes({ repUserId: isAdmin ? null : userId }),
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  });
+  return posts.map(formatPostWithMeta);
 }
 
 /** List posts for the admin approval queue, ordered oldest-first when reviewing pending. */
 export async function findAdminPosts({ status = 'pending' } = {}) {
-  if (status === 'all') {
-    const result = await pool.query(
-      `${POST_WITH_META_SELECT} ORDER BY p.created_at DESC, p.id DESC`
-    );
-    return result.rows;
-  }
-
-  const orderClause =
+  const where = status === 'all' ? {} : { status };
+  const order =
     status === 'pending'
-      ? 'ORDER BY p.created_at ASC, p.id ASC'
-      : 'ORDER BY p.created_at DESC, p.id DESC';
+      ? [
+          ['created_at', 'ASC'],
+          ['id', 'ASC'],
+        ]
+      : [
+          ['created_at', 'DESC'],
+          ['id', 'DESC'],
+        ];
 
-  const result = await pool.query(
-    `${POST_WITH_META_SELECT} WHERE p.status = $1 ${orderClause}`,
-    [status]
-  );
-  return result.rows;
+  const posts = await Post.findAll({
+    where,
+    include: buildMetaIncludes(),
+    order,
+  });
+  return posts.map(formatPostWithMeta);
 }
 
 /** Update editable content fields (keeping club_id, author_id, and slug stable). */
@@ -144,163 +242,123 @@ export async function updatePost(
     clearReview,
   }
 ) {
-  const result = await pool.query(
-    `UPDATE posts
-     SET type = $1,
-         category_id = $2,
-         campus_id = $3,
-         title = $4,
-         body = $5,
-         starts_at = $6,
-         venue = $7,
-         open_to_non_members = $8,
-         status = $9,
-         reviewed_by = CASE WHEN $10 THEN NULL ELSE reviewed_by END,
-         rejection_reason = CASE WHEN $10 THEN NULL ELSE rejection_reason END
-     WHERE id = $11
-     RETURNING id`,
-    [
-      type,
-      categoryId,
-      campusId,
-      title,
-      body,
-      startsAt,
-      venue,
-      openToNonMembers,
-      status,
-      Boolean(clearReview),
-      id,
-    ]
-  );
-  if (result.rows.length === 0) {
+  const post = await Post.findByPk(id);
+  if (!post) {
     return null;
   }
-  return findPostById(result.rows[0].id);
+
+  post.type = type;
+  post.category_id = categoryId;
+  post.campus_id = campusId;
+  post.title = title;
+  post.body = body;
+  post.starts_at = startsAt;
+  post.venue = venue;
+  post.open_to_non_members = openToNonMembers;
+  post.status = status;
+  if (clearReview) {
+    post.reviewed_by = null;
+    post.rejection_reason = null;
+  }
+
+  await post.save();
+  return findPostById(post.id);
 }
 
 /** Submit a draft or rejected post into the pending review queue. */
 export async function submitPost(id) {
-  const result = await pool.query(
-    `UPDATE posts
-     SET status = 'pending',
-         reviewed_by = NULL,
-         rejection_reason = NULL
-     WHERE id = $1 AND status IN ('draft', 'rejected')
-     RETURNING id`,
-    [id]
+  const [updatedCount] = await Post.update(
+    {
+      status: 'pending',
+      reviewed_by: null,
+      rejection_reason: null,
+    },
+    {
+      where: {
+        id,
+        status: { [Op.in]: ['draft', 'rejected'] },
+      },
+    }
   );
-  if (result.rows.length === 0) {
+  if (updatedCount === 0) {
     return null;
   }
-  return findPostById(result.rows[0].id);
+  return findPostById(id);
 }
 
 /** Approve a pending post for public visibility. */
 export async function approvePost({ postId, reviewerId }) {
-  const result = await pool.query(
-    `UPDATE posts
-     SET status = 'published',
-         reviewed_by = $2,
-         rejection_reason = NULL
-     WHERE id = $1 AND status = 'pending'
-     RETURNING id`,
-    [postId, reviewerId]
+  const [updatedCount] = await Post.update(
+    {
+      status: 'published',
+      reviewed_by: reviewerId,
+      rejection_reason: null,
+    },
+    {
+      where: {
+        id: postId,
+        status: 'pending',
+      },
+    }
   );
-  if (result.rows.length === 0) {
+  if (updatedCount === 0) {
     return null;
   }
-  return findPostById(result.rows[0].id);
+  return findPostById(postId);
 }
 
 /** Reject a pending post with an admin explanation. */
 export async function rejectPost({ postId, reviewerId, reason }) {
-  const result = await pool.query(
-    `UPDATE posts
-     SET status = 'rejected',
-         reviewed_by = $2,
-         rejection_reason = $3
-     WHERE id = $1 AND status = 'pending'
-     RETURNING id`,
-    [postId, reviewerId, reason]
+  const [updatedCount] = await Post.update(
+    {
+      status: 'rejected',
+      reviewed_by: reviewerId,
+      rejection_reason: reason,
+    },
+    {
+      where: {
+        id: postId,
+        status: 'pending',
+      },
+    }
   );
-  if (result.rows.length === 0) {
+  if (updatedCount === 0) {
     return null;
   }
-  return findPostById(result.rows[0].id);
+  return findPostById(postId);
 }
-
-const PUBLIC_POST_SELECT = `
-  SELECT p.id,
-         p.type,
-         p.title,
-         p.slug,
-         p.body,
-         p.starts_at,
-         p.venue,
-         p.open_to_non_members,
-         p.created_at,
-         c.id AS club_id,
-         c.name AS club_name,
-         c.slug AS club_slug,
-         c.description AS club_description,
-         c.instagram_url AS club_instagram_url,
-         c.whatsapp_url AS club_whatsapp_url,
-         ca.id AS campus_id,
-         ca.name AS campus_name,
-         ca.slug AS campus_slug,
-         cat.id AS category_id,
-         cat.name AS category_name,
-         cat.slug AS category_slug
-  FROM posts p
-  INNER JOIN clubs c ON c.id = p.club_id
-  LEFT JOIN campuses ca ON ca.id = p.campus_id
-  LEFT JOIN categories cat ON cat.id = p.category_id
-`;
 
 /** List upcoming published events for active clubs, sorted soonest-first. */
 export async function findUpcomingPublishedEvents({
   campusSlug = null,
   categorySlug = null,
 } = {}) {
-  const conditions = [
-    "p.type = 'event'",
-    "p.status = 'published'",
-    'c.is_active = TRUE',
-    'p.starts_at >= NOW()',
-  ];
-  const params = [];
-
-  if (campusSlug) {
-    params.push(campusSlug);
-    conditions.push(`ca.slug = $${params.length}`);
-  }
-
-  if (categorySlug) {
-    params.push(categorySlug);
-    conditions.push(`cat.slug = $${params.length}`);
-  }
-
-  const result = await pool.query(
-    `${PUBLIC_POST_SELECT}
-     WHERE ${conditions.join(' AND ')}
-     ORDER BY p.starts_at ASC, p.id ASC`,
-    params
-  );
-  return result.rows;
+  const posts = await Post.findAll({
+    where: {
+      type: 'event',
+      status: 'published',
+      starts_at: { [Op.gte]: fn('NOW') },
+    },
+    include: buildPublicIncludes({ campusSlug, categorySlug }),
+    order: [
+      ['starts_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+  return posts.map(formatPublicPost);
 }
 
 /** Look up a single published event (including past published events) by its URL slug. */
 export async function findPublishedEventBySlug(slug) {
-  const result = await pool.query(
-    `${PUBLIC_POST_SELECT}
-     WHERE p.type = 'event'
-       AND p.status = 'published'
-       AND c.is_active = TRUE
-       AND p.slug = $1`,
-    [slug]
-  );
-  return result.rows[0] || null;
+  const post = await Post.findOne({
+    where: {
+      type: 'event',
+      status: 'published',
+      slug,
+    },
+    include: buildPublicIncludes(),
+  });
+  return post ? formatPublicPost(post) : null;
 }
 
 /** List published announcements for active clubs, sorted newest-first. */
@@ -309,77 +367,70 @@ export async function findPublishedAnnouncements({
   categorySlug = null,
   limit = null,
 } = {}) {
-  const conditions = [
-    "p.type = 'announcement'",
-    "p.status = 'published'",
-    'c.is_active = TRUE',
-  ];
-  const params = [];
+  const queryOptions = {
+    where: {
+      type: 'announcement',
+      status: 'published',
+    },
+    include: buildPublicIncludes({ campusSlug, categorySlug }),
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  };
 
-  if (campusSlug) {
-    params.push(campusSlug);
-    conditions.push(`ca.slug = $${params.length}`);
-  }
-
-  if (categorySlug) {
-    params.push(categorySlug);
-    conditions.push(`cat.slug = $${params.length}`);
-  }
-
-  let limitClause = '';
   if (Number.isInteger(limit) && limit > 0) {
-    params.push(limit);
-    limitClause = `LIMIT $${params.length}`;
+    queryOptions.limit = limit;
   }
 
-  const result = await pool.query(
-    `${PUBLIC_POST_SELECT}
-     WHERE ${conditions.join(' AND ')}
-     ORDER BY p.created_at DESC, p.id DESC
-     ${limitClause}`,
-    params
-  );
-  return result.rows;
+  const posts = await Post.findAll(queryOptions);
+  return posts.map(formatPublicPost);
 }
 
 /** Look up a single published announcement by its URL slug. */
 export async function findPublishedAnnouncementBySlug(slug) {
-  const result = await pool.query(
-    `${PUBLIC_POST_SELECT}
-     WHERE p.type = 'announcement'
-       AND p.status = 'published'
-       AND c.is_active = TRUE
-       AND p.slug = $1`,
-    [slug]
-  );
-  return result.rows[0] || null;
+  const post = await Post.findOne({
+    where: {
+      type: 'announcement',
+      status: 'published',
+      slug,
+    },
+    include: buildPublicIncludes(),
+  });
+  return post ? formatPublicPost(post) : null;
 }
 
 /** List upcoming published events belonging to a specific active club. */
 export async function findUpcomingPublishedEventsByClubId(clubId) {
-  const result = await pool.query(
-    `${PUBLIC_POST_SELECT}
-     WHERE p.club_id = $1
-       AND p.type = 'event'
-       AND p.status = 'published'
-       AND c.is_active = TRUE
-       AND p.starts_at >= NOW()
-     ORDER BY p.starts_at ASC, p.id ASC`,
-    [clubId]
-  );
-  return result.rows;
+  const posts = await Post.findAll({
+    where: {
+      club_id: clubId,
+      type: 'event',
+      status: 'published',
+      starts_at: { [Op.gte]: fn('NOW') },
+    },
+    include: buildPublicIncludes(),
+    order: [
+      ['starts_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+  return posts.map(formatPublicPost);
 }
 
 /** List published announcements belonging to a specific active club, newest-first. */
 export async function findPublishedAnnouncementsByClubId(clubId) {
-  const result = await pool.query(
-    `${PUBLIC_POST_SELECT}
-     WHERE p.club_id = $1
-       AND p.type = 'announcement'
-       AND p.status = 'published'
-       AND c.is_active = TRUE
-     ORDER BY p.created_at DESC, p.id DESC`,
-    [clubId]
-  );
-  return result.rows;
+  const posts = await Post.findAll({
+    where: {
+      club_id: clubId,
+      type: 'announcement',
+      status: 'published',
+    },
+    include: buildPublicIncludes(),
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  });
+  return posts.map(formatPublicPost);
 }

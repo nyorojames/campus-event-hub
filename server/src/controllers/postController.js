@@ -14,6 +14,12 @@ import {
   updatePost,
 } from '../models/postModel.js';
 import { generateUniqueSlug } from '../utils/slugify.js';
+import {
+  isUniqueViolation,
+  isForeignKeyViolation,
+  isValidationError,
+  getValidationErrorMessage,
+} from '../utils/dbErrors.js';
 
 const MAX_SLUG_ATTEMPTS = 3;
 
@@ -44,11 +50,14 @@ export async function addPost(req, res) {
       });
       return res.status(201).json({ post });
     } catch (err) {
+      if (isValidationError(err)) {
+        return res.status(400).json({ error: getValidationErrorMessage(err) });
+      }
       // Retry if another request claimed the exact same slug concurrently
-      if (err.code === '23505' && attempt < MAX_SLUG_ATTEMPTS) {
+      if (isUniqueViolation(err) && attempt < MAX_SLUG_ATTEMPTS) {
         continue;
       }
-      if (err.code === '23503') {
+      if (isForeignKeyViolation(err)) {
         return res
           .status(400)
           .json({ error: 'Selected club, campus, or category does not exist' });
@@ -118,7 +127,10 @@ export async function editPost(req, res) {
 
     return res.json({ post });
   } catch (err) {
-    if (err.code === '23503') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isForeignKeyViolation(err)) {
       return res
         .status(400)
         .json({ error: 'Selected campus or category does not exist' });

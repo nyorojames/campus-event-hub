@@ -14,6 +14,12 @@ import {
   saveVerifiedImage,
 } from '../middleware/uploadMiddleware.js';
 import { generateUniqueSlug } from '../utils/slugify.js';
+import {
+  isUniqueViolation,
+  isForeignKeyViolation,
+  isValidationError,
+  getValidationErrorMessage,
+} from '../utils/dbErrors.js';
 
 const MAX_SLUG_ATTEMPTS = 3;
 const MAX_CAPTION_LENGTH = 200;
@@ -53,7 +59,7 @@ export async function addAlbum(req, res) {
         const album = await createAlbum({ clubId, postId, title, slug });
         return res.status(201).json({ album: { ...album, photos: [] } });
       } catch (err) {
-        if (err.code === '23505' && attempt < MAX_SLUG_ATTEMPTS - 1) {
+        if (isUniqueViolation(err) && attempt < MAX_SLUG_ATTEMPTS - 1) {
           continue;
         }
         throw err;
@@ -62,6 +68,14 @@ export async function addAlbum(req, res) {
 
     return res.status(409).json({ error: 'Could not reserve a unique slug' });
   } catch (err) {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isForeignKeyViolation(err)) {
+      return res
+        .status(400)
+        .json({ error: 'Selected club or event does not exist' });
+    }
     console.error('Create album failed:', err.message);
     return res.status(500).json({ error: 'Failed to create album' });
   }
