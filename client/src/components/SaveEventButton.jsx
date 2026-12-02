@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function SaveEventButton({
@@ -12,6 +12,7 @@ export default function SaveEventButton({
   size = 'sm',
   label,
 }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,9 @@ export default function SaveEventButton({
 
   async function handleClick() {
     if (!user) {
-      navigate('/login');
+      navigate('/login', {
+        state: { from: `${location.pathname}${location.search}` },
+      });
       return;
     }
 

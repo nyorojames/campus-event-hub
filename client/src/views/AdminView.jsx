@@ -99,7 +99,7 @@ export default function AdminView({ user, onLogout }) {
       try {
         await loadAdminData();
       } catch (err) {
-        if (!cancelled) setError(err.message || t('app.serverError'));
+        if (!cancelled) setError(err.message || '__fallback__');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -122,7 +122,7 @@ export default function AdminView({ user, onLogout }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [loadAdminData, t]);
+  }, [loadAdminData]);
 
   const navItems = [
     { id: 'overview', label: t('admin.nav.overview'), badge: null },
@@ -252,7 +252,7 @@ export default function AdminView({ user, onLogout }) {
 
           {error && (
             <Alert variant="danger" role="alert">
-              {error}
+              {error === '__fallback__' ? t('app.serverError') : error}
             </Alert>
           )}
 

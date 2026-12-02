@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Form, InputGroup } from 'react-bootstrap';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch, clearCsrfToken } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function LoginView({ user, onAuthSuccess }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [email, setEmail] = useState('');
@@ -14,8 +15,16 @@ export default function LoginView({ user, onAuthSuccess }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const rawFrom = location.state?.from;
+  const redirectTo =
+    typeof rawFrom === 'string' &&
+    rawFrom.startsWith('/') &&
+    !rawFrom.startsWith('//')
+      ? rawFrom
+      : '/';
+
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   async function handleSubmit(e) {
@@ -38,7 +47,7 @@ export default function LoginView({ user, onAuthSuccess }) {
 
       clearCsrfToken();
       onAuthSuccess(data.user);
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     } catch {
       setError(t('app.serverError'));
     } finally {

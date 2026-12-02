@@ -44,7 +44,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
         }
         if (!cancelled) setEvents(data.events || []);
       } catch (err) {
-        if (!cancelled) setError(err.message || t('saved.loadError'));
+        if (!cancelled) setError(err.message || '__fallback__');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -54,14 +54,28 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, []);
 
   async function handleUnsave(eventId) {
-    const stillSaved = await onToggleSave(eventId);
-    if (stillSaved === false) {
-      setEvents((prev) => prev.filter((item) => item.id !== eventId));
+    setError('');
+    try {
+      const stillSaved = await onToggleSave(eventId);
+      if (stillSaved === false) {
+        setEvents((prev) => prev.filter((item) => item.id !== eventId));
+      } else {
+        setError('__server__');
+      }
+    } catch {
+      setError('__server__');
     }
   }
+
+  const displayError =
+    error === '__fallback__'
+      ? t('saved.loadError')
+      : error === '__server__'
+        ? t('app.serverError')
+        : error;
 
   return (
     <div>
@@ -77,13 +91,13 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
         </div>
       )}
 
-      {!loading && error && (
+      {!loading && displayError && (
         <Alert variant="danger" role="alert">
-          {error}
+          {displayError}
         </Alert>
       )}
 
-      {!loading && !error && events.length === 0 && (
+      {!loading && !displayError && events.length === 0 && (
         <Alert variant="light" className="border" role="status">
           <div className="fw-semibold mb-1">{t('saved.emptyTitle')}</div>
           <p className="text-muted mb-3">{t('saved.emptyBody')}</p>
@@ -93,11 +107,14 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
         </Alert>
       )}
 
-      {!loading && !error && events.length > 0 && (
+      {!loading && !displayError && events.length > 0 && (
         <Row xs={1} md={2} lg={3} className="g-4">
           {events.map((event) => {
             const badgeProps = getCampusBadgeProps(event.campus_slug);
             const excerpt = truncateText(event.body, 140);
+            const isPastEvent =
+              Boolean(event.starts_at) &&
+              new Date(event.starts_at).getTime() < Date.now();
 
             return (
               <Col key={event.id}>
@@ -120,6 +137,11 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
                           ? t('common.openToAll')
                           : t('common.membersOnly')}
                       </Badge>
+                      {isPastEvent && (
+                        <Badge bg="warning" text="dark">
+                          {t('common.pastEvent')}
+                        </Badge>
+                      )}
                     </div>
 
                     <Card.Title as="h2" className="h5 mb-2">
