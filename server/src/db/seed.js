@@ -39,6 +39,30 @@ const clubs = [
     instagramUrl: 'https://instagram.com/samsun_dogaspor_ornek',
     whatsappUrl: null,
   },
+  {
+    name: 'Havacılık ve Uzay Topluluğu',
+    slug: 'havacilik-ve-uzay-toplulugu',
+    description: 'Model uçak atölyeleri, İHA geliştirme ekipleri ve teknik hangar gezileri düzenler.',
+    campusSlug: 'ballica',
+    instagramUrl: 'https://instagram.com/samsun_havacilik_ornek',
+    whatsappUrl: 'https://chat.whatsapp.com/samsun-havacilik-ornek',
+  },
+  {
+    name: 'Girişimcilik ve Kariyer Topluluğu',
+    slug: 'girisimcilik-ve-kariyer-toplulugu',
+    description: 'Sektör söyleşileri, CV atölyeleri ve mezun buluşmaları ile öğrencileri iş dünyasına hazırlar.',
+    campusSlug: 'canik',
+    instagramUrl: 'https://instagram.com/samsun_kariyer_ornek',
+    whatsappUrl: 'https://chat.whatsapp.com/samsun-kariyer-ornek',
+  },
+  {
+    name: 'Sürdürülebilirlik ve Gönüllülük Topluluğu',
+    slug: 'surdurulebilirlik-ve-gonulluluk-toplulugu',
+    description: 'Kampüste sıfır atık projeleri, fidan dikimi ve sosyal sorumluluk etkinlikleri yürütür.',
+    campusSlug: 'kavak',
+    instagramUrl: 'https://instagram.com/samsun_gonulluluk_ornek',
+    whatsappUrl: 'https://chat.whatsapp.com/samsun-gonulluluk-ornek',
+  },
 ];
 
 async function seed() {

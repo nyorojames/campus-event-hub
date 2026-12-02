@@ -9,6 +9,7 @@ import LoginView from './views/LoginView.jsx';
 import RegisterView from './views/RegisterView.jsx';
 import RepPanelView from './views/RepPanelView.jsx';
 import AdminView from './views/AdminView.jsx';
+import ClubsView from './views/ClubsView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
 
@@ -68,10 +69,7 @@ export default function App() {
             path="/announcements"
             element={<PlaceholderView title="Announcements" />}
           />
-          <Route
-            path="/clubs"
-            element={<PlaceholderView title="Clubs" />}
-          />
+          <Route path="/clubs" element={<ClubsView />} />
           <Route
             path="/login"
             element={<LoginView user={user} onAuthSuccess={setUser} />}
