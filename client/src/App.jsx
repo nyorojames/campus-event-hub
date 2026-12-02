@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Container } from 'react-bootstrap';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './partials/Navbar.jsx';
 import Footer from './partials/Footer.jsx';
 import HomeView from './views/HomeView.jsx';
@@ -111,6 +111,14 @@ export default function App() {
     }
   }
 
+  const location = useLocation();
+  const useAdminLayout =
+    location.pathname.startsWith('/admin') && user?.role === 'admin';
+
+  if (useAdminLayout) {
+    return <AdminView user={user} onLogout={handleLogout} />;
+  }
+
   return (
     <div className="d-flex flex-column min-vh-100">
       <Navbar
@@ -199,7 +207,7 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={['admin']}
               >
-                <AdminView />
+                <AdminView user={user} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />
