@@ -15,6 +15,8 @@ import accessRoutes from './routes/accessRoutes.js';
 import structureRoutes from './routes/structureRoutes.js';
 import clubRoutes from './routes/clubRoutes.js';
 import postRoutes from './routes/postRoutes.js';
+import albumRoutes from './routes/albumRoutes.js';
+import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
 
 const app = express();
@@ -25,6 +27,12 @@ app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());
 app.use(sessionMiddleware);
+
+// Serve uploaded club gallery images read-only (after helmet sets nosniff)
+app.use(
+  '/uploads',
+  express.static(UPLOADS_DIR, { dotfiles: 'deny', index: false })
+);
 
 // Public read / CSRF bootstrap endpoints
 app.use('/api', healthRoutes);
@@ -40,6 +48,7 @@ app.use('/api', accessRoutes);
 app.use('/api', structureRoutes);
 app.use('/api', clubRoutes);
 app.use('/api', postRoutes);
+app.use('/api', albumRoutes);
 
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);

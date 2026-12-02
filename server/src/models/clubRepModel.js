@@ -49,3 +49,15 @@ export async function findAlbumClubId(albumId) {
   );
   return result.rows[0] ? result.rows[0].club_id : null;
 }
+
+// Look up which club a photo belongs to via its parent album in PostgreSQL
+export async function findPhotoClubId(photoId) {
+  const result = await pool.query(
+    `SELECT a.club_id
+     FROM photos p
+     INNER JOIN albums a ON a.id = p.album_id
+     WHERE p.id = $1`,
+    [photoId]
+  );
+  return result.rows[0] ? result.rows[0].club_id : null;
+}

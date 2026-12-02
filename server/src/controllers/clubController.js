@@ -14,6 +14,7 @@ import {
   findPublishedAnnouncementsByClubId,
   findUpcomingPublishedEventsByClubId,
 } from '../models/postModel.js';
+import { findPublicAlbumsByClubId } from '../models/albumModel.js';
 
 export async function listPublicClubs(req, res) {
   const campusSlug =
@@ -47,12 +48,13 @@ export async function getPublicClubBySlug(req, res) {
       return res.status(404).json({ error: 'Club not found' });
     }
 
-    const [upcomingEvents, announcements] = await Promise.all([
+    const [upcomingEvents, announcements, albums] = await Promise.all([
       findUpcomingPublishedEventsByClubId(club.id),
       findPublishedAnnouncementsByClubId(club.id),
+      findPublicAlbumsByClubId(club.id),
     ]);
 
-    return res.json({ club, upcomingEvents, announcements });
+    return res.json({ club, upcomingEvents, announcements, albums });
   } catch (err) {
     console.error('Get public club failed:', err.message);
     return res.status(500).json({ error: 'Failed to load club details' });

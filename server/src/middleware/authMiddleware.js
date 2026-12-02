@@ -1,6 +1,7 @@
 import { findUserById } from '../models/userModel.js';
 import {
   findAlbumClubId,
+  findPhotoClubId,
   findPostClubId,
   isClubRep,
 } from '../models/clubRepModel.js';
@@ -87,6 +88,18 @@ export async function getClubIdFromAlbumParam(req) {
   const clubId = await findAlbumClubId(albumId);
   if (!clubId) {
     return { status: 404, error: 'Album not found' };
+  }
+  return { clubId };
+}
+
+export async function getClubIdFromPhotoParam(req) {
+  const photoId = parsePositiveInt(req.params.photoId);
+  if (!photoId) {
+    return { status: 400, error: 'Invalid photo ID' };
+  }
+  const clubId = await findPhotoClubId(photoId);
+  if (!clubId) {
+    return { status: 404, error: 'Photo not found' };
   }
   return { clubId };
 }
