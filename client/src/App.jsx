@@ -10,6 +10,7 @@ import RegisterView from './views/RegisterView.jsx';
 import RepPanelView from './views/RepPanelView.jsx';
 import AdminView from './views/AdminView.jsx';
 import ClubsView from './views/ClubsView.jsx';
+import EventDetailView from './views/EventDetailView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
 
@@ -65,6 +66,7 @@ export default function App() {
       <Container as="main" className="flex-grow-1">
         <Routes>
           <Route path="/" element={<HomeView />} />
+          <Route path="/events/:slug" element={<EventDetailView />} />
           <Route
             path="/announcements"
             element={<PlaceholderView title="Announcements" />}
