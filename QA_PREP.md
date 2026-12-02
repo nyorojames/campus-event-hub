@@ -169,7 +169,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Campuses, Clubs, Post Workflow, Public Site & Gallery (Days 6–11 Implemented)
+## 6. Campuses, Clubs, Post Workflow, Public Site, Gallery & Analytics (Days 6–12 Implemented)
 
 ### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
@@ -212,6 +212,11 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **Route ordering (`albumRoutes.js`):** `doubleCsrfProtection` → `requireLogin` → `requireClubOwnership(getClubIdFromAlbumParam)` run *before* `uploadPhotosMiddleware` buffers any bytes into memory, blocking unauthenticated users (`401`) and other clubs' reps (`403`) before upload parsing begins.
 - **In-memory magic-byte validation (`uploadMiddleware.js`):** Uses `multer.memoryStorage()` (`5 MB` per file, max `10` files, MIME + extension pre-filter), verifies binary magic bytes (`JPEG: FF D8 FF`, `PNG: 89 50 4E 47 0D 0A 1A 0A`, `WebP: RIFF...WEBP`) via `detectImageExtension`, and writes verified images to `server/uploads/<crypto.randomUUID()>.<ext>`.
 - **Disk + DB cleanup:** PostgreSQL stores only `/uploads/<uuid>.<ext>` in `photos.path` (while files live in git-ignored `server/uploads/`). Deleting a photo (`DELETE /api/photos/:photoId`) or album (`DELETE /api/albums/:albumId`, `ON DELETE CASCADE`) removes both DB rows and disk files via `deleteUploadFile` (`path.basename` prevents traversal).
+
+### Saved Events, Admin-Only Analytics & Sitemap (Day 12)
+- **Saved events (`saved_events`, `savedEventRoutes.js`, `SaveEventButton.jsx`, `SavedEventsView.jsx`):** Uses the composite `PRIMARY KEY (user_id, post_id)` with `ON CONFLICT (user_id, post_id) DO NOTHING` so repeated saves stay idempotent without duplicates. All endpoints require `requireLogin` + CSRF tokens on `POST`/`DELETE`, derive `userId` strictly from `req.user.id` (never `req.body`), verify `isPublishedActiveEvent`, and return bookmarks soonest-first (`ORDER BY p.starts_at ASC, p.id ASC`). Logged-out clicks on `SaveEventButton` redirect to `/login`.
+- **Admin-only visitor & online-user analytics (`visitMiddleware.js`, `statsModel.js`, `statsController.js`, `statsRoutes.js`):** Following real-world least-privilege practice, public visitors never see raw traffic or live user counts. `Footer.jsx` sends a silent `GET /api/visits/ping` (`204 No Content`) that sets an `HttpOnly` daily cookie (`campus_hub_visited=YYYY-MM-DD`) and increments `visits` once per day per cookie, while `touchSessionActivity` records throttled `req.session.lastSeen` timestamps (every 60s). Only admins can query `GET /api/admin/stats` (`requireLogin` → `requireRole('admin')`, `Cache-Control: no-store`) inside `AdminView.jsx`.
+- **Dynamic `/sitemap.xml` (`sitemapModel.js`, `sitemapController.js`, `sitemapRoutes.js`):** Queries campuses, categories, active clubs, published posts, and active albums from PostgreSQL in parallel, XML-escapes `<loc>`/`<lastmod>`, and responds with `application/xml; charset=utf-8` (proxied in Vite).
 
 ---
 
@@ -262,7 +267,11 @@ React runs entirely in the user's browser: anyone can type `/admin` directly in 
   - **Approve (`published`) or Reject (`rejected` with required reason):** **`admin` only** (`requireRole('admin')` on `POST /api/admin/posts/:postId/approve` and `/reject`, plus SQL `WHERE status = 'pending'`). A club rep attempting to approve their own post receives `403 Forbidden`.
 
 ### 9. How do you count visitors and online users, and how accurate is it?
-*(Tables planned — `visits (day, count)` built in `schema.sql`, `session` table active in Day 3; counter logic to be implemented on Day 12.)*
+*(Implemented on Day 12 in `server/src/middleware/visitMiddleware.js`, `server/src/models/statsModel.js`, `statsController.js`, `statsRoutes.js`, `Footer.jsx`, and `AdminView.jsx`.)*
+- **Daily unique visitors (`visits` table):** On page load, `Footer.jsx` sends a silent `GET /api/visits/ping` (`204 No Content`). If the browser does not yet carry today's `HttpOnly` `campus_hub_visited=YYYY-MM-DD` cookie, Express sets it and runs `INSERT INTO visits (day, count) VALUES (CURRENT_DATE, 1) ON CONFLICT (day) DO UPDATE SET count = visits.count + 1`.
+- **Online users (`session` table):** For logged-in requests, `touchSessionActivity` updates `req.session.lastSeen` (throttled to every 60s), and `Footer.jsx` sends a 2-minute heartbeat while signed in. `getOnlineUsersCount()` queries `COUNT(DISTINCT (sess->>'userId'))` from PostgreSQL `session` where `expire > NOW()` and `lastSeen` is within the last 5 minutes.
+- **Why admin-only (`GET /api/admin/stats`):** Following real-world least-privilege practice, raw visit totals and live user counts are hidden from the public footer and shown only inside the Admin Panel (`/admin`).
+- **Accuracy & edge cases:** Deleting cookies, opening incognito windows, switching browsers, or bots ignoring cookies inflate daily visits, while students sharing one lab browser profile undercount; logged-out visitors do not have a session row (`saveUninitialized: false`) so `onlineUsers` tracks authenticated users, and a user who closes their tab stays counted for up to 5 minutes unless they click Log out.
 
 ### 10. What stops someone uploading a malicious file?
 *(Implemented on Day 11 in `server/src/routes/albumRoutes.js`, `server/src/middleware/uploadMiddleware.js`, `server/src/controllers/albumController.js`, and `server/src/index.js`.)*
@@ -276,7 +285,8 @@ Four defense layers block malicious uploads before and after parsing:
 Events and announcements share almost every column (`club_id`, `author_id`, `category_id`, `campus_id`, `title`, `slug`, `body`, `status`, `reviewed_by`, `rejection_reason`, `created_at`) and go through the exact same admin approval workflow. Keeping them in one `posts` table avoids duplicating schema, routes, and approval queues—`type` (`'event'` vs. `'announcement'`) separates them in queries, while event-only fields (`starts_at`, `venue`) are simply left `NULL` for announcements.
 
 ### 12. How is the sitemap generated?
-*(To be completed on Day 12 when `/sitemap.xml` is implemented.)*
+*(Implemented on Day 12 in `server/src/models/sitemapModel.js`, `sitemapController.js`, `sitemapRoutes.js`, `server/src/index.js`, and `client/vite.config.js`.)*
+`GET /sitemap.xml` queries PostgreSQL dynamically via `getSitemapData()` (`Promise.all` across campuses, categories, active clubs, published posts, and active club albums—explicitly excluding drafts, pending/rejected posts, and deactivated clubs). `getSitemapXml()` builds `<url><loc>...</loc>[<lastmod>YYYY-MM-DD</lastmod>]</url>` entries with XML character escaping (`&`, `<`, `>`, `"`, `'`), appends query/slug URLs (`/`, `/announcements`, `/clubs`, `/?campus=`, `/?category=`, `/clubs/:slug`, `/events/:slug`, `/announcements/:slug`, `/albums/:slug`), and responds with `Content-Type: application/xml; charset=utf-8` (proxied from Vite to Express).
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
 *(Database & Day 4 enforcement implemented; Admin user-role UI to be added on Day 13.)*
