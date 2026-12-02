@@ -1,4 +1,4 @@
-import { ClubRep, Club, User, Post, Album, Photo } from '../db/models/index.js';
+import { ClubRep, Club, User, Post, Album, Photo } from '../models/index.js';
 
 // Check whether a user is assigned as a representative of a specific club
 export async function isClubRep(userId, clubId) {

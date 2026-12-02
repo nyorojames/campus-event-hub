@@ -1,5 +1,5 @@
 import { Op, fn } from 'sequelize';
-import { Post, Club, User, Category, Campus } from '../db/models/index.js';
+import { Post, Club, User, Category, Campus } from '../models/index.js';
 
 function buildMetaIncludes({ repUserId = null } = {}) {
   const clubInclude = {

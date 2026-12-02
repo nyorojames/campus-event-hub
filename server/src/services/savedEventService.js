@@ -1,4 +1,4 @@
-import { SavedEvent, Post, Club, Campus, Category } from '../db/models/index.js';
+import { SavedEvent, Post, Club, Campus, Category } from '../models/index.js';
 
 /** Check whether postId refers to an active club's published event. */
 export async function isPublishedActiveEvent(postId) {

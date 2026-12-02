@@ -11,7 +11,7 @@ import {
 import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
-import { sequelize } from './db/models/index.js';
+import { sequelize } from './models/index.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import csrfRoutes from './routes/csrfRoutes.js';

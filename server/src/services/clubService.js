@@ -1,4 +1,4 @@
-import { sequelize, Club, Campus, User, ClubRep } from '../db/models/index.js';
+import { sequelize, Club, Campus, User, ClubRep } from '../models/index.js';
 import { isUniqueViolation } from '../utils/dbErrors.js';
 
 function formatClub(clubInstance, { includeReps = false } = {}) {

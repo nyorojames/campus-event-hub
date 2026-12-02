@@ -1,5 +1,5 @@
 import { QueryTypes } from 'sequelize';
-import { sequelize } from '../db/models/index.js';
+import { sequelize } from '../models/index.js';
 import { getDbErrorCode } from '../utils/dbErrors.js';
 
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;

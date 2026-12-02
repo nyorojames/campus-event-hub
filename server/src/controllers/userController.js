@@ -1,4 +1,4 @@
-import { updateUserRoleByAdmin } from '../models/userModel.js';
+import { updateUserRoleByAdmin } from '../services/userService.js';
 import {
   isValidationError,
   getValidationErrorMessage,

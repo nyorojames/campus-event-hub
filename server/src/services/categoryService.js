@@ -1,4 +1,4 @@
-import { Category } from '../db/models/index.js';
+import { Category } from '../models/index.js';
 
 /** Return all categories sorted alphabetically by name. */
 export async function findAllCategories() {

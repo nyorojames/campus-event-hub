@@ -1,4 +1,4 @@
-import { getSitemapData } from '../models/sitemapModel.js';
+import { getSitemapData } from '../services/sitemapService.js';
 
 function escapeXml(value) {
   return String(value)

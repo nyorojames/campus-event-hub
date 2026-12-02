@@ -1,4 +1,4 @@
-import { Campus, Category, Club, Post, Album } from '../db/models/index.js';
+import { Campus, Category, Club, Post, Album } from '../models/index.js';
 
 /** Query all public campuses, categories, active clubs, published posts, and active albums for sitemap.xml. */
 export async function getSitemapData() {

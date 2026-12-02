@@ -1,4 +1,4 @@
-import { sequelize, User, Club, ClubRep } from '../db/models/index.js';
+import { sequelize, User, Club, ClubRep } from '../models/index.js';
 
 // Always force role = 'student' on self-registration; never return password_hash
 export async function createUser({ name, email, passwordHash }) {

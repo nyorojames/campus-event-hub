@@ -1,5 +1,5 @@
-import { findAllClubs, findClubsByRep } from '../models/clubRepModel.js';
-import { getOverviewCounts } from '../models/adminModel.js';
+import { findAllClubs, findClubsByRep } from '../services/clubRepService.js';
+import { getOverviewCounts } from '../services/adminService.js';
 
 // GET /api/rep/clubs — admins see all clubs; club_reps see only their assigned clubs
 export async function listManagedClubs(req, res) {

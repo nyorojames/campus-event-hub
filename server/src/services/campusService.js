@@ -1,4 +1,4 @@
-import { Campus } from '../db/models/index.js';
+import { Campus } from '../models/index.js';
 
 /** Return all campuses sorted alphabetically by name. */
 export async function findAllCampuses() {

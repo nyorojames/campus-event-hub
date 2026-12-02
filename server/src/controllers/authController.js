@@ -3,7 +3,7 @@ import {
   createUser,
   findUserByEmail,
   findUserById,
-} from '../models/userModel.js';
+} from '../services/userService.js';
 import { clearCsrfCookie } from '../middleware/csrfMiddleware.js';
 import {
   isUniqueViolation,

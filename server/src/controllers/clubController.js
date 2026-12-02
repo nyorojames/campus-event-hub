@@ -1,4 +1,4 @@
-import { findAllUsers } from '../models/userModel.js';
+import { findAllUsers } from '../services/userService.js';
 import {
   findPublicClubs,
   findPublicClubBySlug,
@@ -9,12 +9,12 @@ import {
   deleteClub,
   assignRepToClub,
   removeRepFromClub,
-} from '../models/clubModel.js';
+} from '../services/clubService.js';
 import {
   findPublishedAnnouncementsByClubId,
   findUpcomingPublishedEventsByClubId,
-} from '../models/postModel.js';
-import { findPublicAlbumsByClubId } from '../models/albumModel.js';
+} from '../services/postService.js';
+import { findPublicAlbumsByClubId } from '../services/albumService.js';
 import {
   isUniqueViolation,
   isForeignKeyViolation,

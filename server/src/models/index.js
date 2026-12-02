@@ -1,4 +1,4 @@
-import sequelize from '../sequelize.js';
+import sequelize from '../db/sequelize.js';
 import User from './User.js';
 import Campus from './Campus.js';
 import Category from './Category.js';

@@ -1,10 +1,10 @@
-import { findUserById } from '../models/userModel.js';
+import { findUserById } from '../services/userService.js';
 import {
   findAlbumClubId,
   findPhotoClubId,
   findPostClubId,
   isClubRep,
-} from '../models/clubRepModel.js';
+} from '../services/clubRepService.js';
 
 function parsePositiveInt(value) {
   const num = Number(value);

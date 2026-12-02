@@ -1,5 +1,5 @@
 import { QueryTypes } from 'sequelize';
-import { sequelize } from '../db/models/index.js';
+import { sequelize } from '../models/index.js';
 
 // Model layer: checks live PostgreSQL connectivity via Sequelize without knowing about HTTP req/res
 export async function getDatabaseTime() {

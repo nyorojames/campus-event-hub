@@ -3,7 +3,7 @@ import {
   createCampus,
   updateCampus,
   deleteCampus,
-} from '../models/campusModel.js';
+} from '../services/campusService.js';
 import {
   isUniqueViolation,
   isRestrictViolation,

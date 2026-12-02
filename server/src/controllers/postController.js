@@ -12,7 +12,7 @@ import {
   rejectPost,
   submitPost,
   updatePost,
-} from '../models/postModel.js';
+} from '../services/postService.js';
 import { generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,

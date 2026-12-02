@@ -2,7 +2,7 @@ import {
   getOnlineUsersCount,
   getVisitTotals,
   incrementTodayVisit,
-} from '../models/statsModel.js';
+} from '../services/statsService.js';
 import {
   VISITOR_COOKIE_NAME,
   getLocalDateKey,

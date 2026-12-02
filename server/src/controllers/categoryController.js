@@ -3,7 +3,7 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
-} from '../models/categoryModel.js';
+} from '../services/categoryService.js';
 import {
   isUniqueViolation,
   isValidationError,

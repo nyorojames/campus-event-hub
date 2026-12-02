@@ -1,4 +1,4 @@
-import { Album, Club, Post, Photo, User } from '../db/models/index.js';
+import { Album, Club, Post, Photo, User } from '../models/index.js';
 
 const ALBUM_PHOTO_ORDER = [
   [{ model: Photo, as: 'photos' }, 'created_at', 'ASC'],

@@ -1,4 +1,4 @@
-import { sequelize, Campus, Category, Club } from './models/index.js';
+import { sequelize, Campus, Category, Club } from '../models/index.js';
 
 const campuses = [
   { name: 'Ballıca Kampüsü', slug: 'ballica' },

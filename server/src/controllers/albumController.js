@@ -1,4 +1,4 @@
-import { findPostClubId } from '../models/clubRepModel.js';
+import { findPostClubId } from '../services/clubRepService.js';
 import {
   albumSlugExists,
   createAlbum,
@@ -7,7 +7,7 @@ import {
   deletePhoto,
   findAlbumsForRep,
   findPublicAlbumBySlug,
-} from '../models/albumModel.js';
+} from '../services/albumService.js';
 import {
   deleteUploadFile,
   detectImageExtension,

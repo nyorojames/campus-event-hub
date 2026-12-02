@@ -17,18 +17,19 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 3. **Express MVC pipeline (`server/src/`):**
    - `index.js` mounts security/session/CSRF middleware (`helmet()`, `express.json()`, `cookieParser()`, `sessionMiddleware`, `touchSessionActivity`, `doubleCsrfProtection`) and mounts each router on its dedicated resource prefix (including `/api/health` → `routes/healthRoutes.js`, with `csrfErrorHandler` mounted after all routes for failed write tokens).
    - `routes/healthRoutes.js` maps `GET /` (mounted at `/api/health`) to `checkHealth` in `controllers/healthController.js`.
-   - `controllers/healthController.js` calls `getDatabaseTime()` in `models/healthModel.js`, which queries `SELECT NOW() AS now` via Sequelize in `server/src/db/sequelize.js`.
+   - `controllers/healthController.js` calls `getDatabaseTime()` in `services/healthService.js`, which queries `SELECT NOW() AS now` via Sequelize in `server/src/db/sequelize.js`.
 4. **PostgreSQL → Express → Vite → Browser:** PostgreSQL returns the timestamp, the controller sends `200` JSON (`{ ok: true, time: "..." }`), Vite hands it back to the browser, and `HomeView` renders it cleanly.
 
 ### MVC Architecture & Routing (likely oral-exam questions)
 
 - **How is the project organized in MVC?**
   - **Backend (`server/src/`):**
-    - **`db/` (`sequelize.js`, `models/*.js` + `models/index.js`, `pool.js`, `seed.js`):** Sequelize PostgreSQL connection, all 10 Sequelize models (`User`, `Campus`, `Category`, `Club`, `ClubRep`, `Post`, `Album`, `Photo`, `SavedEvent`, `Visit`) with model-level validations and `hasMany`/`belongsTo`/`belongsToMany` associations, `pool.js` (used exclusively by `connect-pg-simple` for Express sessions), and idempotent Sequelize seed script.
-    - **`models/` (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`, `campusModel.js`, `categoryModel.js`, `clubModel.js`, `postModel.js`, `albumModel.js`, `statsModel.js`, `sitemapModel.js`, `savedEventModel.js`):** data-access queries & transactions built with Sequelize ORM—no knowledge of HTTP `req`/`res`.
-    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`):** coordinates HTTP requests, calls data models, handles `bcrypt` hashing and session updates, maps Sequelize errors via `dbErrors.js`, and sends HTTP status codes/JSON—no raw SQL.
+    - **`models/` (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, and `index.js`):** Sequelize table schemas, column constraints, model-level validations, and `hasMany` / `belongsTo` / `belongsToMany` associations.
+    - **`services/` (`healthService.js`, `userService.js`, `clubRepService.js`, `adminService.js`, `campusService.js`, `categoryService.js`, `clubService.js`, `postService.js`, `albumService.js`, `statsService.js`, `sitemapService.js`, `savedEventService.js`):** data-access queries, formatting, and transactions built with Sequelize ORM—no knowledge of HTTP `req`/`res`.
+    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`):** coordinates HTTP requests, calls services, handles `bcrypt` hashing and session updates, maps Sequelize errors via `dbErrors.js`, and sends HTTP status codes/JSON—no raw SQL.
     - **`routes/` (`healthRoutes.js`, `authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`):** thin resource-mounted routers (`router.use(requireLogin, requireRole('admin'))` in `adminRoutes.js`, etc.)—no business logic or SQL.
     - **`middleware/` (`session.js`, `authMiddleware.js`, `csrfMiddleware.js`, `uploadMiddleware.js`, `visitMiddleware.js`, `validators/*.js`):** shared request pipeline checks (session loading, CSRF validation, authentication/role/ownership enforcement, safe memory uploads, and `express-validator` rules before controllers run).
+    - **`db/` (`sequelize.js`, `pool.js`, `seed.js`):** Sequelize PostgreSQL instance, `pool.js` (used exclusively by `connect-pg-simple` for sessions), and idempotent Sequelize seed script.
     - **`utils/` (`slugify.js`, `dbErrors.js`):** pure server helpers for Turkish-safe URL slug generation and normalizing Sequelize/`pg` validation, unique (`23505`), and restrict/FK (`23001`/`23503`) errors.
     - **`test/` (`slugify.test.js`):** Node built-in unit tests (`npm test` → `node --test`).
   - **Frontend (`client/src/` — the View layer):**
@@ -37,10 +38,10 @@ Re-read and put answers into your own words as we finish each day. Sections for 
     - **`components/` (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`):** reusable route-guard, bookmark button, admin tabs, and club-panel components.
     - **`utils/` (`api.js`, `campusBadge.js`):** CSRF-aware `apiFetch()` helper, `clearCsrfToken()`, and shared campus badge helper.
   - **Example 5-step trace (`POST /api/auth/register`):**
-    `server/src/index.js` (`helmet()` + `express.json()` + `cookieParser()` + `sessionMiddleware` + `doubleCsrfProtection` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser` via `User.create(...)`) → `db/sequelize.js` → PostgreSQL.
+    `server/src/index.js` (`helmet()` + `express.json()` + `cookieParser()` + `sessionMiddleware` + `doubleCsrfProtection` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `services/userService.js` (`createUser` via `User.create(...)`) → `models/User.js` → `db/sequelize.js` → PostgreSQL.
 
 - **Why React instead of EJS templates (and why not mix both)?**
-  Express requires Node.js on the backend, while React and EJS both perform the exact same **V (View)** job: EJS renders HTML templates on the server (`views/*.ejs`, `views/partials/*.ejs`), whereas React renders UI components in the browser from JSON APIs (`client/src/views/*.jsx`, `client/src/partials/*.jsx`). Mixing both would maintain two separate navbars and rendering engines, so we keep Express focused on Models, Controllers, Routes, and Middleware while React owns the View layer.
+  Express requires Node.js on the backend, while React and EJS both perform the exact same **V (View)** job: EJS renders HTML templates on the server (`views/*.ejs`, `views/partials/*.ejs`), whereas React renders UI components in the browser from JSON APIs (`client/src/views/*.jsx`, `client/src/partials/*.jsx`). Mixing both would maintain two separate navbars and rendering engines, so we keep Express focused on Models, Services, Controllers, Routes, and Middleware while React owns the View layer.
 
 - **Why do backend routes start with `/api` instead of `/auth` directly?**
   1. **Avoids route collisions with React:** React owns browser page URLs like `/login`, `/clubs`, `/announcements`, and `/admin`. Prefixing every JSON endpoint with `/api` (`/api/auth/login`, `/api/me`, `/api/health`) cleanly separates HTML page routes from backend JSON routes.
@@ -51,9 +52,9 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 - Administrative routes are grouped under `server/src/routes/adminRoutes.js`, where `router.use(requireLogin, requireRole('admin'))` enforces admin access centrally before dispatching to overview, stats, approval queue, users, campuses, categories, and clubs endpoints.
 
 ### Sequelize ORM, Model Validations & Auto-Table Creation (`sequelize.sync()`)
-- **Why keep `server/src/db/models/` separate from `server/src/models/`?**
-  - `server/src/db/models/` (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, and `index.js`) defines the 10 **Sequelize schemas, constraints, model-level validations, and `hasMany` / `belongsTo` / `belongsToMany` associations**.
-  - `server/src/models/` (`userModel.js`, `clubModel.js`, `postModel.js`, etc.) keeps application-specific queries, field formatting, and transactions isolated from HTTP controllers, matching MVC cleanly.
+- **Clean separation between `server/src/models/` and `server/src/services/` (`routes/` → `controllers/` → `services/` → `models/` → PostgreSQL):**
+  - `server/src/models/` (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, and `index.js`) defines the 10 **Sequelize schemas, constraints, model-level validations, and `hasMany` / `belongsTo` / `belongsToMany` associations**.
+  - `server/src/services/` (`userService.js`, `clubService.js`, `postService.js`, etc.) keeps application-specific queries, field formatting, and transactions isolated from HTTP controllers, avoiding any confusion between ORM model definitions and data-access services.
 - **Automatic table creation (`await sequelize.sync()`):** Both `server/src/index.js` (before `app.listen(...)`) and `server/src/db/seed.js` run `await sequelize.authenticate()` and `await sequelize.sync()`. Sequelize runs `CREATE TABLE IF NOT EXISTS` for all 10 models on startup so a fresh PostgreSQL database gets every table automatically—without passing `{ force: true }`, which would drop existing rows.
 - **Why is `server/src/db/pool.js` still present?** `connect-pg-simple` manages the Express `session` table directly via `pg.Pool`, so `server/src/middleware/session.js` is the only file that still imports `pool.js`.
 - **Two-layer validation + `server/src/utils/dbErrors.js`:**
@@ -150,7 +151,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **`401 Unauthorized` ("Who are you?"):** visitor is not logged in (no valid `req.session.userId`, or user account no longer exists in `users`).
 - **`403 Forbidden` ("I know who you are, and you aren't allowed"):** user *is* logged in, but their `role` or `club_reps` membership does not permit that action.
 
-### How `authMiddleware.js` and `clubRepModel.js` enforce permissions
+### How `authMiddleware.js` and `clubRepService.js` enforce permissions
 - **`requireLogin` (`server/src/middleware/authMiddleware.js`):** checks `req.session?.userId`, loads fresh `{ id, name, email, role }` from PostgreSQL via `findUserById`, destroys stale sessions if the user was deleted, and attaches `req.user` before calling `next()`. Always runs **first** in protected route chains.
 - **`requireRole(...allowedRoles)`:** a **higher-order function** (returns an Express `(req, res, next)` closure remembering `allowedRoles`, e.g., `requireRole('club_rep', 'admin')`). Must run after `requireLogin`.
 - **`requireClubOwnership(resolveClubId)`:**
@@ -160,7 +161,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
   4. Lets `'admin'` straight through; for `'club_rep'`, checks `club_reps` via `isClubRep(req.user.id, resolved.clubId)` and returns `403` (`You can only manage your own club`) if not linked.
 
 ### Small implementation details worth knowing
-- **Why `COUNT(*)::int` in `server/src/models/adminModel.js`?** PostgreSQL's `COUNT(*)` returns a 64-bit `bigint`, which the `pg` driver converts to a JS string (`"3"`) to avoid precision loss. `::int` casts it into a JSON number (`3`).
+- **Why `COUNT(*)::int` in `server/src/services/adminService.js`?** PostgreSQL's `COUNT(*)` returns a 64-bit `bigint`, which the `pg` driver converts to a JS string (`"3"`) to avoid precision loss. `::int` casts it into a JSON number (`3`).
 - **Why does `client/src/components/ProtectedRoute.jsx` check `if (authLoading)` first?** When refreshing `/admin`, `user` is `null` briefly until `GET /api/me` answers. Waiting for `authLoading` shows a spinner instead of falsely kicking a logged-in admin back to `/login`.
 
 ---
@@ -187,7 +188,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `is_active: true`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
 - **Friendly `409 Conflict` on restricted deletes:** Because `campuses` → `clubs`/`posts` and `clubs` → `posts`/`albums` use `ON DELETE RESTRICT` in `schema.sql` and Sequelize associations, trying to delete a campus or club with existing child rows triggers PostgreSQL SQLSTATE `23001`/`23503` (wrapped by Sequelize as `SequelizeForeignKeyConstraintError`). `campusController.removeCampus` and `clubController.removeClub` check `isRestrictViolation(err)` from `server/src/utils/dbErrors.js` and return a clear `409` JSON error instead of a `500` crash.
 
-### Atomic rep assignment (`server/src/models/clubModel.js`)
+### Atomic rep assignment (`server/src/services/clubService.js`)
 - **`assignRepToClub({ clubId, userId })`:** Uses Sequelize's managed `sequelize.transaction(async (transaction) => ...)` so commit/rollback is automatic. It verifies the club and user exist (`404`), inserts into `ClubRep` (`409` if already assigned or on `isUniqueViolation`), and promotes `'student'` → `'club_rep'` inside the same transaction so the user immediately gains access to `/rep` (never downgrading an `'admin'`).
 - **`removeRepFromClub({ clubId, userId })`:** Destroys the `ClubRep` row inside a transaction, counts the user's remaining clubs via `ClubRep.count`, and demotes `'club_rep'` back to `'student'` only when `remaining === 0` (admins remain admins).
 
@@ -201,7 +202,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **No self-publishing & clean event vs. announcement split (`postValidator.js`):** `status` defaults to `'pending'` and only allows `'pending'` or `'draft'` (`status: 'published'` returns `400`). For `'event'`, `campusId`, `startsAt`, and `venue` are required; for `'announcement'`, `campusId`/`categoryId` are optional and `startsAt`/`venue` are stripped to `null`. A 3-attempt retry loop handles rare concurrent `23505` slug collisions.
 
 ### Post Approval Workflow (Day 8)
-- **Club-scoped rep listing, editing & submission (`postRoutes.js` → `postController.js` → `postModel.js`):**
+- **Club-scoped rep listing, editing & submission (`postRoutes.js` → `postController.js` → `postService.js`):**
   - `GET /api/rep/posts` runs `requireLogin` → `requireRole('club_rep', 'admin')` and joins `club_reps` in SQL so reps only see posts belonging to clubs they manage (`admin` sees all).
   - `PUT /api/posts/:postId` and `POST /api/posts/:postId/submit` enforce `requireClubOwnership(getClubIdFromPostParam)`, resolving `club_id` directly from PostgreSQL (never trusting `req.body.clubId`). `/submit` only transitions `WHERE id = $1 AND status IN ('draft', 'rejected')` (`409` otherwise).
 - **Admin-only queue, approve & reject:**
@@ -211,12 +212,12 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **Local datetime editing (`toDateTimeLocalValue` in `CreatePostForm.jsx`):** Formats PostgreSQL's UTC `starts_at` timestamp using local `getFullYear()`/`getHours()`/`getMinutes()` helpers instead of `.toISOString().slice(0, 16)`, preventing UTC+3 event times from shifting backward by 3 hours when opened in `<input type="datetime-local">`.
 
 ### Public Homepage & Event Detail Pages (Day 9)
-- **SQL behind `GET /api/events` (`findUpcomingPublishedEvents` in `server/src/models/postModel.js`):** Queries `posts p` joined with `clubs c`, `LEFT JOIN campuses ca`, and `LEFT JOIN categories cat`, enforcing `p.type = 'event'`, `p.status = 'published'`, `c.is_active = TRUE`, and `p.starts_at >= NOW()`. Optional `?campus=<slug>` and `?category=<slug>` append parameterized `ca.slug = $n` / `cat.slug = $n` clauses, sorted `ORDER BY p.starts_at ASC, p.id ASC`.
+- **SQL behind `GET /api/events` (`findUpcomingPublishedEvents` in `server/src/services/postService.js`):** Queries `posts p` joined with `clubs c`, `LEFT JOIN campuses ca`, and `LEFT JOIN categories cat`, enforcing `p.type = 'event'`, `p.status = 'published'`, `c.is_active = TRUE`, and `p.starts_at >= NOW()`. Optional `?campus=<slug>` and `?category=<slug>` append parameterized `ca.slug = $n` / `cat.slug = $n` clauses, sorted `ORDER BY p.starts_at ASC, p.id ASC`.
 - **Why query by `slug` instead of numeric `id` (`GET /api/events/:slug` → `findPublishedEventBySlug`):** Slugs create readable, shareable URLs without exposing sequential primary keys, and the SQL query enforces `p.type = 'event'`, `p.status = 'published'`, and `c.is_active = TRUE` (returning `404` for drafts, pending posts, or deactivated clubs). It omits `starts_at >= NOW()` so older shared published links continue working (`EventDetailView.jsx` displays a `Past event` badge).
 - **URL-synced filters & shared badge helper (`HomeView.jsx`, `EventDetailView.jsx`, `campusBadge.js`):** Storing `?campus=` and `?category=` via React Router's `useSearchParams()` preserves filters across page reloads and Back/Forward navigation, while `client/src/utils/campusBadge.js` centralizes campus badge styling across `HomeView.jsx`, `ClubsView.jsx`, and `EventDetailView.jsx`.
 
 ### Public Announcements & Club Detail Pages (Day 10)
-- **Shared `PUBLIC_POST_SELECT` for events & announcements (`server/src/models/postModel.js`):** Both `GET /api/events` and `GET /api/announcements` reuse `PUBLIC_POST_SELECT` against the single `posts` table, separated by `p.type = 'event'` vs. `p.type = 'announcement'`. Announcements order newest-first (`ORDER BY p.created_at DESC, p.id DESC`), support optional `?campus=`, `?category=`, and clamped `?limit=` (`1..50`, used by the homepage `"Latest Announcements"` strip with `?limit=3`), and display an `"All Campuses"` badge when `p.campus_id` is `NULL`.
+- **Shared `PUBLIC_POST_SELECT` for events & announcements (`server/src/services/postService.js`):** Both `GET /api/events` and `GET /api/announcements` reuse `PUBLIC_POST_SELECT` against the single `posts` table, separated by `p.type = 'event'` vs. `p.type = 'announcement'`. Announcements order newest-first (`ORDER BY p.created_at DESC, p.id DESC`), support optional `?campus=`, `?category=`, and clamped `?limit=` (`1..50`, used by the homepage `"Latest Announcements"` strip with `?limit=3`), and display an `"All Campuses"` badge when `p.campus_id` is `NULL`.
 - **Type isolation on detail slugs (`GET /api/events/:slug` & `GET /api/announcements/:slug`):** Each detail query filters on `p.type`, `p.status = 'published'`, and `c.is_active = TRUE`, so event slugs return `404` under `/api/announcements/:slug` and vice versa.
 - **Club detail aggregation (`GET /api/clubs/:slug` → `ClubDetailView.jsx`):** `clubController.getPublicClubBySlug` fetches the active club via `findPublicClubBySlug` (`404` for inactive/missing clubs) and loads its upcoming published events (`starts_at >= NOW()`) and published announcements in parallel via `Promise.all`.
 
@@ -227,12 +228,12 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ### Saved Events, Admin-Only Analytics & Sitemap (Day 12)
 - **Saved events (`saved_events`, `savedEventRoutes.js`, `SaveEventButton.jsx`, `SavedEventsView.jsx`):** Uses the composite `PRIMARY KEY (user_id, post_id)` with Sequelize `SavedEvent.bulkCreate(..., { ignoreDuplicates: true })` (`ON CONFLICT DO NOTHING`) so repeated saves stay idempotent without duplicates. All endpoints require `requireLogin` + CSRF tokens on `POST`/`DELETE`, derive `userId` strictly from `req.user.id` (never `req.body`), verify `isPublishedActiveEvent`, and return bookmarks soonest-first (`starts_at ASC, id ASC`). Logged-out clicks on `SaveEventButton` redirect to `/login`.
-- **Admin-only visitor & online-user analytics (`visitMiddleware.js`, `statsModel.js`, `statsController.js`, `visitRoutes.js`, `adminRoutes.js`):** Following real-world least-privilege practice, public visitors never see raw traffic or live user counts. `Footer.jsx` sends a silent `GET /api/visits/ping` (`204 No Content`) that sets an `HttpOnly` daily cookie (`campus_hub_visited=YYYY-MM-DD`) and increments `visits` once per day per cookie, while `touchSessionActivity` records throttled `req.session.lastSeen` timestamps (every 60s). Only admins can query `GET /api/admin/stats` (`adminRoutes.js` enforces `requireLogin` + `requireRole('admin')`, `Cache-Control: no-store`) inside `AdminView.jsx`.
-- **Dynamic `/sitemap.xml` (`sitemapModel.js`, `sitemapController.js`, `sitemapRoutes.js`):** Queries campuses, categories, active clubs, published posts, and active albums via Sequelize in parallel, XML-escapes `<loc>`/`<lastmod>`, and responds with `application/xml; charset=utf-8` (proxied in Vite).
+- **Admin-only visitor & online-user analytics (`visitMiddleware.js`, `statsService.js`, `statsController.js`, `visitRoutes.js`, `adminRoutes.js`):** Following real-world least-privilege practice, public visitors never see raw traffic or live user counts. `Footer.jsx` sends a silent `GET /api/visits/ping` (`204 No Content`) that sets an `HttpOnly` daily cookie (`campus_hub_visited=YYYY-MM-DD`) and increments `visits` once per day per cookie, while `touchSessionActivity` records throttled `req.session.lastSeen` timestamps (every 60s). Only admins can query `GET /api/admin/stats` (`adminRoutes.js` enforces `requireLogin` + `requireRole('admin')`, `Cache-Control: no-store`) inside `AdminView.jsx`.
+- **Dynamic `/sitemap.xml` (`sitemapService.js`, `sitemapController.js`, `sitemapRoutes.js`):** Queries campuses, categories, active clubs, published posts, and active albums via Sequelize in parallel, XML-escapes `<loc>`/`<lastmod>`, and responds with `application/xml; charset=utf-8` (proxied in Vite).
 
 ### Admin Console & Role Management (Day 13)
 - **Dedicated Admin layout (`App.jsx`, `AdminView.jsx`, `AdminView.css`):** When an authenticated `'admin'` visits `/admin`, `App.jsx` switches from the public `Navbar`/`Footer` shell to the full-bleed dark-sidebar Admin Console (`Overview`, `Approval Queue`, `Users & Roles`, `Clubs & Reps`, `Campuses`, `Categories`), while keeping `ProtectedRoute` active for non-admins.
-- **Last-admin & self-demotion protection (`PATCH /api/admin/users/:userId/role` → `userModel.updateUserRoleByAdmin`):** Runs inside Sequelize's `sequelize.transaction(...)` with `lock: transaction.LOCK.UPDATE` (`SELECT ... FOR UPDATE`) on admin rows and the target user to prevent concurrent demotion races. Blocks self-demotion (`400 You cannot remove your own admin role`), blocks demoting the last remaining admin (`409 Cannot demote the last remaining administrator`), and automatically removes stale `ClubRep` rows when demoting a user to `'student'`.
+- **Last-admin & self-demotion protection (`PATCH /api/admin/users/:userId/role` → `userService.updateUserRoleByAdmin`):** Runs inside Sequelize's `sequelize.transaction(...)` with `lock: transaction.LOCK.UPDATE` (`SELECT ... FOR UPDATE`) on admin rows and the target user to prevent concurrent demotion races. Blocks self-demotion (`400 You cannot remove your own admin role`), blocks demoting the last remaining admin (`409 Cannot demote the last remaining administrator`), and automatically removes stale `ClubRep` rows when demoting a user to `'student'`.
 - **User & club-rep management (`UsersManager.jsx`, `GET /api/admin/users`):** Lists users with `created_at` and assigned `clubs` (never `password_hash`), supports inline role changes with server error feedback, and lets admins assign or remove club-rep links directly from the users table.
 
 ---
@@ -240,7 +241,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 ## 7. Section 9 Oral-Exam Questions (`PLAN.md`)
 
 ### 1. How does a login session work, and where is it stored?
-*(Implemented in `server/src/middleware/session.js`, `server/src/controllers/authController.js`, and `server/src/models/userModel.js`.)*
+*(Implemented in `server/src/middleware/session.js`, `server/src/controllers/authController.js`, and `server/src/services/userService.js`.)*
 When a user registers or logs in, `authController` verifies credentials, regenerates the session ID (`regenerateSession`), sets `req.session.userId`, and `await saveSession(req)` saves the session row (`sid`, `sess`, `expire`) into PostgreSQL's `session` table via `connect-pg-simple`. Express sends back an `HttpOnly`, `SameSite=Lax` signed cookie (`connect.sid`) holding only the session ID. On later requests, `sessionMiddleware` verifies the signature, loads the session from PostgreSQL into `req.session`, and `GET /api/me` fetches fresh `{ id, name, email, role }` from `users` (never `password_hash`). On logout, `destroySession` deletes the DB row and `res.clearCookie` clears the cookie.
 
 ### 2. Why `bcrypt` instead of a plain or SHA hash?
@@ -268,7 +269,7 @@ When a user registers or logs in, `authController` verifies credentials, regener
 - **Duplicate titles:** `generateUniqueSlug(title, postSlugExists)` queries `SELECT 1 FROM posts WHERE slug = $1` for `base`; if taken, it loops `base-2`, `base-3`, ... until finding an unused slug (and `postController.js` retries up to 3 times if two concurrent requests race on `23505`).
 
 ### 6. How do you stop a rep from editing another club's posts?
-*(Implemented on Day 4 in `server/src/models/clubRepModel.js`, `server/src/middleware/authMiddleware.js`, and `server/src/routes/accessRoutes.js`.)*
+*(Implemented on Day 4 in `server/src/services/clubRepService.js`, `server/src/middleware/authMiddleware.js`, and `server/src/routes/accessRoutes.js`.)*
 - **Database side:** Every post stores `club_id`, and `club_reps (user_id, club_id)` lists which clubs each rep is allowed to manage.
 - **Server enforcement (`requireLogin` → `requireClubOwnership(getClubIdFromPostParam)`):** `getClubIdFromPostParam` ignores any `clubId` sent in the request body and looks up the post's real `club_id` from PostgreSQL (`findPostClubId`). Admins bypass the check; for a `club_rep`, `isClubRep(req.user.id, clubId)` queries `club_reps` and returns `403 Forbidden` if there is no matching row.
 
@@ -277,14 +278,14 @@ When a user registers or logs in, `authController` verifies credentials, regener
 React runs entirely in the user's browser: anyone can type `/admin` directly in the address bar, inspect or modify React state in DevTools, or bypass the UI altogether with `curl` / `fetch('/api/admin/overview')`. Hiding links in `Navbar.jsx` and blocking routes in `ProtectedRoute.jsx` are **UX only**; real security is enforced on the Express server (`requireLogin`, `requireRole`, `requireClubOwnership`), which returns `401`/`403` regardless of what the client displays.
 
 ### 8. How does the post approval flow work, and who can do each step?
-*(Implemented across `schema.sql`, `server/src/models/postModel.js`, `postValidator.js`, `postController.js`, `postRoutes.js`, `RepPanelView.jsx`, `RepPostsList.jsx`, and `ApprovalQueue.jsx`.)*
+*(Implemented across `schema.sql`, `server/src/services/postService.js`, `postValidator.js`, `postController.js`, `postRoutes.js`, `RepPanelView.jsx`, `RepPostsList.jsx`, and `ApprovalQueue.jsx`.)*
 - **Status flow (`posts.status` CHECK constraint):** `draft -> pending -> published` or `rejected` (recording `reviewed_by` and `rejection_reason`), and `published --(edit)--> pending`.
 - **Who can do each transition:**
   - **Create / Save `draft` or submit `pending` (`POST /api/posts`, `POST /api/posts/:postId/submit`, `PUT /api/posts/:postId`):** owning `club_rep` (verified via `requireClubOwnership` against `club_reps`) or `admin`. Editing a `published` post automatically forces `status = 'pending'` and clears `reviewed_by`/`rejection_reason` so published content cannot skip re-review.
   - **Approve (`published`) or Reject (`rejected` with required reason):** **`admin` only** (`requireRole('admin')` on `POST /api/admin/posts/:postId/approve` and `/reject`, plus SQL `WHERE status = 'pending'`). A club rep attempting to approve their own post receives `403 Forbidden`.
 
 ### 9. How do you count visitors and online users, and how accurate is it?
-*(Implemented on Day 12 in `server/src/middleware/visitMiddleware.js`, `server/src/models/statsModel.js`, `statsController.js`, `statsRoutes.js`, `Footer.jsx`, and `AdminView.jsx`.)*
+*(Implemented on Day 12 in `server/src/middleware/visitMiddleware.js`, `server/src/services/statsService.js`, `statsController.js`, `statsRoutes.js`, `Footer.jsx`, and `AdminView.jsx`.)*
 - **Daily unique visitors (`visits` table):** On page load, `Footer.jsx` sends a silent `GET /api/visits/ping` (`204 No Content`). If the browser does not yet carry today's `HttpOnly` `campus_hub_visited=YYYY-MM-DD` cookie, Express sets it and runs `INSERT INTO visits (day, count) VALUES (CURRENT_DATE, 1) ON CONFLICT (day) DO UPDATE SET count = visits.count + 1`.
 - **Online users (`session` table):** For logged-in requests, `touchSessionActivity` updates `req.session.lastSeen` (throttled to every 60s), and `Footer.jsx` sends a 2-minute heartbeat while signed in. `getOnlineUsersCount()` queries `COUNT(DISTINCT (sess->>'userId'))` from PostgreSQL `session` where `expire > NOW()` and `lastSeen` is within the last 5 minutes.
 - **Why admin-only (`GET /api/admin/stats`):** Following real-world least-privilege practice, raw visit totals and live user counts are hidden from the public footer and shown only inside the Admin Panel (`/admin`).
@@ -302,7 +303,7 @@ Four defense layers block malicious uploads before and after parsing:
 Events and announcements share almost every column (`club_id`, `author_id`, `category_id`, `campus_id`, `title`, `slug`, `body`, `status`, `reviewed_by`, `rejection_reason`, `created_at`) and go through the exact same admin approval workflow. Keeping them in one `posts` table avoids duplicating schema, routes, and approval queues—`type` (`'event'` vs. `'announcement'`) separates them in queries, while event-only fields (`starts_at`, `venue`) are simply left `NULL` for announcements.
 
 ### 12. How is the sitemap generated?
-*(Implemented on Day 12 in `server/src/models/sitemapModel.js`, `sitemapController.js`, `sitemapRoutes.js`, `server/src/index.js`, and `client/vite.config.js`.)*
+*(Implemented on Day 12 in `server/src/services/sitemapService.js`, `sitemapController.js`, `sitemapRoutes.js`, `server/src/index.js`, and `client/vite.config.js`.)*
 `GET /sitemap.xml` queries PostgreSQL dynamically via `getSitemapData()` (`Promise.all` across campuses, categories, active clubs, published posts, and active club albums—explicitly excluding drafts, pending/rejected posts, and deactivated clubs). `getSitemapXml()` builds `<url><loc>...</loc>[<lastmod>YYYY-MM-DD</lastmod>]</url>` entries with XML character escaping (`&`, `<`, `>`, `"`, `'`), appends query/slug URLs (`/`, `/announcements`, `/clubs`, `/?campus=`, `/?category=`, `/clubs/:slug`, `/events/:slug`, `/announcements/:slug`, `/albums/:slug`), and responds with `Content-Type: application/xml; charset=utf-8` (proxied from Vite to Express).
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?

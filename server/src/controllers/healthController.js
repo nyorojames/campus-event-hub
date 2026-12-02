@@ -1,4 +1,4 @@
-import { getDatabaseTime } from '../models/healthModel.js';
+import { getDatabaseTime } from '../services/healthService.js';
 
 export async function checkHealth(req, res) {
   try {

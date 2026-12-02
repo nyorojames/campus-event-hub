@@ -3,7 +3,7 @@ import {
   isPublishedActiveEvent,
   saveEventForUser,
   unsaveEventForUser,
-} from '../models/savedEventModel.js';
+} from '../services/savedEventService.js';
 
 /** List events saved by the currently logged-in user (derived strictly from req.user.id). */
 export async function listSavedEvents(req, res) {
