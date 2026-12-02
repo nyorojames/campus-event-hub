@@ -12,17 +12,13 @@ import {
 
 const router = Router();
 
-router.get('/saved-events', requireLogin, listSavedEvents);
-router.post(
-  '/saved-events/:postId',
-  requireLogin,
-  postIdParamRule,
-  handleValidationErrors,
-  saveEventHandler
-);
+// Mounted at /api/saved-events in index.js
+router.use(requireLogin);
+
+router.get('/', listSavedEvents);
+router.post('/:postId', postIdParamRule, handleValidationErrors, saveEventHandler);
 router.delete(
-  '/saved-events/:postId',
-  requireLogin,
+  '/:postId',
   postIdParamRule,
   handleValidationErrors,
   unsaveEventHandler

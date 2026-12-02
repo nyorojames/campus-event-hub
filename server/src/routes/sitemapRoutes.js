@@ -3,6 +3,7 @@ import { getSitemapXml } from '../controllers/sitemapController.js';
 
 const router = Router();
 
-router.get('/sitemap.xml', getSitemapXml);
+// Mounted at /sitemap.xml in index.js
+router.get('/', getSitemapXml);
 
 export default router;

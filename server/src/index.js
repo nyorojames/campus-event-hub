@@ -8,21 +8,25 @@ import {
   doubleCsrfProtection,
   csrfErrorHandler,
 } from './middleware/csrfMiddleware.js';
-import healthRoutes from './routes/healthRoutes.js';
-import csrfRoutes from './routes/csrfRoutes.js';
-import authRoutes from './routes/authRoutes.js';
-import accessRoutes from './routes/accessRoutes.js';
-import structureRoutes from './routes/structureRoutes.js';
-import clubRoutes from './routes/clubRoutes.js';
-import postRoutes from './routes/postRoutes.js';
-import albumRoutes from './routes/albumRoutes.js';
-import statsRoutes from './routes/statsRoutes.js';
-import sitemapRoutes from './routes/sitemapRoutes.js';
-import savedEventRoutes from './routes/savedEventRoutes.js';
-import userRoutes from './routes/userRoutes.js';
 import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
+import sitemapRoutes from './routes/sitemapRoutes.js';
+import healthRoutes from './routes/healthRoutes.js';
+import csrfRoutes from './routes/csrfRoutes.js';
+import visitRoutes from './routes/visitRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import campusRoutes from './routes/campusRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import clubRoutes from './routes/clubRoutes.js';
+import eventRoutes from './routes/eventRoutes.js';
+import announcementRoutes from './routes/announcementRoutes.js';
+import postRoutes from './routes/postRoutes.js';
+import albumRoutes from './routes/albumRoutes.js';
+import photoRoutes from './routes/photoRoutes.js';
+import savedEventRoutes from './routes/savedEventRoutes.js';
+import repRoutes from './routes/repRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -41,24 +45,28 @@ app.use(
 );
 
 // Public read / sitemap / CSRF bootstrap endpoints
-app.use(sitemapRoutes);
-app.use('/api', healthRoutes);
-app.use('/api', csrfRoutes);
-app.use('/api', statsRoutes);
+app.use('/sitemap.xml', sitemapRoutes);
+app.use('/api/health', healthRoutes);
+app.use('/api/csrf-token', csrfRoutes);
+app.use('/api/visits', visitRoutes);
 
 // Protect all state-changing /api requests with signed double-submit CSRF checks
 app.use('/api', doubleCsrfProtection);
 
-// API routes
+// API routes mounted on dedicated resource prefixes
 app.use('/api/auth', authRoutes);
 app.get('/api/me', me);
-app.use('/api', accessRoutes);
-app.use('/api', structureRoutes);
-app.use('/api', clubRoutes);
-app.use('/api', postRoutes);
-app.use('/api', albumRoutes);
-app.use('/api', savedEventRoutes);
-app.use('/api', userRoutes);
+app.use('/api/campuses', campusRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/clubs', clubRoutes);
+app.use('/api/events', eventRoutes);
+app.use('/api/announcements', announcementRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/albums', albumRoutes);
+app.use('/api/photos', photoRoutes);
+app.use('/api/saved-events', savedEventRoutes);
+app.use('/api/rep', repRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);

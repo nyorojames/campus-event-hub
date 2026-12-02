@@ -10,37 +10,27 @@ import {
   listManagedClubs,
   confirmClubAccess,
   confirmPostAccess,
-  getAdminOverview,
 } from '../controllers/accessController.js';
+import { listRepPosts } from '../controllers/postController.js';
+import { listRepAlbums } from '../controllers/albumController.js';
 
 const router = Router();
 
-// Club rep + admin routes
+// Mounted at /api/rep in index.js
+router.use(requireLogin);
+
+router.get('/clubs', requireRole('club_rep', 'admin'), listManagedClubs);
 router.get(
-  '/rep/clubs',
-  requireLogin,
-  requireRole('club_rep', 'admin'),
-  listManagedClubs
-);
-router.get(
-  '/rep/clubs/:clubId/verify',
-  requireLogin,
+  '/clubs/:clubId/verify',
   requireClubOwnership(getClubIdFromParam),
   confirmClubAccess
 );
+router.get('/posts', requireRole('club_rep', 'admin'), listRepPosts);
 router.get(
-  '/rep/posts/:postId/verify',
-  requireLogin,
+  '/posts/:postId/verify',
   requireClubOwnership(getClubIdFromPostParam),
   confirmPostAccess
 );
-
-// Admin-only routes
-router.get(
-  '/admin/overview',
-  requireLogin,
-  requireRole('admin'),
-  getAdminOverview
-);
+router.get('/albums', requireRole('club_rep', 'admin'), listRepAlbums);
 
 export default router;
