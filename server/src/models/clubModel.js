@@ -36,6 +36,16 @@ export async function findPublicClubs({ campusSlug = null } = {}) {
   return result.rows;
 }
 
+/** Look up a single active club for public club detail pages by its URL slug. */
+export async function findPublicClubBySlug(slug) {
+  const result = await pool.query(
+    `${CLUB_SELECT}
+     WHERE c.is_active = TRUE AND c.slug = $1`,
+    [slug]
+  );
+  return result.rows[0] || null;
+}
+
 /** Look up a single club with its assigned representatives for admin views. */
 export async function findClubByIdAdmin(id) {
   const clubResult = await pool.query(`${CLUB_SELECT} WHERE c.id = $1`, [id]);

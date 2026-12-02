@@ -230,7 +230,7 @@ export async function rejectPost({ postId, reviewerId, reason }) {
   return findPostById(result.rows[0].id);
 }
 
-const PUBLIC_EVENT_SELECT = `
+const PUBLIC_POST_SELECT = `
   SELECT p.id,
          p.type,
          p.title,
@@ -282,7 +282,7 @@ export async function findUpcomingPublishedEvents({
   }
 
   const result = await pool.query(
-    `${PUBLIC_EVENT_SELECT}
+    `${PUBLIC_POST_SELECT}
      WHERE ${conditions.join(' AND ')}
      ORDER BY p.starts_at ASC, p.id ASC`,
     params
@@ -293,7 +293,7 @@ export async function findUpcomingPublishedEvents({
 /** Look up a single published event (including past published events) by its URL slug. */
 export async function findPublishedEventBySlug(slug) {
   const result = await pool.query(
-    `${PUBLIC_EVENT_SELECT}
+    `${PUBLIC_POST_SELECT}
      WHERE p.type = 'event'
        AND p.status = 'published'
        AND c.is_active = TRUE
@@ -301,4 +301,85 @@ export async function findPublishedEventBySlug(slug) {
     [slug]
   );
   return result.rows[0] || null;
+}
+
+/** List published announcements for active clubs, sorted newest-first. */
+export async function findPublishedAnnouncements({
+  campusSlug = null,
+  categorySlug = null,
+  limit = null,
+} = {}) {
+  const conditions = [
+    "p.type = 'announcement'",
+    "p.status = 'published'",
+    'c.is_active = TRUE',
+  ];
+  const params = [];
+
+  if (campusSlug) {
+    params.push(campusSlug);
+    conditions.push(`ca.slug = $${params.length}`);
+  }
+
+  if (categorySlug) {
+    params.push(categorySlug);
+    conditions.push(`cat.slug = $${params.length}`);
+  }
+
+  let limitClause = '';
+  if (Number.isInteger(limit) && limit > 0) {
+    params.push(limit);
+    limitClause = `LIMIT $${params.length}`;
+  }
+
+  const result = await pool.query(
+    `${PUBLIC_POST_SELECT}
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY p.created_at DESC, p.id DESC
+     ${limitClause}`,
+    params
+  );
+  return result.rows;
+}
+
+/** Look up a single published announcement by its URL slug. */
+export async function findPublishedAnnouncementBySlug(slug) {
+  const result = await pool.query(
+    `${PUBLIC_POST_SELECT}
+     WHERE p.type = 'announcement'
+       AND p.status = 'published'
+       AND c.is_active = TRUE
+       AND p.slug = $1`,
+    [slug]
+  );
+  return result.rows[0] || null;
+}
+
+/** List upcoming published events belonging to a specific active club. */
+export async function findUpcomingPublishedEventsByClubId(clubId) {
+  const result = await pool.query(
+    `${PUBLIC_POST_SELECT}
+     WHERE p.club_id = $1
+       AND p.type = 'event'
+       AND p.status = 'published'
+       AND c.is_active = TRUE
+       AND p.starts_at >= NOW()
+     ORDER BY p.starts_at ASC, p.id ASC`,
+    [clubId]
+  );
+  return result.rows;
+}
+
+/** List published announcements belonging to a specific active club, newest-first. */
+export async function findPublishedAnnouncementsByClubId(clubId) {
+  const result = await pool.query(
+    `${PUBLIC_POST_SELECT}
+     WHERE p.club_id = $1
+       AND p.type = 'announcement'
+       AND p.status = 'published'
+       AND c.is_active = TRUE
+     ORDER BY p.created_at DESC, p.id DESC`,
+    [clubId]
+  );
+  return result.rows;
 }

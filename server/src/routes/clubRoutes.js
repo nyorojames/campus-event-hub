@@ -11,6 +11,7 @@ import {
 } from '../middleware/validators/clubValidator.js';
 import {
   listPublicClubs,
+  getPublicClubBySlug,
   listAdminClubs,
   listAdminUsers,
   addClub,
@@ -23,8 +24,9 @@ import {
 
 const router = Router();
 
-// Public clubs directory (supports ?campus=<slug>)
+// Public clubs directory & detail pages
 router.get('/clubs', listPublicClubs);
+router.get('/clubs/:slug', getPublicClubBySlug);
 
 // Admin club and rep management
 router.get('/admin/clubs', requireLogin, requireRole('admin'), listAdminClubs);

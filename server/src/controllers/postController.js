@@ -4,6 +4,8 @@ import {
   findAdminPosts,
   findPostById,
   findPostsForRep,
+  findPublishedAnnouncementBySlug,
+  findPublishedAnnouncements,
   findPublishedEventBySlug,
   findUpcomingPublishedEvents,
   postSlugExists,
@@ -252,5 +254,60 @@ export async function getPublicEventBySlug(req, res) {
   } catch (err) {
     console.error('Get public event failed:', err.message);
     return res.status(500).json({ error: 'Failed to load event' });
+  }
+}
+
+/** Public list of published announcements (filterable by campus, category, and optional limit). */
+export async function listPublicAnnouncements(req, res) {
+  const campusSlug =
+    typeof req.query.campus === 'string' && req.query.campus.trim()
+      ? req.query.campus.trim().toLowerCase()
+      : null;
+  const categorySlug =
+    typeof req.query.category === 'string' && req.query.category.trim()
+      ? req.query.category.trim().toLowerCase()
+      : null;
+
+  let limit = null;
+  if (req.query.limit !== undefined && String(req.query.limit).trim() !== '') {
+    const parsed = Number(String(req.query.limit).trim());
+    if (Number.isInteger(parsed) && parsed >= 1) {
+      limit = Math.min(parsed, 50);
+    }
+  }
+
+  try {
+    const announcements = await findPublishedAnnouncements({
+      campusSlug,
+      categorySlug,
+      limit,
+    });
+    return res.json({ announcements });
+  } catch (err) {
+    console.error('List public announcements failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load announcements' });
+  }
+}
+
+/** Public detail endpoint for a published announcement fetched by its URL slug. */
+export async function getPublicAnnouncementBySlug(req, res) {
+  const slug =
+    typeof req.params.slug === 'string'
+      ? req.params.slug.trim().toLowerCase()
+      : '';
+
+  if (!slug) {
+    return res.status(404).json({ error: 'Announcement not found' });
+  }
+
+  try {
+    const announcement = await findPublishedAnnouncementBySlug(slug);
+    if (!announcement) {
+      return res.status(404).json({ error: 'Announcement not found' });
+    }
+    return res.json({ announcement });
+  } catch (err) {
+    console.error('Get public announcement failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load announcement' });
   }
 }

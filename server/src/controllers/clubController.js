@@ -1,6 +1,7 @@
 import { findAllUsers } from '../models/userModel.js';
 import {
   findPublicClubs,
+  findPublicClubBySlug,
   findAllClubsAdmin,
   createClub,
   updateClub,
@@ -9,6 +10,10 @@ import {
   assignRepToClub,
   removeRepFromClub,
 } from '../models/clubModel.js';
+import {
+  findPublishedAnnouncementsByClubId,
+  findUpcomingPublishedEventsByClubId,
+} from '../models/postModel.js';
 
 export async function listPublicClubs(req, res) {
   const campusSlug =
@@ -22,6 +27,35 @@ export async function listPublicClubs(req, res) {
   } catch (err) {
     console.error('List public clubs failed:', err.message);
     return res.status(500).json({ error: 'Failed to load clubs' });
+  }
+}
+
+/** Public detail endpoint returning an active club along with its upcoming events and announcements. */
+export async function getPublicClubBySlug(req, res) {
+  const slug =
+    typeof req.params.slug === 'string'
+      ? req.params.slug.trim().toLowerCase()
+      : '';
+
+  if (!slug) {
+    return res.status(404).json({ error: 'Club not found' });
+  }
+
+  try {
+    const club = await findPublicClubBySlug(slug);
+    if (!club) {
+      return res.status(404).json({ error: 'Club not found' });
+    }
+
+    const [upcomingEvents, announcements] = await Promise.all([
+      findUpcomingPublishedEventsByClubId(club.id),
+      findPublishedAnnouncementsByClubId(club.id),
+    ]);
+
+    return res.json({ club, upcomingEvents, announcements });
+  } catch (err) {
+    console.error('Get public club failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load club details' });
   }
 }
 

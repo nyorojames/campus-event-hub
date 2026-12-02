@@ -24,13 +24,17 @@ import {
   rejectPostHandler,
   listPublicEvents,
   getPublicEventBySlug,
+  listPublicAnnouncements,
+  getPublicAnnouncementBySlug,
 } from '../controllers/postController.js';
 
 const router = Router();
 
-// Public event discovery
+// Public event & announcement discovery
 router.get('/events', listPublicEvents);
 router.get('/events/:slug', getPublicEventBySlug);
+router.get('/announcements', listPublicAnnouncements);
+router.get('/announcements/:slug', getPublicAnnouncementBySlug);
 
 // Club rep + admin post management
 router.get(
