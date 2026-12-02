@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, ListGroup, Spinner } from 'react-bootstrap';
+import { apiFetch } from '../utils/api.js';
+import CreatePostForm from '../components/rep/CreatePostForm.jsx';
 
 export default function RepPanelView() {
   const [clubs, setClubs] = useState([]);
+  const [campuses, setCampuses] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [role, setRole] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -10,18 +14,27 @@ export default function RepPanelView() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadClubs() {
+    async function loadData() {
       try {
-        const res = await fetch('/api/rep/clubs', {
-          credentials: 'include',
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+        const [clubsRes, campusesRes, categoriesRes] = await Promise.all([
+          apiFetch('/api/rep/clubs'),
+          apiFetch('/api/campuses'),
+          apiFetch('/api/categories'),
+        ]);
+        const [clubsData, campusesData, categoriesData] = await Promise.all([
+          clubsRes.json(),
+          campusesRes.json(),
+          categoriesRes.json(),
+        ]);
+
+        if (!clubsRes.ok) {
+          throw new Error(clubsData.error || `HTTP ${clubsRes.status}`);
         }
         if (!cancelled) {
-          setClubs(data.clubs || []);
-          setRole(data.role || '');
+          setClubs(clubsData.clubs || []);
+          setCampuses(campusesData.campuses || []);
+          setCategories(categoriesData.categories || []);
+          setRole(clubsData.role || '');
         }
       } catch (err) {
         if (!cancelled) {
@@ -34,7 +47,7 @@ export default function RepPanelView() {
       }
     }
 
-    loadClubs();
+    loadData();
     return () => {
       cancelled = true;
     };
@@ -69,22 +82,30 @@ export default function RepPanelView() {
       )}
 
       {!loading && !error && clubs.length > 0 && (
-        <ListGroup>
-          {clubs.map((club) => (
-            <ListGroup.Item
-              key={club.id}
-              className="d-flex justify-content-between align-items-center"
-            >
-              <div>
-                <strong>{club.name}</strong>
-                <div className="text-muted small">/{club.slug}</div>
-              </div>
-              <Badge bg={club.is_active ? 'success' : 'secondary'}>
-                {club.is_active ? 'Active' : 'Inactive'}
-              </Badge>
-            </ListGroup.Item>
-          ))}
-        </ListGroup>
+        <>
+          <ListGroup>
+            {clubs.map((club) => (
+              <ListGroup.Item
+                key={club.id}
+                className="d-flex justify-content-between align-items-center"
+              >
+                <div>
+                  <strong>{club.name}</strong>
+                  <div className="text-muted small">/{club.slug}</div>
+                </div>
+                <Badge bg={club.is_active ? 'success' : 'secondary'}>
+                  {club.is_active ? 'Active' : 'Inactive'}
+                </Badge>
+              </ListGroup.Item>
+            ))}
+          </ListGroup>
+
+          <CreatePostForm
+            clubs={clubs}
+            campuses={campuses}
+            categories={categories}
+          />
+        </>
       )}
     </div>
   );
