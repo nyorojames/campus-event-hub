@@ -5,7 +5,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 ---
 
-## 1. Project Architecture, MVC & Request Flow (Days 1–5)
+## 1. Project Architecture, MVC & Request Flow (Days 1–7)
 
 ### High-level split: Express vs. React
 - **Express (`server/`) owns all security, data, and server-rendered/special routes:** database queries, sessions, roles, club ownership checks, CSRF validation, Turkish-safe slugs, visitor/online counters, image upload checks, and `/sitemap.xml`.
@@ -24,15 +24,17 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 - **How is the project organized in MVC?**
   - **Backend (`server/src/`):**
-    - **`models/` (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`):** plain parameterized `pg` SQL queries only—no knowledge of HTTP `req`/`res`.
-    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
-    - **`routes/` (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
-    - **`middleware/` (`session.js`, `authMiddleware.js`, `csrfMiddleware.js`, `validators/authValidator.js`):** shared request pipeline checks (session loading, CSRF validation, authentication/role/ownership enforcement, and input validation before controllers run).
+    - **`models/` (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`, `campusModel.js`, `categoryModel.js`, `clubModel.js`, `postModel.js`):** plain parameterized `pg` SQL queries only—no knowledge of HTTP `req`/`res`.
+    - **`controllers/` (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`):** coordinates HTTP requests, calls models, handles `bcrypt` hashing and session updates, and sends HTTP status codes/JSON—no raw SQL.
+    - **`routes/` (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`, `structureRoutes.js`, `clubRoutes.js`, `postRoutes.js`):** thin URL + HTTP method + middleware wiring only—no business logic or SQL.
+    - **`middleware/` (`session.js`, `authMiddleware.js`, `csrfMiddleware.js`, `validators/authValidator.js`, `validators/structureValidator.js`, `validators/clubValidator.js`, `validators/postValidator.js`):** shared request pipeline checks (session loading, CSRF validation, authentication/role/ownership enforcement, and input validation before controllers run).
+    - **`utils/` (`slugify.js`):** pure domain helpers such as Turkish-safe URL slug generation.
     - **`db/` (`pool.js`, `seed.js`):** shared PostgreSQL pool and database seed script.
+    - **`test/` (`slugify.test.js`):** Node built-in unit tests (`npm test` → `node --test`).
   - **Frontend (`client/src/` — the View layer):**
-    - **`views/` (`HomeView.jsx`, `PlaceholderView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`):** one component per page/route.
+    - **`views/` (`HomeView.jsx`, `ClubsView.jsx`, `PlaceholderView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`):** one component per page/route.
     - **`partials/` (`Navbar.jsx`, `Footer.jsx`):** shared layout chrome reused across all routes in `App.jsx`.
-    - **`components/` (`ProtectedRoute.jsx`):** reusable route-guard/UI helpers.
+    - **`components/` (`ProtectedRoute.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `rep/CreatePostForm.jsx`):** reusable route-guard, admin tabs, and club-panel form components.
     - **`utils/` (`api.js`):** CSRF-aware `apiFetch()` helper and `clearCsrfToken()`.
   - **Example 5-step trace (`POST /api/auth/register`):**
     `server/src/index.js` (`helmet()` + `express.json()` + `cookieParser()` + `sessionMiddleware` + `doubleCsrfProtection` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser`) → `db/pool.js` → PostgreSQL.
@@ -167,7 +169,28 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Section 9 Oral-Exam Questions (`PLAN.md`)
+## 6. Campuses, Clubs, Rep Transactions & Post Creation (Days 6–7 Implemented)
+
+### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
+- **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
+- **Friendly `409 Conflict` on restricted deletes:** Because `campuses` → `clubs`/`posts` and `clubs` → `posts`/`albums` use `ON DELETE RESTRICT` in `schema.sql`, trying to delete a campus or club with existing child rows throws PostgreSQL SQLSTATE `23001` (`restrict_violation`, plus `23503` for standard FK violations). `campusController.removeCampus` and `clubController.removeClub` catch `err.code === '23001' || err.code === '23503'` and return a clear `409` JSON error instead of a `500` crash.
+
+### Atomic rep assignment (`server/src/models/clubModel.js`)
+- **`assignRepToClub({ clubId, userId })`:** Borrows one pooled connection (`pool.connect()`) and wraps everything in `BEGIN` / `COMMIT` / `ROLLBACK` (with `client.release()` always in `finally`). It verifies the club and user exist (`404`), inserts into `club_reps` (`409` on duplicate `23505`), and promotes `'student'` → `'club_rep'` inside the same transaction so the user immediately gains access to `/rep` (never downgrading an `'admin'`).
+- **`removeRepFromClub({ clubId, userId })`:** Deletes the `club_reps` row in a transaction, counts the user's remaining clubs, and demotes `'club_rep'` back to `'student'` only when `count === 0` (admins remain admins).
+
+### Safe external social links
+- `clubValidator.js` runs `emptyToNull` first (so blank URL fields save as `NULL`) and checks non-empty `instagramUrl` / `whatsappUrl` values with `isURL({ protocols: ['http', 'https'], require_protocol: true })`, blocking `javascript:` XSS links with `400`.
+- `ClubsView.jsx` renders external Instagram/WhatsApp links with `target="_blank" rel="noopener noreferrer"` and club-specific `.visually-hidden` context so screen readers can distinguish each card's links.
+
+### Post creation security (`POST /api/posts`)
+- **Middleware pipeline (`postRoutes.js`):** `doubleCsrfProtection` → `requireLogin` → `requireClubOwnership(getClubIdFromBody)` → `createPostRules` → `handleValidationErrors` → `addPost`.
+- **Ownership & server-controlled fields (`postController.js`):** `authorId` always comes from `req.user.id` and `clubId` from `req.clubId` (verified against `club_reps`). Clients cannot spoof another user's `authorId`.
+- **No self-publishing & clean event vs. announcement split (`postValidator.js`):** `status` defaults to `'pending'` and only allows `'pending'` or `'draft'` (`status: 'published'` returns `400`). For `'event'`, `campusId`, `startsAt`, and `venue` are required; for `'announcement'`, `campusId`/`categoryId` are optional and `startsAt`/`venue` are stripped to `null`. A 3-attempt retry loop handles rare concurrent `23505` slug collisions.
+
+---
+
+## 7. Section 9 Oral-Exam Questions (`PLAN.md`)
 
 ### 1. How does a login session work, and where is it stored?
 *(Implemented in `server/src/middleware/session.js`, `server/src/controllers/authController.js`, and `server/src/models/userModel.js`.)*
@@ -189,7 +212,13 @@ When a user registers or logs in, `authController` verifies credentials, regener
 - **Rubric alignment:** Cookie sessions with `HttpOnly` keep credentials hidden from JS, allow instant revocation in PostgreSQL, feed the Day 12 online-user counter, and make Day 5's CSRF protection genuinely meaningful (because browsers send cookies automatically on cross-site requests).
 
 ### 5. How does your slug function handle `ı`, `ş` or duplicate titles?
-*(To be completed on Day 7 when the Turkish-safe slugify utility is written.)*
+*(Implemented on Day 7 in `server/src/utils/slugify.js`, unit-tested in `server/test/slugify.test.js`, and wired into `server/src/controllers/postController.js`.)*
+- **Turkish character mapping *before* lowercasing:** JavaScript's built-in `.toLowerCase()` converts uppercase dotted `İ` into `'i\u0307'` (an `i` plus a combining dot-above), which leaves stray diacritics if you lowercase first. Our `slugify()` maps `ç Ç ğ Ğ ı I İ i ö Ö ş Ş ü Ü` to ASCII (`c`, `g`, `i`, `o`, `s`, `u`) via `TURKISH_CHAR_MAP` **before** calling `.toLowerCase()`.
+- **Walkthrough of `"Yapay Zeka Çalıştayı: Işık & Gölge!"`:**
+  1. Turkish map → `"Yapay Zeka Calistayi: isik & Golge!"`
+  2. `.toLowerCase()` + `.normalize('NFKD')` + strip combining marks → `"yapay zeka calistayi: isik & golge!"`
+  3. Replace non-`[a-z0-9]` runs with `-`, trim leading/trailing `-`, cap at 80 chars, fallback `'post'` → **`"yapay-zeka-calistayi-isik-golge"`**.
+- **Duplicate titles:** `generateUniqueSlug(title, postSlugExists)` queries `SELECT 1 FROM posts WHERE slug = $1` for `base`; if taken, it loops `base-2`, `base-3`, ... until finding an unused slug (and `postController.js` retries up to 3 times if two concurrent requests race on `23505`).
 
 ### 6. How do you stop a rep from editing another club's posts?
 *(Implemented on Day 4 in `server/src/models/clubRepModel.js`, `server/src/middleware/authMiddleware.js`, and `server/src/routes/accessRoutes.js`.)*

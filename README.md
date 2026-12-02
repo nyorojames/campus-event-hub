@@ -39,21 +39,23 @@ Run this Node command twice to generate separate random 64-character hex values 
 node -e "import('node:crypto').then(c => console.log(c.randomBytes(32).toString('hex')))"
 ```
 
-## 3. Seed data and start the backend (`server/`)
+## 3. Seed data, test, and start the backend (`server/`)
 
 ```powershell
 cd server
 npm install
 npm run seed
+npm test
 npm run dev
 ```
 
 Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/health` → `{ "ok": true, "time": "..." }` from PostgreSQL
 - `GET /api/csrf-token` → sets signed `HttpOnly` CSRF cookie and returns `{ "csrfToken": "..." }` (required in `X-CSRF-Token` header on all `POST`/`PUT`/`PATCH`/`DELETE` requests)
-- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
-- `GET /api/me` → current logged-in user or `{ "user": null }`
-- `GET /api/rep/clubs`, `GET /api/rep/clubs/:clubId/verify`, `GET /api/rep/posts/:postId/verify`, `GET /api/admin/overview` (role- and ownership-protected)
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`
+- `GET /api/campuses`, `GET /api/categories`, `GET /api/clubs` (supports `?campus=<slug>`)
+- `GET /api/rep/clubs`, `POST /api/posts` (ownership-protected; generates unique Turkish-safe slugs)
+- `GET /api/admin/overview`, `/api/admin/campuses`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`
 
 ## 4. Start the frontend (`client/`)
 
@@ -69,14 +71,16 @@ Vite runs at `http://localhost:5173` and proxies all `/api/*` requests to `http:
 
 ## Project structure (MVC)
 
-- `server/src/models/` — plain `pg` SQL queries (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`)
-- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`)
-- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`)
-- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), and validators (`validators/authValidator.js`)
+- `server/src/models/` — plain `pg` SQL queries (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`, `campusModel.js`, `categoryModel.js`, `clubModel.js`, `postModel.js`)
+- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`)
+- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`, `structureRoutes.js`, `clubRoutes.js`, `postRoutes.js`)
+- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), and validators (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`)
+- `server/src/utils/` — server utilities (`slugify.js`)
 - `server/src/db/` — PostgreSQL connection pool (`pool.js`) and idempotent seed script (`seed.js`)
-- `client/src/views/` — React page views (`HomeView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`, `PlaceholderView.jsx`)
+- `server/test/` — Node built-in unit tests (`slugify.test.js`)
+- `client/src/views/` — React page views (`HomeView.jsx`, `ClubsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`, `PlaceholderView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
-- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `rep/CreatePostForm.jsx`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
 - `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and study notes
