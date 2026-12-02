@@ -38,6 +38,19 @@ function formatEventDate(value) {
   });
 }
 
+function formatShortDate(value) {
+  if (!value) {
+    return 'Recently';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'Recently';
+  }
+  return date.toLocaleDateString(undefined, {
+    dateStyle: 'medium',
+  });
+}
+
 export default function HomeView() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCampus = searchParams.get('campus') || '';
@@ -48,6 +61,8 @@ export default function HomeView() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [latestAnnouncements, setLatestAnnouncements] = useState([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +91,33 @@ export default function HomeView() {
     }
 
     loadFilterOptions();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadLatestAnnouncements() {
+      try {
+        const res = await apiFetch('/api/announcements?limit=3');
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            setLatestAnnouncements(data.announcements || []);
+          }
+        }
+      } catch {
+        // Keep homepage events functional if latest announcements fetch fails
+      } finally {
+        if (!cancelled) {
+          setAnnouncementsLoading(false);
+        }
+      }
+    }
+
+    loadLatestAnnouncements();
     return () => {
       cancelled = true;
     };
@@ -323,6 +365,91 @@ export default function HomeView() {
           })}
         </Row>
       )}
+
+      <section
+        aria-labelledby="latest-announcements-heading"
+        className="mt-5 pt-4 border-top"
+      >
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 id="latest-announcements-heading" className="h4 mb-0">
+            Latest Announcements
+          </h2>
+          <Link to="/announcements" className="btn btn-outline-secondary btn-sm">
+            View all announcements
+          </Link>
+        </div>
+
+        {!announcementsLoading && latestAnnouncements.length === 0 && (
+          <p className="text-muted mb-0">
+            No club announcements published yet.
+          </p>
+        )}
+
+        {!announcementsLoading && latestAnnouncements.length > 0 && (
+          <Row xs={1} md={3} className="g-3">
+            {latestAnnouncements.map((item) => {
+              const badgeProps = item.campus_slug
+                ? getCampusBadgeProps(item.campus_slug)
+                : null;
+              const excerpt = truncateText(item.body, 100);
+
+              return (
+                <Col key={item.id}>
+                  <Card as="article" className="h-100">
+                    <Card.Body className="d-flex flex-column">
+                      <div className="d-flex flex-wrap gap-2 mb-2">
+                        {item.campus_name ? (
+                          <Badge {...badgeProps}>{item.campus_name}</Badge>
+                        ) : (
+                          <Badge bg="secondary">All Campuses</Badge>
+                        )}
+                      </div>
+
+                      <Card.Title as="h3" className="h6 mb-1">
+                        <Link
+                          to={`/announcements/${item.slug}`}
+                          className="text-decoration-none text-dark"
+                        >
+                          {item.title}
+                        </Link>
+                      </Card.Title>
+
+                      <div className="small text-muted mb-2">
+                        {item.club_name} &middot;{' '}
+                        <time dateTime={item.created_at}>
+                          {formatShortDate(item.created_at)}
+                        </time>
+                      </div>
+
+                      {excerpt && (
+                        <Card.Text className="text-muted small mb-0">
+                          {excerpt}
+                        </Card.Text>
+                      )}
+                    </Card.Body>
+
+                    <Card.Footer
+                      as="footer"
+                      className="bg-transparent border-top-0 pt-0"
+                    >
+                      <Link
+                        to={`/announcements/${item.slug}`}
+                        className="btn btn-link btn-sm p-0 text-decoration-none"
+                      >
+                        Read more
+                        <span className="visually-hidden">
+                          {' '}
+                          about {item.title}
+                        </span>
+                      </Link>
+                    </Card.Footer>
+                  </Card>
+                </Col>
+              );
+            })}
+          </Row>
+        )}
+      </section>
     </div>
   );
 }

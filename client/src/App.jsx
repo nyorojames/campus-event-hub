@@ -4,7 +4,8 @@ import { Route, Routes } from 'react-router-dom';
 import Navbar from './partials/Navbar.jsx';
 import Footer from './partials/Footer.jsx';
 import HomeView from './views/HomeView.jsx';
-import PlaceholderView from './views/PlaceholderView.jsx';
+import AnnouncementsView from './views/AnnouncementsView.jsx';
+import AnnouncementDetailView from './views/AnnouncementDetailView.jsx';
 import LoginView from './views/LoginView.jsx';
 import RegisterView from './views/RegisterView.jsx';
 import RepPanelView from './views/RepPanelView.jsx';
@@ -67,9 +68,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomeView />} />
           <Route path="/events/:slug" element={<EventDetailView />} />
+          <Route path="/announcements" element={<AnnouncementsView />} />
           <Route
-            path="/announcements"
-            element={<PlaceholderView title="Announcements" />}
+            path="/announcements/:slug"
+            element={<AnnouncementDetailView />}
           />
           <Route path="/clubs" element={<ClubsView />} />
           <Route
