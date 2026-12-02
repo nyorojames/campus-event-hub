@@ -211,7 +211,14 @@ export default function EventDetailView() {
                   <div className="text-uppercase text-muted small fw-semibold mb-1">
                     Hosted by
                   </div>
-                  <h2 className="h5 mb-2">{event.club_name}</h2>
+                  <h2 className="h5 mb-2">
+                    <Link
+                      to={`/clubs/${event.club_slug}`}
+                      className="text-decoration-none text-dark"
+                    >
+                      {event.club_name}
+                    </Link>
+                  </h2>
                   {event.club_description && (
                     <p className="text-muted small mb-3">
                       {event.club_description}
@@ -219,8 +226,11 @@ export default function EventDetailView() {
                   )}
 
                   <div className="d-grid gap-2">
-                    <Link to="/clubs" className="btn btn-outline-primary btn-sm">
-                      Browse all student clubs
+                    <Link
+                      to={`/clubs/${event.club_slug}`}
+                      className="btn btn-outline-primary btn-sm"
+                    >
+                      View club page
                     </Link>
 
                     {event.club_instagram_url && (

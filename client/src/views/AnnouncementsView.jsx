@@ -289,7 +289,13 @@ export default function AnnouncementsView() {
                         </time>
                       </div>
                       <div>
-                        <strong>By:</strong> {announcement.club_name}
+                        <strong>By:</strong>{' '}
+                        <Link
+                          to={`/clubs/${announcement.club_slug}`}
+                          className="text-decoration-none"
+                        >
+                          {announcement.club_name}
+                        </Link>
                       </div>
                     </div>
 

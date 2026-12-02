@@ -339,7 +339,13 @@ export default function HomeView() {
                         </div>
                       )}
                       <div>
-                        <strong>Hosted by:</strong> {event.club_name}
+                        <strong>Hosted by:</strong>{' '}
+                        <Link
+                          to={`/clubs/${event.club_slug}`}
+                          className="text-decoration-none"
+                        >
+                          {event.club_name}
+                        </Link>
                       </div>
                     </div>
 

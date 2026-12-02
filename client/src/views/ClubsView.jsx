@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Row, Spinner } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 
@@ -133,7 +134,6 @@ export default function ClubsView() {
         <Row xs={1} md={2} lg={3} className="g-4">
           {clubs.map((club) => {
             const badgeProps = getCampusBadgeProps(club.campus_slug);
-            const hasSocialLinks = club.instagram_url || club.whatsapp_url;
 
             return (
               <Col key={club.id}>
@@ -141,7 +141,12 @@ export default function ClubsView() {
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                       <Card.Title as="h2" className="h5 mb-0">
-                        {club.name}
+                        <Link
+                          to={`/clubs/${club.slug}`}
+                          className="text-decoration-none text-dark"
+                        >
+                          {club.name}
+                        </Link>
                       </Card.Title>
                       <Badge {...badgeProps} className="flex-shrink-0">
                         {club.campus_name}
@@ -153,41 +158,46 @@ export default function ClubsView() {
                     </Card.Text>
                   </Card.Body>
 
-                  {hasSocialLinks && (
-                    <Card.Footer
-                      as="footer"
-                      className="bg-transparent border-top-0 pt-0 pb-3 px-3 d-flex flex-wrap gap-2"
+                  <Card.Footer
+                    as="footer"
+                    className="bg-transparent border-top-0 pt-0 pb-3 px-3 d-flex flex-wrap gap-2"
+                  >
+                    <Link
+                      to={`/clubs/${club.slug}`}
+                      className="btn btn-sm btn-outline-primary"
                     >
-                      {club.instagram_url && (
-                        <a
-                          href={club.instagram_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-sm btn-outline-secondary"
-                        >
-                          Instagram
-                          <span className="visually-hidden">
-                            {' '}
-                            — {club.name} (opens in a new tab)
-                          </span>
-                        </a>
-                      )}
-                      {club.whatsapp_url && (
-                        <a
-                          href={club.whatsapp_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-sm btn-outline-success"
-                        >
-                          WhatsApp
-                          <span className="visually-hidden">
-                            {' '}
-                            — {club.name} (opens in a new tab)
-                          </span>
-                        </a>
-                      )}
-                    </Card.Footer>
-                  )}
+                      View club
+                      <span className="visually-hidden"> — {club.name}</span>
+                    </Link>
+                    {club.instagram_url && (
+                      <a
+                        href={club.instagram_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-sm btn-outline-secondary"
+                      >
+                        Instagram
+                        <span className="visually-hidden">
+                          {' '}
+                          — {club.name} (opens in a new tab)
+                        </span>
+                      </a>
+                    )}
+                    {club.whatsapp_url && (
+                      <a
+                        href={club.whatsapp_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-sm btn-outline-success"
+                      >
+                        WhatsApp
+                        <span className="visually-hidden">
+                          {' '}
+                          — {club.name} (opens in a new tab)
+                        </span>
+                      </a>
+                    )}
+                  </Card.Footer>
                 </Card>
               </Col>
             );

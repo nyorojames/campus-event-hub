@@ -169,7 +169,12 @@ export default function AnnouncementDetailView() {
 
                     <dt className="col-sm-3 text-muted mb-sm-0">Club</dt>
                     <dd className="col-sm-9 mb-0">
-                      {announcement.club_name}
+                      <Link
+                        to={`/clubs/${announcement.club_slug}`}
+                        className="text-decoration-none"
+                      >
+                        {announcement.club_name}
+                      </Link>
                     </dd>
                   </dl>
                 </Card.Body>
@@ -199,7 +204,14 @@ export default function AnnouncementDetailView() {
                   <div className="text-uppercase text-muted small fw-semibold mb-1">
                     Posted by
                   </div>
-                  <h2 className="h5 mb-2">{announcement.club_name}</h2>
+                  <h2 className="h5 mb-2">
+                    <Link
+                      to={`/clubs/${announcement.club_slug}`}
+                      className="text-decoration-none text-dark"
+                    >
+                      {announcement.club_name}
+                    </Link>
+                  </h2>
                   {announcement.club_description && (
                     <p className="text-muted small mb-3">
                       {announcement.club_description}
@@ -207,8 +219,11 @@ export default function AnnouncementDetailView() {
                   )}
 
                   <div className="d-grid gap-2">
-                    <Link to="/clubs" className="btn btn-outline-primary btn-sm">
-                      Browse all student clubs
+                    <Link
+                      to={`/clubs/${announcement.club_slug}`}
+                      className="btn btn-outline-primary btn-sm"
+                    >
+                      View club page
                     </Link>
 
                     {announcement.club_instagram_url && (
