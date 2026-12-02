@@ -3,25 +3,20 @@ import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-function formatPublishedDate(value) {
-  if (!value) {
-    return 'Date not available';
-  }
+function formatPublishedDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Date not available';
-  }
-  return date.toLocaleString(undefined, {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleString(locale, {
     dateStyle: 'full',
     timeStyle: 'short',
   });
 }
 
 function splitParagraphs(text) {
-  if (!text) {
-    return [];
-  }
+  if (!text) return [];
   return text
     .trim()
     .split(/\r?\n+/)
@@ -31,6 +26,7 @@ function splitParagraphs(text) {
 
 export default function AnnouncementDetailView() {
   const { slug } = useParams();
+  const { locale, t } = useLanguage();
   const [announcement, setAnnouncement] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -47,12 +43,10 @@ export default function AnnouncementDetailView() {
 
       try {
         const res = await apiFetch(
-          `/api/announcements/${encodeURIComponent(slug || '')}`,
+          `/api/announcements/${encodeURIComponent(slug || '')}`
         );
         if (res.status === 404) {
-          if (!cancelled) {
-            setNotFound(true);
-          }
+          if (!cancelled) setNotFound(true);
           return;
         }
 
@@ -60,17 +54,11 @@ export default function AnnouncementDetailView() {
         if (!res.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        if (!cancelled) {
-          setAnnouncement(data.announcement || null);
-        }
+        if (!cancelled) setAnnouncement(data.announcement || null);
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load announcement.');
-        }
+        if (!cancelled) setError(err.message || t('announcement.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -78,39 +66,37 @@ export default function AnnouncementDetailView() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   const badgeProps = announcement?.campus_slug
     ? getCampusBadgeProps(announcement.campus_slug)
     : null;
   const paragraphs = announcement ? splitParagraphs(announcement.body) : [];
   const hasSocialLinks = Boolean(
-    announcement?.club_instagram_url || announcement?.club_whatsapp_url,
+    announcement?.club_instagram_url || announcement?.club_whatsapp_url
   );
 
   return (
     <div>
       <nav aria-label="Back navigation" className="mb-3">
         <Link to="/announcements" className="text-decoration-none">
-          &larr; Back to announcements
+          &larr; {t('announcement.back')}
         </Link>
       </nav>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
-          <Spinner animation="border" size="sm" />
-          <span>Loading announcement...</span>
+          <Spinner animation="border" size="sm" aria-hidden="true" />
+          <span>{t('announcement.loading')}</span>
         </div>
       )}
 
       {!loading && notFound && (
         <Alert variant="warning" role="status">
-          <h1 className="h4 mb-2">Announcement not found</h1>
-          <p className="mb-3">
-            This announcement does not exist or is not currently published.
-          </p>
+          <h1 className="h4 mb-2">{t('announcement.notFoundTitle')}</h1>
+          <p className="mb-3">{t('announcement.notFoundBody')}</p>
           <Link to="/announcements" className="btn btn-primary btn-sm">
-            Browse announcements
+            {t('announcement.browse')}
           </Link>
         </Alert>
       )}
@@ -129,7 +115,7 @@ export default function AnnouncementDetailView() {
                 {announcement.campus_name ? (
                   <Badge {...badgeProps}>{announcement.campus_name}</Badge>
                 ) : (
-                  <Badge bg="secondary">All Campuses</Badge>
+                  <Badge bg="secondary">{t('common.allCampuses')}</Badge>
                 )}
                 {announcement.category_name && (
                   <Badge bg="light" text="dark" className="border">
@@ -137,7 +123,7 @@ export default function AnnouncementDetailView() {
                   </Badge>
                 )}
                 <Badge bg="info" text="dark">
-                  Announcement
+                  {t('announcement.badge')}
                 </Badge>
               </div>
 
@@ -146,28 +132,40 @@ export default function AnnouncementDetailView() {
               <Card className="mb-4">
                 <Card.Body>
                   <dl className="row mb-0">
-                    <dt className="col-sm-3 text-muted">Published</dt>
+                    <dt className="col-sm-3 text-muted">
+                      {t('announcement.published')}
+                    </dt>
                     <dd className="col-sm-9">
                       {announcement.created_at ? (
                         <time dateTime={announcement.created_at}>
-                          {formatPublishedDate(announcement.created_at)}
+                          {formatPublishedDate(
+                            announcement.created_at,
+                            locale,
+                            t('common.dateUnavailable')
+                          )}
                         </time>
                       ) : (
-                        'Date not available'
+                        t('common.dateUnavailable')
                       )}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted">Campus</dt>
+                    <dt className="col-sm-3 text-muted">
+                      {t('common.campus')}
+                    </dt>
                     <dd className="col-sm-9">
-                      {announcement.campus_name || 'All campuses'}
+                      {announcement.campus_name || t('common.allCampuses')}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted">Category</dt>
+                    <dt className="col-sm-3 text-muted">
+                      {t('common.category')}
+                    </dt>
                     <dd className="col-sm-9">
-                      {announcement.category_name || 'General'}
+                      {announcement.category_name || t('common.general')}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted mb-sm-0">Club</dt>
+                    <dt className="col-sm-3 text-muted mb-sm-0">
+                      {t('announcement.club')}
+                    </dt>
                     <dd className="col-sm-9 mb-0">
                       <Link
                         to={`/clubs/${announcement.club_slug}`}
@@ -182,27 +180,25 @@ export default function AnnouncementDetailView() {
 
               <section aria-labelledby="announcement-body-heading">
                 <h2 id="announcement-body-heading" className="h5 mb-3">
-                  Announcement details
+                  {t('announcement.details')}
                 </h2>
                 {paragraphs.length > 0 ? (
                   paragraphs.map((paragraph, idx) => (
                     <p key={idx}>{paragraph}</p>
                   ))
                 ) : (
-                  <p className="text-muted">
-                    No additional details provided.
-                  </p>
+                  <p className="text-muted">{t('announcement.noBody')}</p>
                 )}
               </section>
             </article>
           </Col>
 
           <Col lg={4}>
-            <aside aria-label="Host club details">
+            <aside aria-label={t('event.hostClubAria')}>
               <Card className="shadow-sm">
                 <Card.Body>
                   <div className="text-uppercase text-muted small fw-semibold mb-1">
-                    Posted by
+                    {t('announcement.postedByLabel')}
                   </div>
                   <h2 className="h5 mb-2">
                     <Link
@@ -223,7 +219,7 @@ export default function AnnouncementDetailView() {
                       to={`/clubs/${announcement.club_slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      View club page
+                      {t('event.viewClub')}
                     </Link>
 
                     {announcement.club_instagram_url && (
@@ -233,10 +229,10 @@ export default function AnnouncementDetailView() {
                         rel="noopener noreferrer"
                         className="btn btn-outline-secondary btn-sm"
                       >
-                        Follow on Instagram
+                        {t('event.followInstagram')}
                         <span className="visually-hidden">
                           {' '}
-                          — {announcement.club_name} (opens in a new tab)
+                          — {announcement.club_name} {t('event.opensNewTab')}
                         </span>
                       </a>
                     )}
@@ -248,10 +244,10 @@ export default function AnnouncementDetailView() {
                         rel="noopener noreferrer"
                         className="btn btn-outline-success btn-sm"
                       >
-                        Join WhatsApp Community
+                        {t('event.joinWhatsapp')}
                         <span className="visually-hidden">
                           {' '}
-                          — {announcement.club_name} (opens in a new tab)
+                          — {announcement.club_name} {t('event.opensNewTab')}
                         </span>
                       </a>
                     )}
@@ -259,8 +255,8 @@ export default function AnnouncementDetailView() {
 
                   <p className="text-muted small mt-3 mb-0">
                     {hasSocialLinks
-                      ? "Questions or follow-ups? Reach out directly via the club's official channels above."
-                      : 'See the student clubs directory for more clubs across campus.'}
+                      ? t('announcement.socialHint')
+                      : t('event.directoryHint')}
                   </p>
                 </Card.Body>
               </Card>

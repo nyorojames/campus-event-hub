@@ -3,8 +3,10 @@ import { Alert, Badge, Button, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function ClubsView() {
+  const { t } = useLanguage();
   const [campuses, setCampuses] = useState([]);
   const [clubs, setClubs] = useState([]);
   const [selectedCampus, setSelectedCampus] = useState('');
@@ -19,11 +21,9 @@ export default function ClubsView() {
         const res = await apiFetch('/api/campuses');
         if (!res.ok) return;
         const data = await res.json();
-        if (!cancelled) {
-          setCampuses(data.campuses || []);
-        }
+        if (!cancelled) setCampuses(data.campuses || []);
       } catch {
-        // Filter bar keeps "All campuses" functional if campus lookup fails
+        // Filter bar keeps All Campuses functional if campus lookup fails
       }
     }
 
@@ -49,17 +49,11 @@ export default function ClubsView() {
         if (!res.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        if (!cancelled) {
-          setClubs(data.clubs || []);
-        }
+        if (!cancelled) setClubs(data.clubs || []);
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load student clubs');
-        }
+        if (!cancelled) setError(err.message || t('clubs.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -67,26 +61,24 @@ export default function ClubsView() {
     return () => {
       cancelled = true;
     };
-  }, [selectedCampus]);
+  }, [selectedCampus, t]);
 
   return (
     <div>
       <div className="mb-4">
-        <h1 className="mb-1">Student Clubs</h1>
-        <p className="text-muted mb-0">
-          Browse active student organizations across Samsun University campuses.
-        </p>
+        <h1 className="mb-1">{t('clubs.title')}</h1>
+        <p className="text-muted mb-0">{t('clubs.subtitle')}</p>
       </div>
 
       <search
-        aria-label="Filter student clubs"
+        aria-label={t('clubs.filterAria')}
         className="bg-white border rounded p-3 mb-4 shadow-sm"
       >
-        <div className="form-label fw-semibold mb-2">Campus</div>
+        <div className="form-label fw-semibold mb-2">{t('common.campus')}</div>
         <div
           className="d-flex flex-wrap gap-2"
           role="group"
-          aria-label="Filter clubs by campus"
+          aria-label={t('clubs.campusAria')}
         >
           <Button
             type="button"
@@ -95,7 +87,7 @@ export default function ClubsView() {
             aria-pressed={selectedCampus === ''}
             onClick={() => setSelectedCampus('')}
           >
-            All Campuses
+            {t('common.allCampuses')}
           </Button>
           {campuses.map((campus) => {
             const isSelected = selectedCampus === campus.slug;
@@ -118,7 +110,7 @@ export default function ClubsView() {
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
-          <span>Loading clubs...</span>
+          <span>{t('clubs.loading')}</span>
         </div>
       )}
 
@@ -130,7 +122,7 @@ export default function ClubsView() {
 
       {!loading && !error && clubs.length === 0 && (
         <Alert variant="light" className="border" role="status">
-          No active clubs found for this campus yet.
+          {t('clubs.empty')}
         </Alert>
       )}
 
@@ -158,7 +150,7 @@ export default function ClubsView() {
                     </div>
 
                     <Card.Text className="text-muted flex-grow-1 mb-0">
-                      {club.description || 'No description provided yet.'}
+                      {club.description || t('clubs.noDescription')}
                     </Card.Text>
                   </Card.Body>
 
@@ -170,7 +162,7 @@ export default function ClubsView() {
                       to={`/clubs/${club.slug}`}
                       className="btn btn-sm btn-outline-primary"
                     >
-                      View club
+                      {t('clubs.viewClub')}
                       <span className="visually-hidden"> — {club.name}</span>
                     </Link>
                     {club.instagram_url && (
@@ -183,7 +175,7 @@ export default function ClubsView() {
                         Instagram
                         <span className="visually-hidden">
                           {' '}
-                          — {club.name} (opens in a new tab)
+                          — {club.name} {t('event.opensNewTab')}
                         </span>
                       </a>
                     )}
@@ -197,7 +189,7 @@ export default function ClubsView() {
                         WhatsApp
                         <span className="visually-hidden">
                           {' '}
-                          — {club.name} (opens in a new tab)
+                          — {club.name} {t('event.opensNewTab')}
                         </span>
                       </a>
                     )}

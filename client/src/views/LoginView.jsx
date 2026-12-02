@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Alert, Button, Card, Form, InputGroup } from 'react-bootstrap';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { apiFetch, clearCsrfToken } from '../utils/api.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function LoginView({ user, onAuthSuccess }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -30,7 +32,7 @@ export default function LoginView({ user, onAuthSuccess }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Sign in failed');
+        setError(data.error || t('auth.signInFailed'));
         return;
       }
 
@@ -38,7 +40,7 @@ export default function LoginView({ user, onAuthSuccess }) {
       onAuthSuccess(data.user);
       navigate('/');
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +49,7 @@ export default function LoginView({ user, onAuthSuccess }) {
   return (
     <Card className="mx-auto shadow-sm" style={{ maxWidth: '420px' }}>
       <Card.Body className="p-4">
-        <h1 className="h3 mb-3">Sign in</h1>
+        <h1 className="h3 mb-3">{t('auth.signIn')}</h1>
 
         {error && (
           <Alert variant="danger" role="alert" aria-live="assertive">
@@ -57,7 +59,7 @@ export default function LoginView({ user, onAuthSuccess }) {
 
         <Form method="post" onSubmit={handleSubmit}>
           <Form.Group className="mb-3" controlId="login-email">
-            <Form.Label>Email address</Form.Label>
+            <Form.Label>{t('auth.email')}</Form.Label>
             <Form.Control
               type="email"
               name="email"
@@ -71,7 +73,7 @@ export default function LoginView({ user, onAuthSuccess }) {
           </Form.Group>
 
           <Form.Group className="mb-3" controlId="login-password">
-            <Form.Label>Password</Form.Label>
+            <Form.Label>{t('auth.password')}</Form.Label>
             <InputGroup>
               <Form.Control
                 type={showPassword ? 'text' : 'password'}
@@ -86,10 +88,12 @@ export default function LoginView({ user, onAuthSuccess }) {
                 type="button"
                 variant="outline-secondary"
                 aria-pressed={showPassword}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={
+                  showPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                }
                 onClick={() => setShowPassword((prev) => !prev)}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('auth.hide') : t('auth.show')}
               </Button>
             </InputGroup>
           </Form.Group>
@@ -98,7 +102,7 @@ export default function LoginView({ user, onAuthSuccess }) {
             type="checkbox"
             id="login-remember"
             name="rememberMe"
-            label="Remember Me"
+            label={t('auth.rememberMe')}
             className="mb-3"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
@@ -110,12 +114,13 @@ export default function LoginView({ user, onAuthSuccess }) {
             className="w-100"
             disabled={submitting}
           >
-            {submitting ? 'Signing in...' : 'Sign in'}
+            {submitting ? t('auth.signingIn') : t('auth.signIn')}
           </Button>
         </Form>
 
         <p className="text-muted small mt-3 mb-0 text-center">
-          New here? <Link to="/register">Create an account</Link>
+          {t('auth.newHere')}{' '}
+          <Link to="/register">{t('auth.createAccountLink')}</Link>
         </p>
       </Card.Body>
     </Card>

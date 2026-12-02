@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Alert, Button, Card, Form, InputGroup } from 'react-bootstrap';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { apiFetch, clearCsrfToken } from '../utils/api.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function RegisterView({ user, onAuthSuccess }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +32,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Registration failed');
+        setError(data.error || t('auth.registerFailed'));
         return;
       }
 
@@ -38,7 +40,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
       onAuthSuccess(data.user);
       navigate('/');
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +49,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
   return (
     <Card className="mx-auto shadow-sm" style={{ maxWidth: '420px' }}>
       <Card.Body className="p-4">
-        <h1 className="h3 mb-3">Create account</h1>
+        <h1 className="h3 mb-3">{t('auth.createAccount')}</h1>
 
         {error && (
           <Alert variant="danger" role="alert" aria-live="assertive">
@@ -57,7 +59,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
 
         <Form method="post" onSubmit={handleSubmit}>
           <Form.Group className="mb-3" controlId="register-name">
-            <Form.Label>Full name</Form.Label>
+            <Form.Label>{t('auth.fullName')}</Form.Label>
             <Form.Control
               type="text"
               name="name"
@@ -72,7 +74,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
           </Form.Group>
 
           <Form.Group className="mb-3" controlId="register-email">
-            <Form.Label>Email address</Form.Label>
+            <Form.Label>{t('auth.email')}</Form.Label>
             <Form.Control
               type="email"
               name="email"
@@ -86,7 +88,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
           </Form.Group>
 
           <Form.Group className="mb-3" controlId="register-password">
-            <Form.Label>Password</Form.Label>
+            <Form.Label>{t('auth.password')}</Form.Label>
             <InputGroup>
               <Form.Control
                 type={showPassword ? 'text' : 'password'}
@@ -104,14 +106,16 @@ export default function RegisterView({ user, onAuthSuccess }) {
                 type="button"
                 variant="outline-secondary"
                 aria-pressed={showPassword}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={
+                  showPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                }
                 onClick={() => setShowPassword((prev) => !prev)}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('auth.hide') : t('auth.show')}
               </Button>
             </InputGroup>
             <Form.Text id="register-password-help" muted>
-              8 to 72 characters.
+              {t('auth.passwordHelp')}
             </Form.Text>
           </Form.Group>
 
@@ -121,12 +125,13 @@ export default function RegisterView({ user, onAuthSuccess }) {
             className="w-100"
             disabled={submitting}
           >
-            {submitting ? 'Creating account...' : 'Create account'}
+            {submitting ? t('auth.creatingAccount') : t('auth.createAccount')}
           </Button>
         </Form>
 
         <p className="text-muted small mt-3 mb-0 text-center">
-          Already have an account? <Link to="/login">Sign in</Link>
+          {t('auth.haveAccount')}{' '}
+          <Link to="/login">{t('auth.signInLink')}</Link>
         </p>
       </Card.Body>
     </Card>

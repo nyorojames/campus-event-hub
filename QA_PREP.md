@@ -250,6 +250,12 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
   - **Admin Console on phone vs. laptop (`AdminView.jsx`, `AdminView.css`, `UsersManager.jsx`):** Uses `d-flex flex-column flex-lg-row` so the dark navigation sits as a horizontal wrapped bar above `<main>` on phones/tablets and switches to a fixed `250px` sidebar at `lg` (`992px+`). `.admin-console-main` sets `min-width: 0; overflow-x: clip;` so `.table-responsive` scrolls wide tables (such as `Users & Roles`) internally instead of expanding the whole viewport, and unknown React URLs hit `<Route path="*">` ("Page not found").
   - **Code splitting (`App.jsx`):** Uses `React.lazy()` + `<Suspense>` for `AdminView` and `RepPanelView` so regular students don't download admin/rep bundle code (`AdminView` and `RepPanelView` emit separate Vite chunks), while gallery photos use `loading="lazy"`.
 
+### Turkish-First Localization & Auto-Generated Slugs
+- **Why use a custom `LanguageContext` instead of an external library?**
+  - `client/src/i18n/translations.js` stores a plain `{ tr, en }` dictionary, and `client/src/i18n/LanguageContext.jsx` exposes `{ lang, locale, setLang, toggleLang, t }` defaulting to `'tr'`, persisted in `localStorage` (`campus_hub_lang`), while keeping `document.documentElement.lang` and `document.title` synchronized. Both `Navbar.jsx` and `AdminView.jsx` include a `TR / EN` button. Internal API enums (`role`, `status`, `type`) stay in English so backend contracts remain clean.
+- **Why doesn't the admin type slugs manually?**
+  - `StructureManager.jsx` and `ClubsManager.jsx` only ask for human-readable names; `campusController.js`, `categoryController.js`, and `clubController.js` derive unique Turkish-safe URL slugs automatically with `generateUniqueSlug()` (`Ç -> c`, `Ğ -> g`, `İ -> i`, `Ö -> o`, `Ş -> s`, `Ü -> u`) on creation and keep existing slugs stable on rename unless explicitly changed.
+
 ---
 
 ## 7. Section 9 Oral-Exam Questions (`PLAN.md`)

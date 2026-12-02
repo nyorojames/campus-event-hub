@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function ClubsManager({ clubs, campuses, users, onChanged }) {
+  const { t } = useLanguage();
   const nameInputRef = useRef(null);
 
   const [editingId, setEditingId] = useState(null);
@@ -84,18 +86,20 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not save club');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       const savedName = data.club?.name || name;
       resetForm();
       setSuccess(
-        isEditing ? `Club "${savedName}" updated.` : `Club "${savedName}" created.`
+        t(isEditing ? 'admin.clubs.updatedMsg' : 'admin.clubs.createdMsg', {
+          name: savedName,
+        })
       );
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setSubmitting(false);
     }
@@ -116,16 +120,19 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not update club status');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       setSuccess(
-        `Club "${club.name}" is now ${nextActive ? 'active' : 'inactive'}.`
+        t('admin.clubs.statusMsg', {
+          name: club.name,
+          status: nextActive ? t('status.active') : t('status.inactive'),
+        })
       );
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyClubId(null);
     }
@@ -143,17 +150,17 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not delete club');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       if (editingId === club.id) {
         resetForm();
       }
-      setSuccess(`Club "${club.name}" deleted.`);
+      setSuccess(t('admin.clubs.deletedMsg', { name: club.name }));
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyClubId(null);
     }
@@ -176,17 +183,20 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not assign club representative');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       setSelectedRepByClub((prev) => ({ ...prev, [club.id]: '' }));
       setSuccess(
-        `Assigned ${data.rep?.name || 'user'} as a representative of "${club.name}".`
+        t('admin.clubs.repAssignedMsg', {
+          rep: data.rep?.name || '',
+          club: club.name,
+        })
       );
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyRepKey('');
     }
@@ -204,14 +214,16 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not remove club representative');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
-      setSuccess(`Removed ${rep.name} from "${club.name}".`);
+      setSuccess(
+        t('admin.clubs.repRemovedMsg', { rep: rep.name, club: club.name })
+      );
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyRepKey('');
     }
@@ -233,7 +245,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
       <Card className="mb-4 shadow-sm">
         <Card.Body>
           <h2 id="club-form-heading" className="h5 mb-3">
-            {editingId !== null ? 'Edit Club' : 'Add Club'}
+            {editingId !== null ? t('admin.clubs.edit') : t('admin.clubs.add')}
           </h2>
 
           <Form
@@ -244,7 +256,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
             <Row className="g-3">
               <Col md={7}>
                 <Form.Group controlId="club-name">
-                  <Form.Label>Club name</Form.Label>
+                  <Form.Label>{t('admin.clubs.nameLabel')}</Form.Label>
                   <Form.Control
                     ref={nameInputRef}
                     type="text"
@@ -261,7 +273,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
               <Col md={5}>
                 <Form.Group controlId="club-campus">
-                  <Form.Label>Campus</Form.Label>
+                  <Form.Label>{t('common.campus')}</Form.Label>
                   <Form.Select
                     name="campusId"
                     required
@@ -269,7 +281,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                     onChange={(e) => setCampusId(e.target.value)}
                   >
                     {campuses.length === 0 && (
-                      <option value="">No campuses available</option>
+                      <option value="">
+                        {t('admin.clubs.noCampusesOption')}
+                      </option>
                     )}
                     {campuses.map((campus) => (
                       <option key={campus.id} value={campus.id}>
@@ -282,7 +296,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
               <Col xs={12}>
                 <Form.Group controlId="club-description">
-                  <Form.Label>Description</Form.Label>
+                  <Form.Label>{t('admin.clubs.descriptionLabel')}</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={2}
@@ -296,7 +310,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
               <Col md={6}>
                 <Form.Group controlId="club-instagram">
-                  <Form.Label>Instagram URL</Form.Label>
+                  <Form.Label>{t('admin.clubs.instagramLabel')}</Form.Label>
                   <Form.Control
                     type="url"
                     name="instagramUrl"
@@ -313,7 +327,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
               <Col md={6}>
                 <Form.Group controlId="club-whatsapp">
-                  <Form.Label>WhatsApp URL</Form.Label>
+                  <Form.Label>{t('admin.clubs.whatsappLabel')}</Form.Label>
                   <Form.Control
                     type="url"
                     name="whatsappUrl"
@@ -334,24 +348,24 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                     type="checkbox"
                     id="club-active"
                     name="isActive"
-                    label="Active (visible on public /clubs page)"
+                    label={t('admin.clubs.activeCheck')}
                     checked={isActive}
                     onChange={(e) => setIsActive(e.target.checked)}
                   />
                 </Col>
               )}
 
-              <Col xs={12} className="d-flex gap-2">
+              <Col xs={12} className="d-flex flex-wrap gap-2">
                 <Button
                   type="submit"
                   variant="primary"
                   disabled={submitting || campuses.length === 0}
                 >
                   {submitting
-                    ? 'Saving...'
+                    ? t('common.saving')
                     : editingId !== null
-                      ? 'Save changes'
-                      : 'Add Club'}
+                      ? t('admin.clubs.saveBtn')
+                      : t('admin.clubs.addBtn')}
                 </Button>
                 {editingId !== null && (
                   <Button
@@ -360,7 +374,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                     onClick={resetForm}
                     disabled={submitting}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </Button>
                 )}
               </Col>
@@ -371,7 +385,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
       <div className="d-flex flex-column gap-3">
         {clubs.length === 0 && (
-          <Alert variant="info">No clubs created yet.</Alert>
+          <Alert variant="info">{t('admin.clubs.empty')}</Alert>
         )}
 
         {clubs.map((club) => {
@@ -392,7 +406,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                         {club.campus_name}
                       </Badge>
                       <Badge bg={club.is_active ? 'success' : 'secondary'}>
-                        {club.is_active ? 'Active' : 'Inactive'}
+                        {club.is_active
+                          ? t('status.active')
+                          : t('status.inactive')}
                       </Badge>
                     </div>
                     <div className="text-muted small">/{club.slug}</div>
@@ -406,7 +422,8 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                       onClick={() => startEdit(club)}
                       disabled={clubBusy}
                     >
-                      Edit<span className="visually-hidden"> {club.name}</span>
+                      {t('common.edit')}
+                      <span className="visually-hidden"> {club.name}</span>
                     </Button>
                     <Button
                       type="button"
@@ -417,7 +434,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                       onClick={() => handleToggleStatus(club)}
                       disabled={clubBusy}
                     >
-                      {club.is_active ? 'Deactivate' : 'Activate'}
+                      {club.is_active
+                        ? t('admin.clubs.deactivate')
+                        : t('admin.clubs.activate')}
                       <span className="visually-hidden"> {club.name}</span>
                     </Button>
                     <Button
@@ -427,7 +446,8 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                       onClick={() => handleDeleteClub(club)}
                       disabled={clubBusy}
                     >
-                      Delete<span className="visually-hidden"> {club.name}</span>
+                      {t('common.delete')}
+                      <span className="visually-hidden"> {club.name}</span>
                     </Button>
                   </div>
                 </div>
@@ -438,12 +458,12 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
                 <div className="border-top pt-3">
                   <div className="small fw-semibold mb-2">
-                    Club Representatives
+                    {t('admin.clubs.repsHeading')}
                   </div>
 
                   {reps.length === 0 ? (
                     <p className="text-muted small mb-2">
-                      No representatives assigned yet.
+                      {t('admin.clubs.noReps')}
                     </p>
                   ) : (
                     <div className="d-flex flex-wrap gap-2 mb-3">
@@ -456,7 +476,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                           >
                             <span>
                               {rep.name}{' '}
-                              <span className="text-muted">({rep.role})</span>
+                              <span className="text-muted">
+                                ({t(`roles.${rep.role}`)})
+                              </span>
                             </span>
                             <Button
                               type="button"
@@ -466,10 +488,10 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                               onClick={() => handleRemoveRep(club, rep)}
                               disabled={busyRepKey === repKey}
                             >
-                              Remove
+                              {t('admin.clubs.removeRep')}
                               <span className="visually-hidden">
                                 {' '}
-                                {rep.name} from {club.name}
+                                {rep.name} — {club.name}
                               </span>
                             </Button>
                           </div>
@@ -482,7 +504,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                     <Form.Select
                       size="sm"
                       style={{ maxWidth: '360px' }}
-                      aria-label={`Select user to assign to ${club.name}`}
+                      aria-label={t('admin.clubs.selectUserPlaceholder')}
                       value={selectedUserId}
                       onChange={(e) =>
                         setSelectedRepByClub((prev) => ({
@@ -491,10 +513,12 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                         }))
                       }
                     >
-                      <option value="">Select a user to assign...</option>
+                      <option value="">
+                        {t('admin.clubs.selectUserPlaceholder')}
+                      </option>
                       {availableUsers.map((u) => (
                         <option key={u.id} value={u.id}>
-                          {u.name} ({u.email}) — {u.role}
+                          {u.name} ({u.email}) — {t(`roles.${u.role}`)}
                         </option>
                       ))}
                     </Form.Select>
@@ -509,9 +533,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                       onClick={() => handleAssignRep(club)}
                     >
                       {busyRepKey === `assign-${club.id}`
-                        ? 'Assigning...'
-                        : 'Assign rep'}
-                      <span className="visually-hidden"> to {club.name}</span>
+                        ? t('admin.clubs.assigning')
+                        : t('admin.clubs.assignRep')}
+                      <span className="visually-hidden"> — {club.name}</span>
                     </Button>
                   </div>
                 </div>

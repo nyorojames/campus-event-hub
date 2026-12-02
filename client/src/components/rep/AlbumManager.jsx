@@ -11,8 +11,10 @@ import {
 } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
+  const { t } = useLanguage();
   const [caption, setCaption] = useState('');
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -26,7 +28,7 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
     setSuccess('');
 
     if (!files || files.length === 0) {
-      setError('Please select at least one JPEG, PNG, or WebP image.');
+      setError(t('albumMgr.needFile'));
       return;
     }
 
@@ -55,11 +57,14 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
         fileInputRef.current.value = '';
       }
       setSuccess(
-        `Uploaded ${data.photos?.length || 1} photo(s) to ${albumTitle}.`,
+        t('albumMgr.uploadedMsg', {
+          count: data.photos?.length || 1,
+          title: albumTitle,
+        })
       );
       await onUploaded();
     } catch (err) {
-      setError(err.message || 'Could not upload photos.');
+      setError(err.message || t('app.serverError'));
     } finally {
       setUploading(false);
     }
@@ -82,7 +87,7 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
         <Col xs={12} md={5}>
           <Form.Group controlId={`album-upload-files-${albumId}`}>
             <Form.Label className="small fw-semibold">
-              Add photos
+              {t('albumMgr.addPhotos')}
             </Form.Label>
             <Form.Control
               ref={fileInputRef}
@@ -93,7 +98,7 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
               onChange={(e) => setFiles(Array.from(e.target.files || []))}
             />
             <Form.Text className="text-muted">
-              JPEG, PNG, or WebP — up to 5 MB each (max 10 files)
+              {t('albumMgr.fileHelp')}
             </Form.Text>
           </Form.Group>
         </Col>
@@ -101,13 +106,13 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
         <Col xs={12} md={4}>
           <Form.Group controlId={`album-upload-caption-${albumId}`}>
             <Form.Label className="small fw-semibold">
-              Caption (optional)
+              {t('albumMgr.caption')}
             </Form.Label>
             <Form.Control
               type="text"
               size="sm"
               maxLength={200}
-              placeholder="e.g. Hangar flight prep"
+              placeholder={t('albumMgr.captionPlaceholder')}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
             />
@@ -123,11 +128,16 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
           >
             {uploading ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
-                Uploading...
+                <Spinner
+                  animation="border"
+                  size="sm"
+                  className="me-1"
+                  aria-hidden="true"
+                />
+                {t('albumMgr.uploading')}
               </>
             ) : (
-              'Upload photos'
+              t('albumMgr.uploadBtn')
             )}
           </Button>
         </Col>
@@ -137,8 +147,9 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
 }
 
 export default function AlbumManager({ clubs, posts, albums, onChanged }) {
+  const { t } = useLanguage();
   const [clubId, setClubId] = useState(() =>
-    clubs[0]?.id ? String(clubs[0].id) : '',
+    clubs[0]?.id ? String(clubs[0].id) : ''
   );
   const [title, setTitle] = useState('');
   const [postId, setPostId] = useState('');
@@ -155,8 +166,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   }, [clubs, clubId]);
 
   const clubEvents = posts.filter(
-    (post) =>
-      post.type === 'event' && String(post.club_id) === String(clubId),
+    (post) => post.type === 'event' && String(post.club_id) === String(clubId)
   );
 
   async function handleCreateAlbum(e) {
@@ -183,11 +193,14 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
       setTitle('');
       setPostId('');
       setCreateSuccess(
-        `Created album "${data.album.title}" (/${data.album.slug}).`,
+        t('albumMgr.createdMsg', {
+          title: data.album.title,
+          slug: data.album.slug,
+        })
       );
       await onChanged();
     } catch (err) {
-      setCreateError(err.message || 'Could not create album.');
+      setCreateError(err.message || t('app.serverError'));
     } finally {
       setCreating(false);
     }
@@ -206,7 +219,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
       }
       await onChanged();
     } catch (err) {
-      setActionError(err.message || 'Could not delete album.');
+      setActionError(err.message || t('app.serverError'));
     } finally {
       setBusyId('');
     }
@@ -225,7 +238,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
       }
       await onChanged();
     } catch (err) {
-      setActionError(err.message || 'Could not delete photo.');
+      setActionError(err.message || t('app.serverError'));
     } finally {
       setBusyId('');
     }
@@ -235,7 +248,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     <div>
       <Card className="mb-4">
         <Card.Body>
-          <h2 className="h5 mb-3">Create Photo Album</h2>
+          <h2 className="h5 mb-3">{t('albumMgr.createHeading')}</h2>
 
           {createError && (
             <Alert variant="danger" role="alert">
@@ -252,7 +265,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
             <Row className="g-3">
               <Col xs={12} md={4}>
                 <Form.Group controlId="album-club">
-                  <Form.Label>Club</Form.Label>
+                  <Form.Label>{t('albumMgr.club')}</Form.Label>
                   <Form.Select
                     value={clubId}
                     onChange={(e) => {
@@ -272,12 +285,12 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
               <Col xs={12} md={4}>
                 <Form.Group controlId="album-title">
-                  <Form.Label>Album Title</Form.Label>
+                  <Form.Label>{t('albumMgr.title')}</Form.Label>
                   <Form.Control
                     type="text"
                     minLength={3}
                     maxLength={160}
-                    placeholder="e.g. Bahar Şenliği Fotoğrafları"
+                    placeholder={t('albumMgr.titlePlaceholder')}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     required
@@ -287,12 +300,12 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
               <Col xs={12} md={4}>
                 <Form.Group controlId="album-post">
-                  <Form.Label>Linked Event (optional)</Form.Label>
+                  <Form.Label>{t('albumMgr.linkedEvent')}</Form.Label>
                   <Form.Select
                     value={postId}
                     onChange={(e) => setPostId(e.target.value)}
                   >
-                    <option value="">None (general club album)</option>
+                    <option value="">{t('albumMgr.noEvent')}</option>
                     {clubEvents.map((ev) => (
                       <option key={ev.id} value={ev.id}>
                         {ev.title}
@@ -305,7 +318,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
             <div className="mt-3">
               <Button type="submit" variant="primary" disabled={creating}>
-                {creating ? 'Creating...' : 'Create album'}
+                {creating ? t('albumMgr.creating') : t('albumMgr.createBtn')}
               </Button>
             </div>
           </Form>
@@ -320,7 +333,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
       {albums.length === 0 ? (
         <Alert variant="light" className="border" role="status">
-          No photo albums yet. Create one above to start uploading event photos.
+          {t('albumMgr.empty')}
         </Alert>
       ) : (
         albums.map((album) => {
@@ -334,18 +347,23 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                     <div className="small text-muted">
                       <span>{album.club_name}</span>
                       {album.post_title && (
-                        <span> &middot; Event: {album.post_title}</span>
+                        <span>
+                          {' '}
+                          &middot; {t('club.linkedEvent')} {album.post_title}
+                        </span>
                       )}
                     </div>
                   </div>
 
                   <div className="d-flex flex-wrap align-items-center gap-2">
-                    <Badge bg="secondary">{album.photo_count} photo(s)</Badge>
+                    <Badge bg="secondary">
+                      {t('common.photosCount', { count: album.photo_count })}
+                    </Badge>
                     <Link
                       to={`/albums/${album.slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      View public gallery
+                      {t('albumMgr.viewPublic')}
                     </Link>
                     <Button
                       type="button"
@@ -354,7 +372,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                       disabled={busyId === `album-${album.id}`}
                       onClick={() => handleDeleteAlbum(album.id)}
                     >
-                      Delete album
+                      {t('albumMgr.deleteAlbum')}
                     </Button>
                   </div>
                 </div>
@@ -373,7 +391,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                           <div className="ratio ratio-4x3 bg-light rounded overflow-hidden mb-2">
                             <img
                               src={photo.path}
-                              alt={photo.caption || `${album.title} photo`}
+                              alt={photo.caption || album.title}
                               width={400}
                               height={300}
                               loading="lazy"
@@ -393,10 +411,10 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                             disabled={busyId === `photo-${photo.id}`}
                             onClick={() => handleDeletePhoto(photo.id)}
                           >
-                            Delete
+                            {t('common.delete')}
                             <span className="visually-hidden">
                               {' '}
-                              photo from {album.title}
+                              — {album.title}
                             </span>
                           </Button>
                         </div>

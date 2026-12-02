@@ -2,22 +2,18 @@ import { useEffect, useState } from 'react';
 import { Alert, Badge, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-function formatAlbumDate(value) {
-  if (!value) {
-    return 'Date not available';
-  }
+function formatAlbumDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Date not available';
-  }
-  return date.toLocaleDateString(undefined, {
-    dateStyle: 'long',
-  });
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleDateString(locale, { dateStyle: 'long' });
 }
 
 export default function AlbumDetailView() {
   const { slug } = useParams();
+  const { locale, t } = useLanguage();
   const [album, setAlbum] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,12 +32,10 @@ export default function AlbumDetailView() {
 
       try {
         const res = await apiFetch(
-          `/api/albums/${encodeURIComponent(slug || '')}`,
+          `/api/albums/${encodeURIComponent(slug || '')}`
         );
         if (res.status === 404) {
-          if (!cancelled) {
-            setNotFound(true);
-          }
+          if (!cancelled) setNotFound(true);
           return;
         }
 
@@ -54,13 +48,9 @@ export default function AlbumDetailView() {
           setPhotos(data.photos || []);
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load photo album.');
-        }
+        if (!cancelled) setError(err.message || t('album.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -68,7 +58,7 @@ export default function AlbumDetailView() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   return (
     <div>
@@ -78,11 +68,11 @@ export default function AlbumDetailView() {
             to={`/clubs/${album.club_slug}`}
             className="text-decoration-none"
           >
-            &larr; Back to {album.club_name}
+            &larr; {t('album.backToClub', { clubName: album.club_name })}
           </Link>
         ) : (
           <Link to="/clubs" className="text-decoration-none">
-            &larr; Back to student clubs
+            &larr; {t('album.backToClubs')}
           </Link>
         )}
       </nav>
@@ -90,18 +80,16 @@ export default function AlbumDetailView() {
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
-          <span>Loading photo album...</span>
+          <span>{t('album.loading')}</span>
         </div>
       )}
 
       {!loading && notFound && (
         <Alert variant="warning" role="status">
-          <h1 className="h4 mb-2">Album not found</h1>
-          <p className="mb-3">
-            This photo album does not exist or belongs to an inactive club.
-          </p>
+          <h1 className="h4 mb-2">{t('album.notFoundTitle')}</h1>
+          <p className="mb-3">{t('album.notFoundBody')}</p>
           <Link to="/clubs" className="btn btn-primary btn-sm">
-            Browse all clubs
+            {t('club.browseAll')}
           </Link>
         </Alert>
       )}
@@ -118,7 +106,7 @@ export default function AlbumDetailView() {
             <h1 className="mb-2">{album.title}</h1>
             <div className="d-flex flex-wrap align-items-center gap-2 text-muted small">
               <span>
-                By{' '}
+                {t('album.by')}{' '}
                 <Link
                   to={`/clubs/${album.club_slug}`}
                   className="text-decoration-none fw-semibold"
@@ -128,7 +116,7 @@ export default function AlbumDetailView() {
               </span>
               {album.post_slug && album.post_title && (
                 <span>
-                  &middot; Event:{' '}
+                  &middot; {t('club.linkedEvent')}{' '}
                   <Link
                     to={`/events/${album.post_slug}`}
                     className="text-decoration-none"
@@ -137,12 +125,18 @@ export default function AlbumDetailView() {
                   </Link>
                 </span>
               )}
-              <Badge bg="secondary">{photos.length} photo(s)</Badge>
+              <Badge bg="secondary">
+                {t('common.photosCount', { count: photos.length })}
+              </Badge>
               {album.created_at && (
                 <span>
                   &middot;{' '}
                   <time dateTime={album.created_at}>
-                    {formatAlbumDate(album.created_at)}
+                    {formatAlbumDate(
+                      album.created_at,
+                      locale,
+                      t('common.dateUnavailable')
+                    )}
                   </time>
                 </span>
               )}
@@ -151,7 +145,7 @@ export default function AlbumDetailView() {
 
           {photos.length === 0 ? (
             <Alert variant="light" className="border" role="status">
-              No photos have been uploaded to this album yet.
+              {t('album.noPhotos')}
             </Alert>
           ) : (
             <Row xs={1} sm={2} lg={3} className="g-4">
@@ -161,7 +155,7 @@ export default function AlbumDetailView() {
                     <div className="ratio ratio-4x3 bg-light">
                       <img
                         src={photo.path}
-                        alt={photo.caption || `${album.title} — photo ${idx + 1}`}
+                        alt={photo.caption || `${album.title} — ${idx + 1}`}
                         width={600}
                         height={450}
                         loading={idx === 0 ? undefined : 'lazy'}

@@ -12,32 +12,24 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 function truncateText(text, maxLength = 160) {
-  if (!text) {
-    return '';
-  }
+  if (!text) return '';
   const normalized = text.trim();
-  if (normalized.length <= maxLength) {
-    return normalized;
-  }
+  if (normalized.length <= maxLength) return normalized;
   return `${normalized.slice(0, maxLength).trimEnd()}...`;
 }
 
-function formatPublishedDate(value) {
-  if (!value) {
-    return 'Recently';
-  }
+function formatPublishedDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Recently';
-  }
-  return date.toLocaleDateString(undefined, {
-    dateStyle: 'medium',
-  });
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
 }
 
 export default function AnnouncementsView() {
+  const { locale, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCampus = searchParams.get('campus') || '';
   const selectedCategory = searchParams.get('category') || '';
@@ -59,15 +51,11 @@ export default function AnnouncementsView() {
         ]);
         if (campusesRes.ok) {
           const campusesData = await campusesRes.json();
-          if (!cancelled) {
-            setCampuses(campusesData.campuses || []);
-          }
+          if (!cancelled) setCampuses(campusesData.campuses || []);
         }
         if (categoriesRes.ok) {
           const categoriesData = await categoriesRes.json();
-          if (!cancelled) {
-            setCategories(categoriesData.categories || []);
-          }
+          if (!cancelled) setCategories(categoriesData.categories || []);
         }
       } catch {
         // Filter metadata failure should not block loading announcements
@@ -89,34 +77,24 @@ export default function AnnouncementsView() {
 
       try {
         const query = new URLSearchParams();
-        if (selectedCampus) {
-          query.set('campus', selectedCampus);
-        }
-        if (selectedCategory) {
-          query.set('category', selectedCategory);
-        }
+        if (selectedCampus) query.set('campus', selectedCampus);
+        if (selectedCategory) query.set('category', selectedCategory);
 
         const queryString = query.toString();
         const res = await apiFetch(
           queryString
             ? `/api/announcements?${queryString}`
-            : '/api/announcements',
+            : '/api/announcements'
         );
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        if (!cancelled) {
-          setAnnouncements(data.announcements || []);
-        }
+        if (!cancelled) setAnnouncements(data.announcements || []);
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load announcements.');
-        }
+        if (!cancelled) setError(err.message || t('announcements.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -124,15 +102,12 @@ export default function AnnouncementsView() {
     return () => {
       cancelled = true;
     };
-  }, [selectedCampus, selectedCategory]);
+  }, [selectedCampus, selectedCategory, t]);
 
   function updateFilter(key, value) {
     const next = new URLSearchParams(searchParams);
-    if (value) {
-      next.set(key, value);
-    } else {
-      next.delete(key);
-    }
+    if (value) next.set(key, value);
+    else next.delete(key);
     setSearchParams(next);
   }
 
@@ -145,23 +120,23 @@ export default function AnnouncementsView() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="mb-2">Campus Announcements</h1>
-        <p className="text-muted mb-0">
-          Official club notices and updates across Samsun University campuses.
-        </p>
+        <h1 className="mb-2">{t('announcements.title')}</h1>
+        <p className="text-muted mb-0">{t('announcements.subtitle')}</p>
       </div>
 
       <search
-        aria-label="Filter announcements"
+        aria-label={t('announcements.filterAria')}
         className="bg-white border rounded p-3 mb-4 shadow-sm"
       >
         <Row className="g-3 align-items-end">
           <Col xs={12} lg={7}>
-            <div className="form-label fw-semibold mb-2">Campus</div>
+            <div className="form-label fw-semibold mb-2">
+              {t('common.campus')}
+            </div>
             <div
               className="d-flex flex-wrap gap-2"
               role="group"
-              aria-label="Filter announcements by campus"
+              aria-label={t('announcements.campusAria')}
             >
               <Button
                 type="button"
@@ -170,7 +145,7 @@ export default function AnnouncementsView() {
                 aria-pressed={selectedCampus === ''}
                 onClick={() => updateFilter('campus', '')}
               >
-                All Campuses
+                {t('common.allCampuses')}
               </Button>
               {campuses.map((campus) => {
                 const isSelected = selectedCampus === campus.slug;
@@ -192,13 +167,15 @@ export default function AnnouncementsView() {
 
           <Col xs={12} sm={8} lg={3}>
             <Form.Group controlId="announcements-category-filter">
-              <Form.Label className="fw-semibold">Category</Form.Label>
+              <Form.Label className="fw-semibold">
+                {t('common.category')}
+              </Form.Label>
               <Form.Select
                 size="sm"
                 value={selectedCategory}
                 onChange={(e) => updateFilter('category', e.target.value)}
               >
-                <option value="">All Categories</option>
+                <option value="">{t('common.allCategories')}</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.slug}>
                     {category.name}
@@ -216,7 +193,7 @@ export default function AnnouncementsView() {
                 variant="outline-secondary"
                 onClick={clearFilters}
               >
-                Clear filters
+                {t('common.clearFilters')}
               </Button>
             )}
           </Col>
@@ -226,7 +203,7 @@ export default function AnnouncementsView() {
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
-          <span>Loading announcements...</span>
+          <span>{t('announcements.loading')}</span>
         </div>
       )}
 
@@ -238,11 +215,13 @@ export default function AnnouncementsView() {
 
       {!loading && !error && announcements.length === 0 && (
         <Alert variant="light" className="border" role="status">
-          <div className="fw-semibold mb-1">No announcements found.</div>
+          <div className="fw-semibold mb-1">
+            {t('announcements.emptyTitle')}
+          </div>
           <p className="mb-0 text-muted">
             {hasActiveFilters
-              ? 'Try changing or clearing your campus and category filters.'
-              : 'Approved club announcements will appear here once published.'}
+              ? t('announcements.emptyFiltered')
+              : t('announcements.emptyDefault')}
           </p>
         </Alert>
       )}
@@ -261,9 +240,11 @@ export default function AnnouncementsView() {
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex flex-wrap gap-2 mb-2">
                       {announcement.campus_name ? (
-                        <Badge {...badgeProps}>{announcement.campus_name}</Badge>
+                        <Badge {...badgeProps}>
+                          {announcement.campus_name}
+                        </Badge>
                       ) : (
-                        <Badge bg="secondary">All Campuses</Badge>
+                        <Badge bg="secondary">{t('common.allCampuses')}</Badge>
                       )}
                       {announcement.category_name && (
                         <Badge bg="light" text="dark" className="border">
@@ -283,13 +264,17 @@ export default function AnnouncementsView() {
 
                     <div className="small text-muted mb-2">
                       <div>
-                        <strong>Posted:</strong>{' '}
+                        <strong>{t('announcements.posted')}</strong>{' '}
                         <time dateTime={announcement.created_at}>
-                          {formatPublishedDate(announcement.created_at)}
+                          {formatPublishedDate(
+                            announcement.created_at,
+                            locale,
+                            t('common.recently')
+                          )}
                         </time>
                       </div>
                       <div>
-                        <strong>By:</strong>{' '}
+                        <strong>{t('announcements.by')}</strong>{' '}
                         <Link
                           to={`/clubs/${announcement.club_slug}`}
                           className="text-decoration-none"
@@ -314,7 +299,7 @@ export default function AnnouncementsView() {
                       to={`/announcements/${announcement.slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      Read announcement
+                      {t('announcements.read')}
                       <span className="visually-hidden">
                         {' '}
                         — {announcement.title}

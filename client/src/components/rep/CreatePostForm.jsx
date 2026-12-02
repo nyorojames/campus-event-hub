@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 // Format an ISO timestamp in the browser's local timezone for <input type="datetime-local">
-// (Avoids .toISOString().slice(0, 16), which shifts local times to UTC.)
 function toDateTimeLocalValue(isoString) {
   if (!isoString) return '';
   const date = new Date(isoString);
@@ -20,6 +20,7 @@ export default function CreatePostForm({
   onSaved,
   onCancelEdit,
 }) {
+  const { t } = useLanguage();
   const titleInputRef = useRef(null);
 
   const [type, setType] = useState('event');
@@ -121,7 +122,7 @@ export default function CreatePostForm({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not save post');
+        setError(data.error || t('common.saving'));
         return;
       }
 
@@ -138,7 +139,7 @@ export default function CreatePostForm({
         setCreatedPost(data.post);
       }
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +152,7 @@ export default function CreatePostForm({
     <Card className="shadow-sm mt-4">
       <Card.Body>
         <h2 id="create-post-heading" className="h5 mb-3">
-          {isEditing ? 'Edit Post' : 'Create Event or Announcement'}
+          {isEditing ? t('rep.formEditTitle') : t('rep.formCreateTitle')}
         </h2>
 
         {error && (
@@ -161,28 +162,23 @@ export default function CreatePostForm({
         )}
 
         {isEditingPublished && (
-          <Alert variant="warning">
-            This post is currently published. Saving edits will send it back to{' '}
-            <strong>pending</strong> for admin re-approval.
-          </Alert>
+          <Alert variant="warning">{t('rep.publishedEditWarning')}</Alert>
         )}
 
         {editingPost?.status === 'rejected' && editingPost?.rejection_reason && (
           <Alert variant="danger">
-            <strong>Rejection reason:</strong> {editingPost.rejection_reason}
+            <strong>{t('rep.rejectionReasonLabel')}</strong>{' '}
+            {editingPost.rejection_reason}
           </Alert>
         )}
 
         {createdPost && (
           <Alert variant="success" role="status">
-            Saved <strong>{createdPost.title}</strong> as{' '}
-            <Badge
-              bg={createdPost.status === 'pending' ? 'warning' : 'secondary'}
-              text={createdPost.status === 'pending' ? 'dark' : undefined}
-            >
-              {createdPost.status}
-            </Badge>{' '}
-            with slug <code>/{createdPost.slug}</code>.
+            {t('rep.postSaved', {
+              title: createdPost.title,
+              status: t(`status.${createdPost.status}`),
+              slug: createdPost.slug,
+            })}
           </Alert>
         )}
 
@@ -193,7 +189,7 @@ export default function CreatePostForm({
         >
           <fieldset className="mb-3">
             <legend className="col-form-label pt-0 fw-semibold">
-              Post type
+              {t('rep.postType')}
             </legend>
             <Form.Check
               inline
@@ -201,7 +197,7 @@ export default function CreatePostForm({
               id="post-type-event"
               name="type"
               value="event"
-              label="Event"
+              label={t('rep.typeEvent')}
               checked={type === 'event'}
               onChange={(e) => handleTypeChange(e.target.value)}
             />
@@ -211,7 +207,7 @@ export default function CreatePostForm({
               id="post-type-announcement"
               name="type"
               value="announcement"
-              label="Announcement"
+              label={t('rep.typeAnnouncement')}
               checked={type === 'announcement'}
               onChange={(e) => handleTypeChange(e.target.value)}
             />
@@ -220,7 +216,7 @@ export default function CreatePostForm({
           <Row className="g-3">
             <Col md={6}>
               <Form.Group controlId="post-club">
-                <Form.Label>Club</Form.Label>
+                <Form.Label>{t('rep.club')}</Form.Label>
                 <Form.Select
                   name="clubId"
                   required
@@ -240,7 +236,9 @@ export default function CreatePostForm({
             <Col md={3}>
               <Form.Group controlId="post-campus">
                 <Form.Label>
-                  Campus{type === 'announcement' ? ' (optional)' : ''}
+                  {type === 'announcement'
+                    ? t('rep.campusOptional')
+                    : t('common.campus')}
                 </Form.Label>
                 <Form.Select
                   name="campusId"
@@ -249,7 +247,7 @@ export default function CreatePostForm({
                   onChange={(e) => setCampusId(e.target.value)}
                 >
                   {type === 'announcement' && (
-                    <option value="">No specific campus</option>
+                    <option value="">{t('rep.noCampus')}</option>
                   )}
                   {campuses.map((campus) => (
                     <option key={campus.id} value={campus.id}>
@@ -262,13 +260,13 @@ export default function CreatePostForm({
 
             <Col md={3}>
               <Form.Group controlId="post-category">
-                <Form.Label>Category (optional)</Form.Label>
+                <Form.Label>{t('rep.categoryOptional')}</Form.Label>
                 <Form.Select
                   name="categoryId"
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                 >
-                  <option value="">No category (optional)</option>
+                  <option value="">{t('rep.noCategory')}</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -280,7 +278,7 @@ export default function CreatePostForm({
 
             <Col xs={12}>
               <Form.Group controlId="post-title">
-                <Form.Label>Title</Form.Label>
+                <Form.Label>{t('rep.postTitle')}</Form.Label>
                 <Form.Control
                   ref={titleInputRef}
                   type="text"
@@ -297,7 +295,7 @@ export default function CreatePostForm({
 
             <Col xs={12}>
               <Form.Group controlId="post-body">
-                <Form.Label>Content</Form.Label>
+                <Form.Label>{t('rep.postBody')}</Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={4}
@@ -315,7 +313,7 @@ export default function CreatePostForm({
               <>
                 <Col md={6}>
                   <Form.Group controlId="post-starts-at">
-                    <Form.Label>Start date &amp; time</Form.Label>
+                    <Form.Label>{t('rep.startsAt')}</Form.Label>
                     <Form.Control
                       type="datetime-local"
                       name="startsAt"
@@ -328,14 +326,14 @@ export default function CreatePostForm({
 
                 <Col md={6}>
                   <Form.Group controlId="post-venue">
-                    <Form.Label>Venue</Form.Label>
+                    <Form.Label>{t('rep.venue')}</Form.Label>
                     <Form.Control
                       type="text"
                       name="venue"
                       required
                       minLength={2}
                       maxLength={200}
-                      placeholder="e.g., Ballıca Konferans Salonu"
+                      placeholder={t('rep.venuePlaceholder')}
                       enterKeyHint="done"
                       value={venue}
                       onChange={(e) => setVenue(e.target.value)}
@@ -348,7 +346,7 @@ export default function CreatePostForm({
                     type="checkbox"
                     id="post-open-non-members"
                     name="openToNonMembers"
-                    label="Open to non-members"
+                    label={t('rep.openToNonMembers')}
                     checked={openToNonMembers}
                     onChange={(e) => setOpenToNonMembers(e.target.checked)}
                   />
@@ -365,12 +363,12 @@ export default function CreatePostForm({
                 disabled={submitting}
               >
                 {submitting
-                  ? 'Saving...'
+                  ? t('common.saving')
                   : isEditingPublished
-                    ? 'Save & re-submit for approval'
+                    ? t('rep.resubmitBtn')
                     : isEditing
-                      ? 'Save & submit for approval'
-                      : 'Submit for approval'}
+                      ? t('rep.saveAndSubmitBtn')
+                      : t('rep.submitBtn')}
               </Button>
 
               {!isEditingPublished && (
@@ -381,7 +379,7 @@ export default function CreatePostForm({
                   variant="outline-secondary"
                   disabled={submitting}
                 >
-                  Save as draft
+                  {t('rep.saveDraftBtn')}
                 </Button>
               )}
 
@@ -392,7 +390,7 @@ export default function CreatePostForm({
                   disabled={submitting}
                   onClick={onCancelEdit}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
               )}
             </Col>

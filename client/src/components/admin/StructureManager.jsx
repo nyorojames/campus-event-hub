@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function StructureManager({
-  title,
-  singular,
+  entityKey,
   endpoint,
   items,
   onChanged,
 }) {
-  const prefix = singular.toLowerCase();
+  const { t } = useLanguage();
   const nameInputRef = useRef(null);
 
   const [editingId, setEditingId] = useState(null);
@@ -18,6 +18,8 @@ export default function StructureManager({
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const keyPrefix = `admin.structure.${entityKey}`;
 
   function resetForm() {
     setEditingId(null);
@@ -51,20 +53,20 @@ export default function StructureManager({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || `Could not save ${prefix}`);
+        setError(data.error || t('app.serverError'));
         return;
       }
 
-      const savedName = data[prefix]?.name || name;
+      const savedName = data[entityKey]?.name || name;
       resetForm();
       setSuccess(
-        isEditing
-          ? `${singular} "${savedName}" updated.`
-          : `${singular} "${savedName}" created.`
+        t(isEditing ? `${keyPrefix}.updated` : `${keyPrefix}.created`, {
+          name: savedName,
+        })
       );
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setSubmitting(false);
     }
@@ -82,24 +84,24 @@ export default function StructureManager({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || `Could not delete ${prefix}`);
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       if (editingId === item.id) {
         resetForm();
       }
-      setSuccess(`${singular} "${item.name}" deleted.`);
+      setSuccess(t(`${keyPrefix}.deleted`, { name: item.name }));
       await onChanged();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyId(null);
     }
   }
 
-  const headingId = `${prefix}-form-heading`;
-  const captionId = `${prefix}-table-caption`;
+  const headingId = `${entityKey}-form-heading`;
+  const captionId = `${entityKey}-table-caption`;
 
   return (
     <div>
@@ -117,7 +119,9 @@ export default function StructureManager({
       <Card className="mb-4 shadow-sm">
         <Card.Body>
           <h2 id={headingId} className="h5 mb-3">
-            {editingId !== null ? `Edit ${singular}` : `Add ${singular}`}
+            {editingId !== null
+              ? t(`${keyPrefix}.editTitle`)
+              : t(`${keyPrefix}.addTitle`)}
           </h2>
 
           <Form
@@ -127,8 +131,8 @@ export default function StructureManager({
           >
             <Row className="g-3 align-items-end">
               <Col md={8}>
-                <Form.Group controlId={`${prefix}-name`}>
-                  <Form.Label>Name</Form.Label>
+                <Form.Group controlId={`${entityKey}-name`}>
+                  <Form.Label>{t('common.name')}</Form.Label>
                   <Form.Control
                     ref={nameInputRef}
                     type="text"
@@ -143,13 +147,13 @@ export default function StructureManager({
                 </Form.Group>
               </Col>
 
-              <Col md={4} className="d-flex gap-2">
+              <Col md={4} className="d-flex flex-wrap gap-2">
                 <Button type="submit" variant="primary" disabled={submitting}>
                   {submitting
-                    ? 'Saving...'
+                    ? t('common.saving')
                     : editingId !== null
-                      ? 'Save changes'
-                      : `Add ${singular}`}
+                      ? t('admin.structure.saveChanges')
+                      : t(`${keyPrefix}.addBtn`)}
                 </Button>
                 {editingId !== null && (
                   <Button
@@ -158,7 +162,7 @@ export default function StructureManager({
                     onClick={resetForm}
                     disabled={submitting}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </Button>
                 )}
               </Col>
@@ -175,14 +179,14 @@ export default function StructureManager({
       >
         <Table bordered hover size="sm" className="align-middle mb-0">
           <caption id={captionId} className="visually-hidden">
-            {title} list
+            {t(`${keyPrefix}.title`)}
           </caption>
           <thead className="table-light">
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Slug</th>
+              <th scope="col">{t('common.name')}</th>
+              <th scope="col">{t('common.slug')}</th>
               <th scope="col" className="text-end">
-                Actions
+                {t('common.actions')}
               </th>
             </tr>
           </thead>
@@ -190,7 +194,7 @@ export default function StructureManager({
             {items.length === 0 && (
               <tr>
                 <td colSpan={3} className="text-center text-muted py-3">
-                  No {title.toLowerCase()} yet.
+                  {t(`${keyPrefix}.empty`)}
                 </td>
               </tr>
             )}
@@ -211,7 +215,8 @@ export default function StructureManager({
                     onClick={() => startEdit(item)}
                     disabled={busyId === item.id}
                   >
-                    Edit<span className="visually-hidden"> {item.name}</span>
+                    {t('common.edit')}
+                    <span className="visually-hidden"> {item.name}</span>
                   </Button>
                   <Button
                     type="button"
@@ -220,7 +225,9 @@ export default function StructureManager({
                     onClick={() => handleDelete(item)}
                     disabled={busyId === item.id}
                   >
-                    {busyId === item.id ? 'Deleting...' : 'Delete'}
+                    {busyId === item.id
+                      ? t('common.deleting')
+                      : t('common.delete')}
                     <span className="visually-hidden"> {item.name}</span>
                   </Button>
                 </td>

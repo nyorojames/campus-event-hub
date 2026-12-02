@@ -4,43 +4,30 @@ import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import SaveEventButton from '../components/SaveEventButton.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 function truncateText(text, maxLength = 140) {
-  if (!text) {
-    return '';
-  }
+  if (!text) return '';
   const normalized = text.trim();
-  if (normalized.length <= maxLength) {
-    return normalized;
-  }
+  if (normalized.length <= maxLength) return normalized;
   return `${normalized.slice(0, maxLength).trimEnd()}...`;
 }
 
-function formatEventDate(value) {
-  if (!value) {
-    return 'Date to be announced';
-  }
+function formatEventDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Date to be announced';
-  }
-  return date.toLocaleString(undefined, {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
 }
 
-function formatShortDate(value) {
-  if (!value) {
-    return 'Recently';
-  }
+function formatShortDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Recently';
-  }
-  return date.toLocaleDateString(undefined, {
-    dateStyle: 'medium',
-  });
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
 }
 
 export default function ClubDetailView({
@@ -49,6 +36,7 @@ export default function ClubDetailView({
   onToggleSave,
 }) {
   const { slug } = useParams();
+  const { locale, t } = useLanguage();
   const [club, setClub] = useState(null);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -71,12 +59,10 @@ export default function ClubDetailView({
 
       try {
         const res = await apiFetch(
-          `/api/clubs/${encodeURIComponent(slug || '')}`,
+          `/api/clubs/${encodeURIComponent(slug || '')}`
         );
         if (res.status === 404) {
-          if (!cancelled) {
-            setNotFound(true);
-          }
+          if (!cancelled) setNotFound(true);
           return;
         }
 
@@ -91,13 +77,9 @@ export default function ClubDetailView({
           setAlbums(data.albums || []);
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load club details.');
-        }
+        if (!cancelled) setError(err.message || t('club.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -105,7 +87,7 @@ export default function ClubDetailView({
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   const clubBadgeProps = club ? getCampusBadgeProps(club.campus_slug) : null;
   const hasSocialLinks = Boolean(club?.instagram_url || club?.whatsapp_url);
@@ -114,25 +96,23 @@ export default function ClubDetailView({
     <div>
       <nav aria-label="Back navigation" className="mb-3">
         <Link to="/clubs" className="text-decoration-none">
-          &larr; Back to student clubs
+          &larr; {t('club.back')}
         </Link>
       </nav>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
-          <span>Loading club details...</span>
+          <span>{t('club.loading')}</span>
         </div>
       )}
 
       {!loading && notFound && (
         <Alert variant="warning" role="status">
-          <h1 className="h4 mb-2">Club not found</h1>
-          <p className="mb-3">
-            This student club does not exist or is currently inactive.
-          </p>
+          <h1 className="h4 mb-2">{t('club.notFoundTitle')}</h1>
+          <p className="mb-3">{t('club.notFoundBody')}</p>
           <Link to="/clubs" className="btn btn-primary btn-sm">
-            Browse all clubs
+            {t('club.browseAll')}
           </Link>
         </Alert>
       )}
@@ -160,7 +140,7 @@ export default function ClubDetailView({
               </h1>
 
               <p className="text-muted mb-0">
-                {club.description || 'No description provided yet.'}
+                {club.description || t('clubs.noDescription')}
               </p>
 
               {hasSocialLinks && (
@@ -172,10 +152,10 @@ export default function ClubDetailView({
                       rel="noopener noreferrer"
                       className="btn btn-outline-secondary btn-sm"
                     >
-                      Follow on Instagram
+                      {t('event.followInstagram')}
                       <span className="visually-hidden">
                         {' '}
-                        — {club.name} (opens in a new tab)
+                        — {club.name} {t('event.opensNewTab')}
                       </span>
                     </a>
                   )}
@@ -186,10 +166,10 @@ export default function ClubDetailView({
                       rel="noopener noreferrer"
                       className="btn btn-outline-success btn-sm"
                     >
-                      Join WhatsApp Community
+                      {t('event.joinWhatsapp')}
                       <span className="visually-hidden">
                         {' '}
-                        — {club.name} (opens in a new tab)
+                        — {club.name} {t('event.opensNewTab')}
                       </span>
                     </a>
                   )}
@@ -200,12 +180,12 @@ export default function ClubDetailView({
 
           <section aria-labelledby="club-events-heading" className="mb-5">
             <h2 id="club-events-heading" className="h4 mb-3">
-              Upcoming Events ({upcomingEvents.length})
+              {t('club.upcomingEvents', { count: upcomingEvents.length })}
             </h2>
 
             {upcomingEvents.length === 0 ? (
               <Alert variant="light" className="border" role="status">
-                No upcoming events scheduled by this club yet.
+                {t('club.noEvents')}
               </Alert>
             ) : (
               <Row xs={1} md={2} lg={3} className="g-4">
@@ -215,7 +195,7 @@ export default function ClubDetailView({
 
                   return (
                     <Col key={event.id}>
-                      <Card as="article" className="h-100 shadow-sm">
+                      <Card as="article" className="h-100 shadow-sm card-hover">
                         <Card.Body className="d-flex flex-column">
                           <div className="d-flex flex-wrap gap-2 mb-2">
                             {event.campus_name && (
@@ -235,8 +215,8 @@ export default function ClubDetailView({
                               }
                             >
                               {event.open_to_non_members
-                                ? 'Open to non-members'
-                                : 'Members only'}
+                                ? t('common.openToAll')
+                                : t('common.membersOnly')}
                             </Badge>
                           </div>
 
@@ -251,18 +231,22 @@ export default function ClubDetailView({
 
                           <div className="small text-muted mb-2">
                             <div>
-                              <strong>When:</strong>{' '}
+                              <strong>{t('home.when')}</strong>{' '}
                               {event.starts_at ? (
                                 <time dateTime={event.starts_at}>
-                                  {formatEventDate(event.starts_at)}
+                                  {formatEventDate(
+                                    event.starts_at,
+                                    locale,
+                                    t('common.dateTba')
+                                  )}
                                 </time>
                               ) : (
-                                'Date to be announced'
+                                t('common.dateTba')
                               )}
                             </div>
                             {event.venue && (
                               <div>
-                                <strong>Where:</strong> {event.venue}
+                                <strong>{t('home.where')}</strong> {event.venue}
                               </div>
                             )}
                           </div>
@@ -282,10 +266,10 @@ export default function ClubDetailView({
                             to={`/events/${event.slug}`}
                             className="btn btn-outline-primary btn-sm"
                           >
-                            View details
+                            {t('home.viewDetails')}
                             <span className="visually-hidden">
                               {' '}
-                              for {event.title}
+                              — {event.title}
                             </span>
                           </Link>
 
@@ -307,12 +291,12 @@ export default function ClubDetailView({
 
           <section aria-labelledby="club-announcements-heading" className="mb-5">
             <h2 id="club-announcements-heading" className="h4 mb-3">
-              Announcements ({announcements.length})
+              {t('club.announcements', { count: announcements.length })}
             </h2>
 
             {announcements.length === 0 ? (
               <Alert variant="light" className="border" role="status">
-                No announcements published by this club yet.
+                {t('club.noAnnouncements')}
               </Alert>
             ) : (
               <Row xs={1} md={2} lg={3} className="g-4">
@@ -324,13 +308,15 @@ export default function ClubDetailView({
 
                   return (
                     <Col key={item.id}>
-                      <Card as="article" className="h-100 shadow-sm">
+                      <Card as="article" className="h-100 shadow-sm card-hover">
                         <Card.Body className="d-flex flex-column">
                           <div className="d-flex flex-wrap gap-2 mb-2">
                             {item.campus_name ? (
                               <Badge {...badgeProps}>{item.campus_name}</Badge>
                             ) : (
-                              <Badge bg="secondary">All Campuses</Badge>
+                              <Badge bg="secondary">
+                                {t('common.allCampuses')}
+                              </Badge>
                             )}
                             {item.category_name && (
                               <Badge bg="light" text="dark" className="border">
@@ -349,9 +335,13 @@ export default function ClubDetailView({
                           </Card.Title>
 
                           <div className="small text-muted mb-2">
-                            <strong>Posted:</strong>{' '}
+                            <strong>{t('announcements.posted')}</strong>{' '}
                             <time dateTime={item.created_at}>
-                              {formatShortDate(item.created_at)}
+                              {formatShortDate(
+                                item.created_at,
+                                locale,
+                                t('common.recently')
+                              )}
                             </time>
                           </div>
 
@@ -370,7 +360,7 @@ export default function ClubDetailView({
                             to={`/announcements/${item.slug}`}
                             className="btn btn-outline-primary btn-sm"
                           >
-                            Read announcement
+                            {t('announcements.read')}
                             <span className="visually-hidden">
                               {' '}
                               — {item.title}
@@ -387,12 +377,12 @@ export default function ClubDetailView({
 
           <section aria-labelledby="club-albums-heading">
             <h2 id="club-albums-heading" className="h4 mb-3">
-              Photo Albums ({albums.length})
+              {t('club.albums', { count: albums.length })}
             </h2>
 
             {albums.length === 0 ? (
               <Alert variant="light" className="border" role="status">
-                No photo albums shared by this club yet.
+                {t('club.noAlbums')}
               </Alert>
             ) : (
               <Row xs={1} md={2} lg={3} className="g-4">
@@ -400,13 +390,13 @@ export default function ClubDetailView({
                   <Col key={album.id}>
                     <Card
                       as="article"
-                      className="h-100 shadow-sm overflow-hidden"
+                      className="h-100 shadow-sm overflow-hidden card-hover"
                     >
                       {album.cover_photo_path && (
                         <div className="ratio ratio-16x9 bg-light">
                           <img
                             src={album.cover_photo_path}
-                            alt={`Cover photo for ${album.title}`}
+                            alt={album.title}
                             width={640}
                             height={360}
                             loading="lazy"
@@ -418,7 +408,9 @@ export default function ClubDetailView({
                       <Card.Body className="d-flex flex-column">
                         <div className="mb-2">
                           <Badge bg="secondary">
-                            {album.photo_count} photo(s)
+                            {t('common.photosCount', {
+                              count: album.photo_count,
+                            })}
                           </Badge>
                         </div>
 
@@ -433,7 +425,7 @@ export default function ClubDetailView({
 
                         {album.post_title && (
                           <div className="small text-muted">
-                            Event: {album.post_title}
+                            {t('club.linkedEvent')} {album.post_title}
                           </div>
                         )}
                       </Card.Body>
@@ -446,7 +438,7 @@ export default function ClubDetailView({
                           to={`/albums/${album.slug}`}
                           className="btn btn-outline-primary btn-sm"
                         >
-                          View album
+                          {t('club.viewAlbum')}
                           <span className="visually-hidden">
                             {' '}
                             — {album.title}

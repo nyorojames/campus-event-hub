@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function SaveEventButton({
   eventId,
@@ -9,12 +10,14 @@ export default function SaveEventButton({
   isSaved,
   onToggle,
   size = 'sm',
-  label = 'Save',
+  label,
 }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
   const active = Boolean(user && isSaved);
+  const idleLabel = label || t('common.save');
 
   async function handleClick() {
     if (!user) {
@@ -39,7 +42,7 @@ export default function SaveEventButton({
       disabled={busy}
       onClick={handleClick}
     >
-      {active ? 'Saved' : label}
+      {active ? t('common.saved') : idleLabel}
       <span className="visually-hidden"> {eventTitle}</span>
     </Button>
   );

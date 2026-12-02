@@ -4,25 +4,20 @@ import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import SaveEventButton from '../components/SaveEventButton.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-function formatEventDate(value) {
-  if (!value) {
-    return 'Date to be announced';
-  }
+function formatEventDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Date to be announced';
-  }
-  return date.toLocaleString(undefined, {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleString(locale, {
     dateStyle: 'full',
     timeStyle: 'short',
   });
 }
 
 function splitParagraphs(text) {
-  if (!text) {
-    return [];
-  }
+  if (!text) return [];
   return text
     .trim()
     .split(/\r?\n+/)
@@ -36,6 +31,7 @@ export default function EventDetailView({
   onToggleSave,
 }) {
   const { slug } = useParams();
+  const { locale, t } = useLanguage();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -52,12 +48,10 @@ export default function EventDetailView({
 
       try {
         const res = await apiFetch(
-          `/api/events/${encodeURIComponent(slug || '')}`,
+          `/api/events/${encodeURIComponent(slug || '')}`
         );
         if (res.status === 404) {
-          if (!cancelled) {
-            setNotFound(true);
-          }
+          if (!cancelled) setNotFound(true);
           return;
         }
 
@@ -65,17 +59,11 @@ export default function EventDetailView({
         if (!res.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        if (!cancelled) {
-          setEvent(data.event || null);
-        }
+        if (!cancelled) setEvent(data.event || null);
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load event details.');
-        }
+        if (!cancelled) setError(err.message || t('event.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -83,40 +71,38 @@ export default function EventDetailView({
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   const badgeProps = event ? getCampusBadgeProps(event.campus_slug) : null;
   const paragraphs = event ? splitParagraphs(event.body) : [];
   const isPast = Boolean(
-    event?.starts_at && new Date(event.starts_at).getTime() < Date.now(),
+    event?.starts_at && new Date(event.starts_at).getTime() < Date.now()
   );
   const hasSocialLinks = Boolean(
-    event?.club_instagram_url || event?.club_whatsapp_url,
+    event?.club_instagram_url || event?.club_whatsapp_url
   );
 
   return (
     <div>
       <nav aria-label="Back navigation" className="mb-3">
         <Link to="/" className="text-decoration-none">
-          &larr; Back to upcoming events
+          &larr; {t('event.back')}
         </Link>
       </nav>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
-          <span>Loading event details...</span>
+          <span>{t('event.loading')}</span>
         </div>
       )}
 
       {!loading && notFound && (
         <Alert variant="warning" role="status">
-          <h1 className="h4 mb-2">Event not found</h1>
-          <p className="mb-3">
-            This event does not exist or is not currently published.
-          </p>
+          <h1 className="h4 mb-2">{t('event.notFoundTitle')}</h1>
+          <p className="mb-3">{t('event.notFoundBody')}</p>
           <Link to="/" className="btn btn-primary btn-sm">
-            Browse upcoming events
+            {t('saved.browseEvents')}
           </Link>
         </Alert>
       )}
@@ -145,10 +131,10 @@ export default function EventDetailView({
                   text={event.open_to_non_members ? 'dark' : undefined}
                 >
                   {event.open_to_non_members
-                    ? 'Open to non-members'
-                    : 'Members only'}
+                    ? t('common.openToAll')
+                    : t('common.membersOnly')}
                 </Badge>
-                {isPast && <Badge bg="dark">Past event</Badge>}
+                {isPast && <Badge bg="dark">{t('common.pastEvent')}</Badge>}
               </div>
 
               <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
@@ -159,44 +145,56 @@ export default function EventDetailView({
                   user={user}
                   isSaved={savedEventIds.has(event.id)}
                   onToggle={onToggleSave}
-                  label="Save event"
+                  label={t('event.saveButton')}
                 />
               </div>
 
               <Card className="mb-4">
                 <Card.Body>
                   <dl className="row mb-0">
-                    <dt className="col-sm-3 text-muted">Date &amp; Time</dt>
+                    <dt className="col-sm-3 text-muted">
+                      {t('event.dateTime')}
+                    </dt>
                     <dd className="col-sm-9">
                       {event.starts_at ? (
                         <time dateTime={event.starts_at}>
-                          {formatEventDate(event.starts_at)}
+                          {formatEventDate(
+                            event.starts_at,
+                            locale,
+                            t('common.dateTba')
+                          )}
                         </time>
                       ) : (
-                        'Date to be announced'
+                        t('common.dateTba')
                       )}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted">Venue</dt>
+                    <dt className="col-sm-3 text-muted">{t('event.venue')}</dt>
                     <dd className="col-sm-9">
-                      {event.venue || 'To be announced'}
+                      {event.venue || t('common.venueTba')}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted">Campus</dt>
+                    <dt className="col-sm-3 text-muted">
+                      {t('common.campus')}
+                    </dt>
                     <dd className="col-sm-9">
-                      {event.campus_name || 'Unspecified'}
+                      {event.campus_name || t('common.unspecified')}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted">Category</dt>
+                    <dt className="col-sm-3 text-muted">
+                      {t('common.category')}
+                    </dt>
                     <dd className="col-sm-9">
-                      {event.category_name || 'General'}
+                      {event.category_name || t('common.general')}
                     </dd>
 
-                    <dt className="col-sm-3 text-muted mb-sm-0">Attendance</dt>
+                    <dt className="col-sm-3 text-muted mb-sm-0">
+                      {t('event.attendance')}
+                    </dt>
                     <dd className="col-sm-9 mb-0">
                       {event.open_to_non_members
-                        ? 'Open to all students (non-members welcome)'
-                        : 'Club members only'}
+                        ? t('event.attendanceAll')
+                        : t('event.attendanceMembers')}
                     </dd>
                   </dl>
                 </Card.Body>
@@ -204,27 +202,25 @@ export default function EventDetailView({
 
               <section aria-labelledby="event-about-heading">
                 <h2 id="event-about-heading" className="h5 mb-3">
-                  About this event
+                  {t('event.about')}
                 </h2>
                 {paragraphs.length > 0 ? (
                   paragraphs.map((paragraph, idx) => (
                     <p key={idx}>{paragraph}</p>
                   ))
                 ) : (
-                  <p className="text-muted">
-                    No additional description provided.
-                  </p>
+                  <p className="text-muted">{t('event.noBody')}</p>
                 )}
               </section>
             </article>
           </Col>
 
           <Col lg={4}>
-            <aside aria-label="Host club details">
+            <aside aria-label={t('event.hostClubAria')}>
               <Card className="shadow-sm">
                 <Card.Body>
                   <div className="text-uppercase text-muted small fw-semibold mb-1">
-                    Hosted by
+                    {t('event.hostedByLabel')}
                   </div>
                   <h2 className="h5 mb-2">
                     <Link
@@ -245,7 +241,7 @@ export default function EventDetailView({
                       to={`/clubs/${event.club_slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      View club page
+                      {t('event.viewClub')}
                     </Link>
 
                     {event.club_instagram_url && (
@@ -255,10 +251,10 @@ export default function EventDetailView({
                         rel="noopener noreferrer"
                         className="btn btn-outline-secondary btn-sm"
                       >
-                        Follow on Instagram
+                        {t('event.followInstagram')}
                         <span className="visually-hidden">
                           {' '}
-                          — {event.club_name} (opens in a new tab)
+                          — {event.club_name} {t('event.opensNewTab')}
                         </span>
                       </a>
                     )}
@@ -270,10 +266,10 @@ export default function EventDetailView({
                         rel="noopener noreferrer"
                         className="btn btn-outline-success btn-sm"
                       >
-                        Join WhatsApp Community
+                        {t('event.joinWhatsapp')}
                         <span className="visually-hidden">
                           {' '}
-                          — {event.club_name} (opens in a new tab)
+                          — {event.club_name} {t('event.opensNewTab')}
                         </span>
                       </a>
                     )}
@@ -281,8 +277,8 @@ export default function EventDetailView({
 
                   <p className="text-muted small mt-3 mb-0">
                     {hasSocialLinks
-                      ? "Questions or RSVP updates? Reach out directly via the club's official channels above."
-                      : 'See the student clubs directory for more clubs across campus.'}
+                      ? t('event.socialHint')
+                      : t('event.directoryHint')}
                   </p>
                 </Card.Body>
               </Card>

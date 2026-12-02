@@ -14,44 +14,19 @@ import StructureManager from '../components/admin/StructureManager.jsx';
 import ClubsManager from '../components/admin/ClubsManager.jsx';
 import ApprovalQueue from '../components/admin/ApprovalQueue.jsx';
 import UsersManager from '../components/admin/UsersManager.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 import './AdminView.css';
 
-const STAT_LABELS = [
-  { key: 'campuses', label: 'Campuses' },
-  { key: 'categories', label: 'Categories' },
-  { key: 'clubs', label: 'Clubs' },
-  { key: 'users', label: 'Users' },
-  { key: 'pending_posts', label: 'Pending Posts' },
+const STAT_KEYS = [
+  'campuses',
+  'categories',
+  'clubs',
+  'users',
+  'pending_posts',
 ];
 
-const SECTION_HEADINGS = {
-  overview: {
-    title: 'Admin Overview',
-    subtitle: 'Platform counts, live visitor analytics, and moderation status.',
-  },
-  approval: {
-    title: 'Approval Queue',
-    subtitle: 'Review submitted club events and announcements before publication.',
-  },
-  users: {
-    title: 'Users & Roles',
-    subtitle: 'Promote or demote accounts and manage club representative assignments.',
-  },
-  clubs: {
-    title: 'Clubs & Reps',
-    subtitle: 'Create student clubs, manage active status, and assign club reps.',
-  },
-  campuses: {
-    title: 'Campuses',
-    subtitle: 'Add, rename, or remove Samsun University campuses.',
-  },
-  categories: {
-    title: 'Categories',
-    subtitle: 'Manage event and announcement categories.',
-  },
-};
-
 export default function AdminView({ user, onLogout }) {
+  const { lang, toggleLang, t } = useLanguage();
   const [activeSection, setActiveSection] = useState('overview');
   const [counts, setCounts] = useState(null);
   const [siteStats, setSiteStats] = useState(null);
@@ -123,13 +98,9 @@ export default function AdminView({ user, onLogout }) {
       try {
         await loadAdminData();
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load admin dashboard');
-        }
+        if (!cancelled) setError(err.message || t('app.serverError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -140,9 +111,7 @@ export default function AdminView({ user, onLogout }) {
         const res = await apiFetch('/api/admin/stats');
         if (!res.ok) return;
         const data = await res.json();
-        if (!cancelled) {
-          setSiteStats(data);
-        }
+        if (!cancelled) setSiteStats(data);
       } catch {
         // Keep last visible analytics snapshot on transient error
       }
@@ -152,23 +121,28 @@ export default function AdminView({ user, onLogout }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [loadAdminData]);
+  }, [loadAdminData, t]);
 
   const navItems = [
-    { id: 'overview', label: 'Overview', badge: null },
+    { id: 'overview', label: t('admin.nav.overview'), badge: null },
     {
       id: 'approval',
-      label: 'Approval Queue',
+      label: t('admin.nav.approval'),
       badge: counts?.pending_posts ?? 0,
       highlight: (counts?.pending_posts ?? 0) > 0,
     },
-    { id: 'users', label: 'Users & Roles', badge: users.length },
-    { id: 'clubs', label: 'Clubs & Reps', badge: clubs.length },
-    { id: 'campuses', label: 'Campuses', badge: campuses.length },
-    { id: 'categories', label: 'Categories', badge: categories.length },
+    { id: 'users', label: t('admin.nav.users'), badge: users.length },
+    { id: 'clubs', label: t('admin.nav.clubs'), badge: clubs.length },
+    { id: 'campuses', label: t('admin.nav.campuses'), badge: campuses.length },
+    {
+      id: 'categories',
+      label: t('admin.nav.categories'),
+      badge: categories.length,
+    },
   ];
 
-  const sectionMeta = SECTION_HEADINGS[activeSection] || SECTION_HEADINGS.overview;
+  const sectionTitle = t(`admin.nav.${activeSection}`);
+  const sectionSubtitle = t(`admin.sub.${activeSection}`);
 
   return (
     <div className="d-flex flex-column min-vh-100">
@@ -176,19 +150,34 @@ export default function AdminView({ user, onLogout }) {
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div className="d-flex align-items-center gap-2">
             <Badge bg="warning" text="dark">
-              ADMIN
+              {t('admin.badge')}
             </Badge>
-            <span className="fw-semibold">
-              Campus Event Hub — Administration
-            </span>
+            <span className="fw-semibold">{t('admin.headerTitle')}</span>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <Button
+              type="button"
+              variant="outline-info"
+              size="sm"
+              onClick={toggleLang}
+              aria-label={
+                lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
+              }
+            >
+              <span className={lang === 'tr' ? 'fw-bold' : 'opacity-75'}>
+                TR
+              </span>
+              {' / '}
+              <span className={lang === 'en' ? 'fw-bold' : 'opacity-75'}>
+                EN
+              </span>
+            </Button>
             {user && (
               <span className="small text-light me-1">{user.name}</span>
             )}
             <Link to="/" className="btn btn-outline-light btn-sm">
-              Public Site
+              {t('admin.publicSite')}
             </Link>
             <Button
               type="button"
@@ -196,7 +185,7 @@ export default function AdminView({ user, onLogout }) {
               size="sm"
               onClick={onLogout}
             >
-              Log out
+              {t('nav.logout')}
             </Button>
           </div>
         </div>
@@ -251,14 +240,14 @@ export default function AdminView({ user, onLogout }) {
           className="admin-console-main flex-grow-1 bg-body-tertiary p-3 p-md-4"
         >
           <div className="mb-4">
-            <h1 className="h3 mb-1">{sectionMeta.title}</h1>
-            <p className="text-muted mb-0">{sectionMeta.subtitle}</p>
+            <h1 className="h3 mb-1">{sectionTitle}</h1>
+            <p className="text-muted mb-0">{sectionSubtitle}</p>
           </div>
 
           {loading && (
             <div className="d-flex align-items-center gap-2 text-muted my-4">
               <Spinner animation="border" size="sm" aria-hidden="true" />
-              <span>Loading admin console...</span>
+              <span>{t('admin.loading')}</span>
             </div>
           )}
 
@@ -273,14 +262,16 @@ export default function AdminView({ user, onLogout }) {
               {activeSection === 'overview' && (
                 <div>
                   <Row className="g-3 mb-3">
-                    {STAT_LABELS.map(({ key, label }) => (
+                    {STAT_KEYS.map((key) => (
                       <Col key={key} xs={6} md={4} lg={2}>
                         <Card className="text-center shadow-sm h-100">
                           <Card.Body>
                             <div className="display-6 fw-semibold">
                               {counts[key]}
                             </div>
-                            <div className="text-muted small">{label}</div>
+                            <div className="text-muted small">
+                              {t(`admin.stat.${key}`)}
+                            </div>
                           </Card.Body>
                         </Card>
                       </Col>
@@ -296,7 +287,7 @@ export default function AdminView({ user, onLogout }) {
                               {siteStats.totalVisits}
                             </div>
                             <div className="text-muted small">
-                              Total Visits
+                              {t('admin.stat.totalVisits')}
                             </div>
                           </Card.Body>
                         </Card>
@@ -308,7 +299,7 @@ export default function AdminView({ user, onLogout }) {
                               {siteStats.todayVisits}
                             </div>
                             <div className="text-muted small">
-                              Today&apos;s Visits
+                              {t('admin.stat.todayVisits')}
                             </div>
                           </Card.Body>
                         </Card>
@@ -320,7 +311,7 @@ export default function AdminView({ user, onLogout }) {
                               {siteStats.onlineUsers}
                             </div>
                             <div className="text-muted small">
-                              Online Users (5m)
+                              {t('admin.stat.onlineUsers')}
                             </div>
                           </Card.Body>
                         </Card>
@@ -336,7 +327,9 @@ export default function AdminView({ user, onLogout }) {
                         size="sm"
                         onClick={() => setActiveSection('approval')}
                       >
-                        Review Pending Posts ({counts.pending_posts})
+                        {t('admin.quick.review', {
+                          count: counts.pending_posts,
+                        })}
                       </Button>
                       <Button
                         type="button"
@@ -344,7 +337,7 @@ export default function AdminView({ user, onLogout }) {
                         size="sm"
                         onClick={() => setActiveSection('users')}
                       >
-                        Manage Users &amp; Roles
+                        {t('admin.quick.users')}
                       </Button>
                       <Button
                         type="button"
@@ -352,7 +345,7 @@ export default function AdminView({ user, onLogout }) {
                         size="sm"
                         onClick={() => setActiveSection('clubs')}
                       >
-                        Manage Clubs &amp; Reps
+                        {t('admin.quick.clubs')}
                       </Button>
                     </Card.Body>
                   </Card>
@@ -383,8 +376,7 @@ export default function AdminView({ user, onLogout }) {
 
               {activeSection === 'campuses' && (
                 <StructureManager
-                  title="Campuses"
-                  singular="Campus"
+                  entityKey="campus"
                   endpoint="/api/admin/campuses"
                   items={campuses}
                   onChanged={loadAdminData}
@@ -393,8 +385,7 @@ export default function AdminView({ user, onLogout }) {
 
               {activeSection === 'categories' && (
                 <StructureManager
-                  title="Categories"
-                  singular="Category"
+                  entityKey="category"
                   endpoint="/api/admin/categories"
                   items={categories}
                   onChanged={loadAdminData}

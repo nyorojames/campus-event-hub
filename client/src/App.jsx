@@ -15,21 +15,23 @@ import EventDetailView from './views/EventDetailView.jsx';
 import SavedEventsView from './views/SavedEventsView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
+import { useLanguage } from './i18n/LanguageContext.jsx';
 
 const RepPanelView = lazy(() => import('./views/RepPanelView.jsx'));
 const AdminView = lazy(() => import('./views/AdminView.jsx'));
 
-const PANEL_FALLBACK = (
-  <div className="d-flex align-items-center justify-content-center gap-2 text-muted my-5">
-    <Spinner animation="border" size="sm" aria-hidden="true" />
-    <span>Loading panel...</span>
-  </div>
-);
-
 export default function App() {
+  const { t } = useLanguage();
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [savedEventIds, setSavedEventIds] = useState(() => new Set());
+
+  const panelFallback = (
+    <div className="d-flex align-items-center justify-content-center gap-2 text-muted my-5">
+      <Spinner animation="border" size="sm" aria-hidden="true" />
+      <span>{t('app.loadingPanel')}</span>
+    </div>
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +127,7 @@ export default function App() {
 
   if (useAdminLayout) {
     return (
-      <Suspense fallback={PANEL_FALLBACK}>
+      <Suspense fallback={panelFallback}>
         <AdminView user={user} onLogout={handleLogout} />
       </Suspense>
     );
@@ -207,7 +209,7 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={['club_rep', 'admin']}
               >
-                <Suspense fallback={PANEL_FALLBACK}>
+                <Suspense fallback={panelFallback}>
                   <RepPanelView />
                 </Suspense>
               </ProtectedRoute>
@@ -221,7 +223,7 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={['admin']}
               >
-                <Suspense fallback={PANEL_FALLBACK}>
+                <Suspense fallback={panelFallback}>
                   <AdminView user={user} onLogout={handleLogout} />
                 </Suspense>
               </ProtectedRoute>
@@ -231,12 +233,10 @@ export default function App() {
             path="*"
             element={
               <Alert variant="warning" role="status" className="my-3">
-                <h1 className="h4 mb-2">Page not found</h1>
-                <p className="mb-3">
-                  The page you requested does not exist on Campus Event Hub.
-                </p>
+                <h1 className="h4 mb-2">{t('app.notFoundTitle')}</h1>
+                <p className="mb-3">{t('app.notFoundBody')}</p>
                 <Link to="/" className="btn btn-primary btn-sm">
-                  Back to upcoming events
+                  {t('app.backToEvents')}
                 </Link>
               </Alert>
             }

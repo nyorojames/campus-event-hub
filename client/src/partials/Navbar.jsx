@@ -7,6 +7,7 @@ import {
   Navbar as BootstrapNavbar,
 } from 'react-bootstrap';
 import { Link, NavLink } from 'react-router-dom';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function Navbar({
   user,
@@ -15,6 +16,7 @@ export default function Navbar({
   onLogout,
 }) {
   const [expanded, setExpanded] = useState(false);
+  const { lang, toggleLang, t } = useLanguage();
 
   function closeMenu() {
     setExpanded(false);
@@ -26,7 +28,7 @@ export default function Navbar({
         href="#main-content"
         className="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-dark text-white rounded text-decoration-none z-3"
       >
-        Skip to main content
+        {t('app.skipToMain')}
       </a>
 
       <BootstrapNavbar
@@ -40,26 +42,26 @@ export default function Navbar({
       >
         <Container>
           <BootstrapNavbar.Brand as={Link} to="/" onClick={closeMenu}>
-            Campus Event Hub
+            {t('app.brand')}
           </BootstrapNavbar.Brand>
           <BootstrapNavbar.Toggle
             aria-controls="main-nav"
-            aria-label="Toggle navigation"
+            aria-label={t('app.toggleNav')}
           />
           <BootstrapNavbar.Collapse id="main-nav">
             <Nav className="me-auto">
               <Nav.Link as={NavLink} to="/" end onClick={closeMenu}>
-                Events
+                {t('nav.events')}
               </Nav.Link>
               <Nav.Link as={NavLink} to="/announcements" onClick={closeMenu}>
-                Announcements
+                {t('nav.announcements')}
               </Nav.Link>
               <Nav.Link as={NavLink} to="/clubs" onClick={closeMenu}>
-                Clubs
+                {t('nav.clubs')}
               </Nav.Link>
               {user && (
                 <Nav.Link as={NavLink} to="/saved" onClick={closeMenu}>
-                  Saved Events
+                  {t('nav.saved')}
                   {savedCount > 0 && (
                     <Badge bg="light" text="dark" className="ms-1">
                       {savedCount}
@@ -69,23 +71,41 @@ export default function Navbar({
               )}
               {user && (user.role === 'club_rep' || user.role === 'admin') && (
                 <Nav.Link as={NavLink} to="/rep" onClick={closeMenu}>
-                  Club Panel
+                  {t('nav.rep')}
                 </Nav.Link>
               )}
               {user && user.role === 'admin' && (
                 <Nav.Link as={NavLink} to="/admin" onClick={closeMenu}>
-                  Admin
+                  {t('nav.admin')}
                 </Nav.Link>
               )}
             </Nav>
 
-            {!authLoading && (
-              <Nav className="navbar-auth-actions align-items-md-center gap-2">
-                {user ? (
+            <Nav className="navbar-auth-actions align-items-md-center gap-2">
+              <Button
+                type="button"
+                variant="outline-warning"
+                size="sm"
+                onClick={toggleLang}
+                aria-label={
+                  lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
+                }
+              >
+                <span className={lang === 'tr' ? 'fw-bold' : 'opacity-75'}>
+                  TR
+                </span>
+                {' / '}
+                <span className={lang === 'en' ? 'fw-bold' : 'opacity-75'}>
+                  EN
+                </span>
+              </Button>
+
+              {!authLoading &&
+                (user ? (
                   <>
                     <span className="navbar-text text-light">
                       {user.name}{' '}
-                      <Badge bg="secondary">{user.role}</Badge>
+                      <Badge bg="secondary">{t(`roles.${user.role}`)}</Badge>
                     </span>
                     <Button
                       type="button"
@@ -96,13 +116,13 @@ export default function Navbar({
                         onLogout();
                       }}
                     >
-                      Log out
+                      {t('nav.logout')}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Nav.Link as={NavLink} to="/login" onClick={closeMenu}>
-                      Sign in
+                      {t('nav.signIn')}
                     </Nav.Link>
                     <Button
                       as={Link}
@@ -111,12 +131,11 @@ export default function Navbar({
                       size="sm"
                       onClick={closeMenu}
                     >
-                      Create account
+                      {t('nav.register')}
                     </Button>
                   </>
-                )}
-              </Nav>
-            )}
+                ))}
+            </Nav>
           </BootstrapNavbar.Collapse>
         </Container>
       </BootstrapNavbar>

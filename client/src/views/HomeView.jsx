@@ -13,43 +13,30 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import SaveEventButton from '../components/SaveEventButton.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 function truncateText(text, maxLength = 140) {
-  if (!text) {
-    return '';
-  }
+  if (!text) return '';
   const normalized = text.trim();
-  if (normalized.length <= maxLength) {
-    return normalized;
-  }
+  if (normalized.length <= maxLength) return normalized;
   return `${normalized.slice(0, maxLength).trimEnd()}...`;
 }
 
-function formatEventDate(value) {
-  if (!value) {
-    return 'Date to be announced';
-  }
+function formatEventDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Date to be announced';
-  }
-  return date.toLocaleString(undefined, {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
 }
 
-function formatShortDate(value) {
-  if (!value) {
-    return 'Recently';
-  }
+function formatShortDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Recently';
-  }
-  return date.toLocaleDateString(undefined, {
-    dateStyle: 'medium',
-  });
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
 }
 
 export default function HomeView({
@@ -57,6 +44,7 @@ export default function HomeView({
   savedEventIds = new Set(),
   onToggleSave,
 }) {
+  const { locale, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCampus = searchParams.get('campus') || '';
   const selectedCategory = searchParams.get('category') || '';
@@ -80,15 +68,11 @@ export default function HomeView({
         ]);
         if (campusesRes.ok) {
           const campusesData = await campusesRes.json();
-          if (!cancelled) {
-            setCampuses(campusesData.campuses || []);
-          }
+          if (!cancelled) setCampuses(campusesData.campuses || []);
         }
         if (categoriesRes.ok) {
           const categoriesData = await categoriesRes.json();
-          if (!cancelled) {
-            setCategories(categoriesData.categories || []);
-          }
+          if (!cancelled) setCategories(categoriesData.categories || []);
         }
       } catch {
         // Filter metadata failure should not block loading events
@@ -109,16 +93,12 @@ export default function HomeView({
         const res = await apiFetch('/api/announcements?limit=3');
         if (res.ok) {
           const data = await res.json();
-          if (!cancelled) {
-            setLatestAnnouncements(data.announcements || []);
-          }
+          if (!cancelled) setLatestAnnouncements(data.announcements || []);
         }
       } catch {
         // Keep homepage events functional if latest announcements fetch fails
       } finally {
-        if (!cancelled) {
-          setAnnouncementsLoading(false);
-        }
+        if (!cancelled) setAnnouncementsLoading(false);
       }
     }
 
@@ -137,32 +117,22 @@ export default function HomeView({
 
       try {
         const query = new URLSearchParams();
-        if (selectedCampus) {
-          query.set('campus', selectedCampus);
-        }
-        if (selectedCategory) {
-          query.set('category', selectedCategory);
-        }
+        if (selectedCampus) query.set('campus', selectedCampus);
+        if (selectedCategory) query.set('category', selectedCategory);
 
         const queryString = query.toString();
         const res = await apiFetch(
-          queryString ? `/api/events?${queryString}` : '/api/events',
+          queryString ? `/api/events?${queryString}` : '/api/events'
         );
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        if (!cancelled) {
-          setEvents(data.events || []);
-        }
+        if (!cancelled) setEvents(data.events || []);
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load upcoming events.');
-        }
+        if (!cancelled) setError(err.message || t('home.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -170,15 +140,12 @@ export default function HomeView({
     return () => {
       cancelled = true;
     };
-  }, [selectedCampus, selectedCategory]);
+  }, [selectedCampus, selectedCategory, t]);
 
   function updateFilter(key, value) {
     const next = new URLSearchParams(searchParams);
-    if (value) {
-      next.set(key, value);
-    } else {
-      next.delete(key);
-    }
+    if (value) next.set(key, value);
+    else next.delete(key);
     setSearchParams(next);
   }
 
@@ -191,24 +158,23 @@ export default function HomeView({
   return (
     <div>
       <div className="mb-4">
-        <h1 className="mb-2">Upcoming Campus Events</h1>
-        <p className="text-muted mb-0">
-          Discover approved student club events across Samsun University
-          campuses.
-        </p>
+        <h1 className="mb-2">{t('home.title')}</h1>
+        <p className="text-muted mb-0">{t('home.subtitle')}</p>
       </div>
 
       <search
-        aria-label="Filter upcoming events"
+        aria-label={t('home.filterAria')}
         className="bg-white border rounded p-3 mb-4 shadow-sm"
       >
         <Row className="g-3 align-items-end">
           <Col xs={12} lg={7}>
-            <div className="form-label fw-semibold mb-2">Campus</div>
+            <div className="form-label fw-semibold mb-2">
+              {t('common.campus')}
+            </div>
             <div
               className="d-flex flex-wrap gap-2"
               role="group"
-              aria-label="Filter events by campus"
+              aria-label={t('home.campusAria')}
             >
               <Button
                 type="button"
@@ -217,7 +183,7 @@ export default function HomeView({
                 aria-pressed={selectedCampus === ''}
                 onClick={() => updateFilter('campus', '')}
               >
-                All Campuses
+                {t('common.allCampuses')}
               </Button>
               {campuses.map((campus) => {
                 const isSelected = selectedCampus === campus.slug;
@@ -239,13 +205,15 @@ export default function HomeView({
 
           <Col xs={12} sm={8} lg={3}>
             <Form.Group controlId="home-category-filter">
-              <Form.Label className="fw-semibold">Category</Form.Label>
+              <Form.Label className="fw-semibold">
+                {t('common.category')}
+              </Form.Label>
               <Form.Select
                 size="sm"
                 value={selectedCategory}
                 onChange={(e) => updateFilter('category', e.target.value)}
               >
-                <option value="">All Categories</option>
+                <option value="">{t('common.allCategories')}</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.slug}>
                     {category.name}
@@ -263,7 +231,7 @@ export default function HomeView({
                 variant="outline-secondary"
                 onClick={clearFilters}
               >
-                Clear filters
+                {t('common.clearFilters')}
               </Button>
             )}
           </Col>
@@ -273,7 +241,7 @@ export default function HomeView({
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
-          <span>Loading upcoming events...</span>
+          <span>{t('home.loading')}</span>
         </div>
       )}
 
@@ -285,11 +253,9 @@ export default function HomeView({
 
       {!loading && !error && events.length === 0 && (
         <Alert variant="light" className="border" role="status">
-          <div className="fw-semibold mb-1">No upcoming events found.</div>
+          <div className="fw-semibold mb-1">{t('home.emptyTitle')}</div>
           <p className="mb-0 text-muted">
-            {hasActiveFilters
-              ? 'Try changing or clearing your campus and category filters.'
-              : 'Approved upcoming club events will appear here once published.'}
+            {hasActiveFilters ? t('home.emptyFiltered') : t('home.emptyDefault')}
           </p>
         </Alert>
       )}
@@ -312,16 +278,12 @@ export default function HomeView({
                         </Badge>
                       )}
                       <Badge
-                        bg={
-                          event.open_to_non_members
-                            ? 'info'
-                            : 'secondary'
-                        }
+                        bg={event.open_to_non_members ? 'info' : 'secondary'}
                         text={event.open_to_non_members ? 'dark' : undefined}
                       >
                         {event.open_to_non_members
-                          ? 'Open to non-members'
-                          : 'Members only'}
+                          ? t('common.openToAll')
+                          : t('common.membersOnly')}
                       </Badge>
                     </div>
 
@@ -336,15 +298,20 @@ export default function HomeView({
 
                     <div className="small text-muted mb-2">
                       <div>
-                        <strong>When:</strong> {formatEventDate(event.starts_at)}
+                        <strong>{t('home.when')}</strong>{' '}
+                        {formatEventDate(
+                          event.starts_at,
+                          locale,
+                          t('common.dateTba')
+                        )}
                       </div>
                       {event.venue && (
                         <div>
-                          <strong>Where:</strong> {event.venue}
+                          <strong>{t('home.where')}</strong> {event.venue}
                         </div>
                       )}
                       <div>
-                        <strong>Hosted by:</strong>{' '}
+                        <strong>{t('home.hostedBy')}</strong>{' '}
                         <Link
                           to={`/clubs/${event.club_slug}`}
                           className="text-decoration-none"
@@ -369,8 +336,8 @@ export default function HomeView({
                       to={`/events/${event.slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      View details
-                      <span className="visually-hidden"> for {event.title}</span>
+                      {t('home.viewDetails')}
+                      <span className="visually-hidden"> — {event.title}</span>
                     </Link>
 
                     <SaveEventButton
@@ -394,17 +361,15 @@ export default function HomeView({
       >
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h2 id="latest-announcements-heading" className="h4 mb-0">
-            Latest Announcements
+            {t('home.latestAnnouncements')}
           </h2>
           <Link to="/announcements" className="btn btn-outline-secondary btn-sm">
-            View all announcements
+            {t('home.viewAllAnnouncements')}
           </Link>
         </div>
 
         {!announcementsLoading && latestAnnouncements.length === 0 && (
-          <p className="text-muted mb-0">
-            No club announcements published yet.
-          </p>
+          <p className="text-muted mb-0">{t('home.noAnnouncements')}</p>
         )}
 
         {!announcementsLoading && latestAnnouncements.length > 0 && (
@@ -417,13 +382,15 @@ export default function HomeView({
 
               return (
                 <Col key={item.id}>
-                  <Card as="article" className="h-100">
+                  <Card as="article" className="h-100 card-hover">
                     <Card.Body className="d-flex flex-column">
                       <div className="d-flex flex-wrap gap-2 mb-2">
                         {item.campus_name ? (
                           <Badge {...badgeProps}>{item.campus_name}</Badge>
                         ) : (
-                          <Badge bg="secondary">All Campuses</Badge>
+                          <Badge bg="secondary">
+                            {t('common.allCampuses')}
+                          </Badge>
                         )}
                       </div>
 
@@ -439,7 +406,11 @@ export default function HomeView({
                       <div className="small text-muted mb-2">
                         {item.club_name} &middot;{' '}
                         <time dateTime={item.created_at}>
-                          {formatShortDate(item.created_at)}
+                          {formatShortDate(
+                            item.created_at,
+                            locale,
+                            t('common.recently')
+                          )}
                         </time>
                       </div>
 
@@ -458,11 +429,8 @@ export default function HomeView({
                         to={`/announcements/${item.slug}`}
                         className="btn btn-link btn-sm p-0 text-decoration-none"
                       >
-                        Read more
-                        <span className="visually-hidden">
-                          {' '}
-                          about {item.title}
-                        </span>
+                        {t('home.readMore')}
+                        <span className="visually-hidden"> — {item.title}</span>
                       </Link>
                     </Card.Footer>
                   </Card>

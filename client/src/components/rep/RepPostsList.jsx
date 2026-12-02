@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { Alert, Badge, Button, Card, ListGroup } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-function getStatusBadgeProps(status) {
+function getStatusBadgeProps(status, t) {
   switch (status) {
     case 'published':
-      return { bg: 'success', label: 'Published' };
+      return { bg: 'success', label: t('status.published') };
     case 'pending':
-      return { bg: 'warning', text: 'dark', label: 'Pending' };
+      return { bg: 'warning', text: 'dark', label: t('status.pending') };
     case 'rejected':
-      return { bg: 'danger', label: 'Rejected' };
+      return { bg: 'danger', label: t('status.rejected') };
     default:
-      return { bg: 'secondary', label: 'Draft' };
+      return { bg: 'secondary', label: t('status.draft') };
   }
 }
 
@@ -21,6 +22,7 @@ export default function RepPostsList({
   onEdit,
   onSubmitted,
 }) {
+  const { locale, t } = useLanguage();
   const [busyPostId, setBusyPostId] = useState(null);
   const [error, setError] = useState('');
 
@@ -35,13 +37,13 @@ export default function RepPostsList({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not submit post for approval');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       await onSubmitted?.(data.post);
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyPostId(null);
     }
@@ -50,7 +52,9 @@ export default function RepPostsList({
   return (
     <Card className="shadow-sm mt-4">
       <Card.Body>
-        <h2 className="h5 mb-3">Club Posts ({posts.length})</h2>
+        <h2 className="h5 mb-3">
+          {t('rep.postsHeading', { count: posts.length })}
+        </h2>
 
         {error && (
           <Alert variant="danger" role="alert">
@@ -59,14 +63,11 @@ export default function RepPostsList({
         )}
 
         {posts.length === 0 ? (
-          <p className="text-muted mb-0">
-            No posts created yet. Use the form above to create an event or
-            announcement.
-          </p>
+          <p className="text-muted mb-0">{t('rep.noPosts')}</p>
         ) : (
           <ListGroup variant="flush">
             {posts.map((post) => {
-              const statusProps = getStatusBadgeProps(post.status);
+              const statusProps = getStatusBadgeProps(post.status, t);
               const canSubmit =
                 post.status === 'draft' || post.status === 'rejected';
               const isBusy = busyPostId === post.id;
@@ -82,7 +83,9 @@ export default function RepPostsList({
                       <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <h3 className="h6 mb-0">{post.title}</h3>
                         <Badge bg="info" text="dark">
-                          {post.type === 'event' ? 'Event' : 'Announcement'}
+                          {post.type === 'event'
+                            ? t('rep.typeEvent')
+                            : t('rep.typeAnnouncement')}
                         </Badge>
                         <Badge bg={statusProps.bg} text={statusProps.text}>
                           {statusProps.label}
@@ -90,7 +93,7 @@ export default function RepPostsList({
                       </div>
 
                       <div className="text-muted small">
-                        <strong>{post.club_name}</strong> ·{' '}
+                        <strong>{post.club_name}</strong> &middot;{' '}
                         <code>/{post.slug}</code>
                         {post.campus_name ? ` · ${post.campus_name}` : ''}
                         {post.category_name ? ` · ${post.category_name}` : ''}
@@ -99,7 +102,7 @@ export default function RepPostsList({
                       {post.type === 'event' && (
                         <div className="text-muted small mt-1">
                           {post.starts_at
-                            ? new Date(post.starts_at).toLocaleString()
+                            ? new Date(post.starts_at).toLocaleString(locale)
                             : ''}
                           {post.venue ? ` · ${post.venue}` : ''}
                         </div>
@@ -114,7 +117,9 @@ export default function RepPostsList({
                         disabled={isBusy || editingPostId === post.id}
                         onClick={() => onEdit(post)}
                       >
-                        {editingPostId === post.id ? 'Editing' : 'Edit'}
+                        {editingPostId === post.id
+                          ? t('common.editing')
+                          : t('common.edit')}
                         <span className="visually-hidden"> {post.title}</span>
                       </Button>
 
@@ -126,7 +131,9 @@ export default function RepPostsList({
                           disabled={isBusy}
                           onClick={() => handleSubmitForApproval(post)}
                         >
-                          {isBusy ? 'Submitting...' : 'Submit for approval'}
+                          {isBusy
+                            ? t('rep.submitting')
+                            : t('rep.submitForApproval')}
                           <span className="visually-hidden">
                             {' '}
                             {post.title}
@@ -141,7 +148,8 @@ export default function RepPostsList({
                       variant="danger"
                       className="py-2 px-3 small mt-2 mb-0"
                     >
-                      <strong>Rejection reason:</strong> {post.rejection_reason}
+                      <strong>{t('rep.rejectionReasonLabel')}</strong>{' '}
+                      {post.rejection_reason}
                     </Alert>
                   )}
                 </ListGroup.Item>

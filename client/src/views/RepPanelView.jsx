@@ -4,8 +4,10 @@ import { apiFetch } from '../utils/api.js';
 import CreatePostForm from '../components/rep/CreatePostForm.jsx';
 import RepPostsList from '../components/rep/RepPostsList.jsx';
 import AlbumManager from '../components/rep/AlbumManager.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function RepPanelView() {
+  const { t } = useLanguage();
   const [clubs, setClubs] = useState([]);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -60,13 +62,9 @@ export default function RepPanelView() {
       try {
         await loadData();
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load managed clubs');
-        }
+        if (!cancelled) setError(err.message || t('rep.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -74,12 +72,12 @@ export default function RepPanelView() {
     return () => {
       cancelled = true;
     };
-  }, [loadData]);
+  }, [loadData, t]);
 
   async function handlePostSaved(post, wasEditing) {
     setEditingPost(null);
     setNotice({
-      verb: wasEditing ? 'Updated' : 'Saved',
+      key: wasEditing ? 'rep.postUpdated' : 'rep.postSaved',
       post,
     });
     await loadData();
@@ -88,7 +86,7 @@ export default function RepPanelView() {
   async function handlePostSubmitted(post) {
     setEditingPost(null);
     setNotice({
-      verb: 'Submitted',
+      key: 'rep.postSubmitted',
       post,
     });
     await loadData();
@@ -96,17 +94,15 @@ export default function RepPanelView() {
 
   return (
     <div>
-      <h1 className="mb-2">Club Panel</h1>
+      <h1 className="mb-2">{t('rep.title')}</h1>
       <p className="text-muted mb-4">
-        {role === 'admin'
-          ? 'Viewing all clubs as an administrator.'
-          : 'Clubs assigned to your account.'}
+        {role === 'admin' ? t('rep.adminSubtitle') : t('rep.repSubtitle')}
       </p>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted">
           <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
-          <span>Loading clubs...</span>
+          <span>{t('rep.loading')}</span>
         </div>
       )}
 
@@ -117,9 +113,7 @@ export default function RepPanelView() {
       )}
 
       {!loading && !error && clubs.length === 0 && (
-        <Alert variant="info">
-          No clubs are assigned to your account yet.
-        </Alert>
+        <Alert variant="info">{t('rep.noClubs')}</Alert>
       )}
 
       {!loading && !error && clubs.length > 0 && (
@@ -135,25 +129,22 @@ export default function RepPanelView() {
                   <div className="text-muted small">/{club.slug}</div>
                 </div>
                 <Badge bg={club.is_active ? 'success' : 'secondary'}>
-                  {club.is_active ? 'Active' : 'Inactive'}
+                  {club.is_active ? t('status.active') : t('status.inactive')}
                 </Badge>
               </ListGroup.Item>
             ))}
           </ListGroup>
 
           <Tabs defaultActiveKey="posts" id="rep-panel-tabs" className="mt-4">
-            <Tab eventKey="posts" title={`Posts (${posts.length})`}>
+            <Tab eventKey="posts" title={t('rep.postsTab', { count: posts.length })}>
               <div className="pt-3">
                 {notice && (
                   <Alert variant="success" role="status" className="mb-3">
-                    {notice.verb} <strong>{notice.post.title}</strong> as{' '}
-                    <Badge
-                      bg={notice.post.status === 'pending' ? 'warning' : 'secondary'}
-                      text={notice.post.status === 'pending' ? 'dark' : undefined}
-                    >
-                      {notice.post.status}
-                    </Badge>{' '}
-                    with slug <code>/{notice.post.slug}</code>.
+                    {t(notice.key, {
+                      title: notice.post.title,
+                      status: t(`status.${notice.post.status}`),
+                      slug: notice.post.slug,
+                    })}
                   </Alert>
                 )}
 
@@ -178,7 +169,10 @@ export default function RepPanelView() {
               </div>
             </Tab>
 
-            <Tab eventKey="albums" title={`Photo Albums (${albums.length})`}>
+            <Tab
+              eventKey="albums"
+              title={t('rep.albumsTab', { count: albums.length })}
+            >
               <div className="pt-3">
                 <AlbumManager
                   clubs={clubs}

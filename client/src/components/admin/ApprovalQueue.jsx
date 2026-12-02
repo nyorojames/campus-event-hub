@@ -1,29 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Spinner } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-const STATUS_FILTERS = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'published', label: 'Published' },
-  { value: 'rejected', label: 'Rejected' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'all', label: 'All' },
-];
+const STATUS_VALUES = ['pending', 'published', 'rejected', 'draft', 'all'];
 
-function getStatusBadgeProps(status) {
+function getStatusBadgeProps(status, t) {
   switch (status) {
     case 'published':
-      return { bg: 'success', label: 'Published' };
+      return { bg: 'success', label: t('status.published') };
     case 'pending':
-      return { bg: 'warning', text: 'dark', label: 'Pending' };
+      return { bg: 'warning', text: 'dark', label: t('status.pending') };
     case 'rejected':
-      return { bg: 'danger', label: 'Rejected' };
+      return { bg: 'danger', label: t('status.rejected') };
     default:
-      return { bg: 'secondary', label: 'Draft' };
+      return { bg: 'secondary', label: t('status.draft') };
   }
 }
 
 export default function ApprovalQueue({ onChanged }) {
+  const { locale, t } = useLanguage();
   const [statusFilter, setStatusFilter] = useState('pending');
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,25 +46,19 @@ export default function ApprovalQueue({ onChanged }) {
 
     fetchPosts(statusFilter)
       .then((loaded) => {
-        if (!cancelled) {
-          setPosts(loaded);
-        }
+        if (!cancelled) setPosts(loaded);
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(err.message || 'Could not load posts');
-        }
+        if (!cancelled) setError(err.message || t('app.serverError'));
       })
       .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [statusFilter, fetchPosts]);
+  }, [statusFilter, fetchPosts, t]);
 
   async function refreshAll() {
     const [loaded] = await Promise.all([
@@ -90,14 +80,14 @@ export default function ApprovalQueue({ onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not approve post');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
-      setNotice(`Approved "${post.title}" (now published).`);
+      setNotice(t('admin.approval.approvedMsg', { title: post.title }));
       await refreshAll();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyPostId(null);
     }
@@ -119,15 +109,15 @@ export default function ApprovalQueue({ onChanged }) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Could not reject post');
+        setError(data.error || t('app.serverError'));
         return;
       }
 
       setRejectReasonByPost((prev) => ({ ...prev, [post.id]: '' }));
-      setNotice(`Rejected "${post.title}".`);
+      setNotice(t('admin.approval.rejectedMsg', { title: post.title }));
       await refreshAll();
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('app.serverError'));
     } finally {
       setBusyPostId(null);
     }
@@ -136,28 +126,30 @@ export default function ApprovalQueue({ onChanged }) {
   return (
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 className="h5 mb-0">Post Approval Queue</h2>
+        <h2 className="h5 mb-0">{t('admin.approval.heading')}</h2>
 
         <div
           className="d-flex flex-wrap gap-2"
           role="group"
-          aria-label="Filter posts by status"
+          aria-label={t('admin.approval.filterAria')}
         >
-          {STATUS_FILTERS.map((opt) => {
-            const active = statusFilter === opt.value;
+          {STATUS_VALUES.map((val) => {
+            const active = statusFilter === val;
+            const label =
+              val === 'all' ? t('admin.approval.all') : t(`status.${val}`);
             return (
               <Button
-                key={opt.value}
+                key={val}
                 type="button"
                 size="sm"
                 variant={active ? 'primary' : 'outline-primary'}
                 aria-pressed={active}
                 onClick={() => {
                   setNotice('');
-                  setStatusFilter(opt.value);
+                  setStatusFilter(val);
                 }}
               >
-                {opt.label}
+                {label}
               </Button>
             );
           })}
@@ -179,18 +171,18 @@ export default function ApprovalQueue({ onChanged }) {
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-3">
           <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
-          <span>Loading posts...</span>
+          <span>{t('admin.approval.loading')}</span>
         </div>
       )}
 
       {!loading && !error && posts.length === 0 && (
-        <Alert variant="info">No posts in this status.</Alert>
+        <Alert variant="info">{t('admin.approval.empty')}</Alert>
       )}
 
       {!loading && !error && posts.length > 0 && (
         <div className="d-flex flex-column gap-3">
           {posts.map((post) => {
-            const statusProps = getStatusBadgeProps(post.status);
+            const statusProps = getStatusBadgeProps(post.status, t);
             const isBusy = busyPostId === post.id;
             const reasonInputId = `reject-reason-${post.id}`;
 
@@ -200,7 +192,9 @@ export default function ApprovalQueue({ onChanged }) {
                   <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
                     <h3 className="h5 mb-0">{post.title}</h3>
                     <Badge bg="info" text="dark">
-                      {post.type === 'event' ? 'Event' : 'Announcement'}
+                      {post.type === 'event'
+                        ? t('rep.typeEvent')
+                        : t('rep.typeAnnouncement')}
                     </Badge>
                     <Badge bg={statusProps.bg} text={statusProps.text}>
                       {statusProps.label}
@@ -208,7 +202,8 @@ export default function ApprovalQueue({ onChanged }) {
                   </div>
 
                   <div className="text-muted small mb-2">
-                    <strong>{post.club_name}</strong> · by {post.author_name} ·{' '}
+                    <strong>{post.club_name}</strong> &middot;{' '}
+                    {t('admin.approval.by')} {post.author_name} &middot;{' '}
                     <code>/{post.slug}</code>
                     {post.campus_name ? ` · ${post.campus_name}` : ''}
                     {post.category_name ? ` · ${post.category_name}` : ''}
@@ -218,22 +213,20 @@ export default function ApprovalQueue({ onChanged }) {
                     <div className="d-flex flex-wrap align-items-center gap-2 small mb-2">
                       <span>
                         {post.starts_at
-                          ? new Date(post.starts_at).toLocaleString()
+                          ? new Date(post.starts_at).toLocaleString(locale)
                           : ''}
                         {post.venue ? ` · ${post.venue}` : ''}
                       </span>
                       <Badge
-                        bg={
-                          post.open_to_non_members ? 'light' : 'secondary'
-                        }
+                        bg={post.open_to_non_members ? 'light' : 'secondary'}
                         text={post.open_to_non_members ? 'dark' : undefined}
                         className={
                           post.open_to_non_members ? 'border' : undefined
                         }
                       >
                         {post.open_to_non_members
-                          ? 'Open to non-members'
-                          : 'Members only'}
+                          ? t('common.openToAll')
+                          : t('common.membersOnly')}
                       </Badge>
                     </div>
                   )}
@@ -244,7 +237,7 @@ export default function ApprovalQueue({ onChanged }) {
 
                   {post.reviewer_name && (
                     <div className="text-muted small mb-2">
-                      Reviewed by {post.reviewer_name}
+                      {t('admin.approval.reviewedBy')} {post.reviewer_name}
                     </div>
                   )}
 
@@ -253,7 +246,8 @@ export default function ApprovalQueue({ onChanged }) {
                       variant="danger"
                       className="py-2 px-3 small mb-2"
                     >
-                      <strong>Rejection reason:</strong> {post.rejection_reason}
+                      <strong>{t('rep.rejectionReasonLabel')}</strong>{' '}
+                      {post.rejection_reason}
                     </Alert>
                   )}
 
@@ -266,7 +260,9 @@ export default function ApprovalQueue({ onChanged }) {
                         disabled={isBusy}
                         onClick={() => handleApprove(post)}
                       >
-                        {isBusy ? 'Working...' : 'Approve'}
+                        {isBusy
+                          ? t('admin.approval.working')
+                          : t('admin.approval.approve')}
                         <span className="visually-hidden"> {post.title}</span>
                       </Button>
 
@@ -278,7 +274,7 @@ export default function ApprovalQueue({ onChanged }) {
                           htmlFor={reasonInputId}
                           className="visually-hidden"
                         >
-                          Rejection reason for {post.title}
+                          {t('admin.approval.reasonAria', { title: post.title })}
                         </label>
                         <Form.Control
                           id={reasonInputId}
@@ -288,7 +284,7 @@ export default function ApprovalQueue({ onChanged }) {
                           required
                           minLength={5}
                           maxLength={500}
-                          placeholder="Rejection reason (min 5 characters)..."
+                          placeholder={t('admin.approval.reasonPlaceholder')}
                           style={{ maxWidth: '380px' }}
                           value={rejectReasonByPost[post.id] || ''}
                           onChange={(e) =>
@@ -304,7 +300,7 @@ export default function ApprovalQueue({ onChanged }) {
                           variant="outline-danger"
                           disabled={isBusy}
                         >
-                          Reject
+                          {t('admin.approval.reject')}
                           <span className="visually-hidden">
                             {' '}
                             {post.title}

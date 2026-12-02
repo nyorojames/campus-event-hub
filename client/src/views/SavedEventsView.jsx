@@ -4,33 +4,27 @@ import { Link } from 'react-router-dom';
 import SaveEventButton from '../components/SaveEventButton.jsx';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 function truncateText(text, maxLength = 140) {
-  if (!text) {
-    return '';
-  }
+  if (!text) return '';
   const normalized = text.trim();
-  if (normalized.length <= maxLength) {
-    return normalized;
-  }
+  if (normalized.length <= maxLength) return normalized;
   return `${normalized.slice(0, maxLength).trimEnd()}...`;
 }
 
-function formatEventDate(value) {
-  if (!value) {
-    return 'Date to be announced';
-  }
+function formatEventDate(value, locale, fallback) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Date to be announced';
-  }
-  return date.toLocaleString(undefined, {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return date.toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
 }
 
 export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
+  const { locale, t } = useLanguage();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,17 +42,11 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
         if (!res.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        if (!cancelled) {
-          setEvents(data.events || []);
-        }
+        if (!cancelled) setEvents(data.events || []);
       } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Could not load your saved events.');
-        }
+        if (!cancelled) setError(err.message || t('saved.loadError'));
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -66,7 +54,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   async function handleUnsave(eventId) {
     const stillSaved = await onToggleSave(eventId);
@@ -78,16 +66,14 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="mb-2">Saved Events</h1>
-        <p className="text-muted mb-0">
-          Events you bookmarked, ordered soonest first.
-        </p>
+        <h1 className="mb-2">{t('saved.title')}</h1>
+        <p className="text-muted mb-0">{t('saved.subtitle')}</p>
       </div>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
-          <Spinner animation="border" size="sm" />
-          <span>Loading your saved events...</span>
+          <Spinner animation="border" size="sm" aria-hidden="true" />
+          <span>{t('saved.loading')}</span>
         </div>
       )}
 
@@ -99,14 +85,10 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
 
       {!loading && !error && events.length === 0 && (
         <Alert variant="light" className="border" role="status">
-          <div className="fw-semibold mb-1">
-            You haven&apos;t saved any events yet.
-          </div>
-          <p className="text-muted mb-3">
-            Bookmark events you plan to attend so they appear here.
-          </p>
+          <div className="fw-semibold mb-1">{t('saved.emptyTitle')}</div>
+          <p className="text-muted mb-3">{t('saved.emptyBody')}</p>
           <Link to="/" className="btn btn-primary btn-sm">
-            Browse upcoming events
+            {t('saved.browseEvents')}
           </Link>
         </Alert>
       )}
@@ -119,7 +101,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
 
             return (
               <Col key={event.id}>
-                <Card as="article" className="h-100 shadow-sm">
+                <Card as="article" className="h-100 shadow-sm card-hover">
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex flex-wrap gap-2 mb-2">
                       {event.campus_name && (
@@ -135,8 +117,8 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
                         text={event.open_to_non_members ? 'dark' : undefined}
                       >
                         {event.open_to_non_members
-                          ? 'Open to non-members'
-                          : 'Members only'}
+                          ? t('common.openToAll')
+                          : t('common.membersOnly')}
                       </Badge>
                     </div>
 
@@ -151,22 +133,26 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
 
                     <div className="small text-muted mb-2">
                       <div>
-                        <strong>When:</strong>{' '}
+                        <strong>{t('home.when')}</strong>{' '}
                         {event.starts_at ? (
                           <time dateTime={event.starts_at}>
-                            {formatEventDate(event.starts_at)}
+                            {formatEventDate(
+                              event.starts_at,
+                              locale,
+                              t('common.dateTba')
+                            )}
                           </time>
                         ) : (
-                          'Date to be announced'
+                          t('common.dateTba')
                         )}
                       </div>
                       {event.venue && (
                         <div>
-                          <strong>Where:</strong> {event.venue}
+                          <strong>{t('home.where')}</strong> {event.venue}
                         </div>
                       )}
                       <div>
-                        <strong>Hosted by:</strong>{' '}
+                        <strong>{t('home.hostedBy')}</strong>{' '}
                         <Link
                           to={`/clubs/${event.club_slug}`}
                           className="text-decoration-none"
@@ -191,11 +177,8 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
                       to={`/events/${event.slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      View details
-                      <span className="visually-hidden">
-                        {' '}
-                        for {event.title}
-                      </span>
+                      {t('home.viewDetails')}
+                      <span className="visually-hidden"> — {event.title}</span>
                     </Link>
 
                     <SaveEventButton

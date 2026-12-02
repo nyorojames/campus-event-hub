@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-function formatJoinedDate(value) {
-  if (!value) {
-    return '';
-  }
+function formatJoinedDate(value, locale) {
+  if (!value) return '';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  return date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
 }
 
 export default function UsersManager({
@@ -19,6 +16,7 @@ export default function UsersManager({
   currentUserId,
   onChanged,
 }) {
+  const { locale, t } = useLanguage();
   const [roleDrafts, setRoleDrafts] = useState({});
   const [clubSelections, setClubSelections] = useState({});
   const [busyKey, setBusyKey] = useState('');
@@ -55,11 +53,14 @@ export default function UsersManager({
       }
 
       setSuccess(
-        `Updated ${data.user.name}'s role to ${data.user.role}.`,
+        t('admin.users.roleUpdated', {
+          name: data.user.name,
+          role: t(`roles.${data.user.role}`),
+        })
       );
       await onChanged();
     } catch (err) {
-      setError(err.message || 'Could not update user role.');
+      setError(err.message || t('app.serverError'));
     } finally {
       setBusyKey('');
     }
@@ -67,9 +68,7 @@ export default function UsersManager({
 
   async function handleAssignClub(targetUser) {
     const selectedClubId = clubSelections[targetUser.id];
-    if (!selectedClubId) {
-      return;
-    }
+    if (!selectedClubId) return;
 
     setError('');
     setSuccess('');
@@ -87,10 +86,10 @@ export default function UsersManager({
       }
 
       setClubSelections((prev) => ({ ...prev, [targetUser.id]: '' }));
-      setSuccess(`Assigned ${targetUser.name} as a club representative.`);
+      setSuccess(t('admin.users.assigned', { name: targetUser.name }));
       await onChanged();
     } catch (err) {
-      setError(err.message || 'Could not assign club.');
+      setError(err.message || t('app.serverError'));
     } finally {
       setBusyKey('');
     }
@@ -104,17 +103,19 @@ export default function UsersManager({
     try {
       const res = await apiFetch(
         `/api/admin/clubs/${club.id}/reps/${targetUser.id}`,
-        { method: 'DELETE' },
+        { method: 'DELETE' }
       );
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || `HTTP ${res.status}`);
       }
 
-      setSuccess(`Removed ${targetUser.name} from ${club.name}.`);
+      setSuccess(
+        t('admin.users.removed', { name: targetUser.name, club: club.name })
+      );
       await onChanged();
     } catch (err) {
-      setError(err.message || 'Could not remove club assignment.');
+      setError(err.message || t('app.serverError'));
     } finally {
       setBusyKey('');
     }
@@ -123,12 +124,8 @@ export default function UsersManager({
   return (
     <Card className="shadow-sm">
       <Card.Body>
-        <h2 className="h5 mb-1">Users &amp; Roles</h2>
-        <p className="text-muted small mb-3">
-          Change account roles or manage club representative assignments. The
-          last remaining administrator cannot be demoted, and admins cannot
-          remove their own admin role.
-        </p>
+        <h2 className="h5 mb-1">{t('admin.users.heading')}</h2>
+        <p className="text-muted small mb-3">{t('admin.users.subtitle')}</p>
 
         {error && (
           <Alert variant="danger" role="alert">
@@ -143,7 +140,7 @@ export default function UsersManager({
 
         {users.length === 0 ? (
           <Alert variant="light" className="border mb-0" role="status">
-            No registered users found.
+            {t('admin.users.empty')}
           </Alert>
         ) : (
           <div
@@ -154,13 +151,13 @@ export default function UsersManager({
           >
             <Table hover align="middle" className="mb-0">
               <caption id="users-table-caption" className="visually-hidden">
-                Registered users, roles, and club representative assignments
+                {t('admin.users.caption')}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">User</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Club Assignments</th>
+                  <th scope="col">{t('admin.users.colUser')}</th>
+                  <th scope="col">{t('admin.users.colRole')}</th>
+                  <th scope="col">{t('admin.users.colClubs')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -168,10 +165,10 @@ export default function UsersManager({
                   const draftRole = roleDrafts[u.id] || u.role;
                   const assignedIds = new Set((u.clubs || []).map((c) => c.id));
                   const availableClubs = clubs.filter(
-                    (club) => !assignedIds.has(club.id),
+                    (club) => !assignedIds.has(club.id)
                   );
                   const selectedClubId = clubSelections[u.id] || '';
-                  const joinedLabel = formatJoinedDate(u.created_at);
+                  const joinedLabel = formatJoinedDate(u.created_at, locale);
 
                   return (
                     <tr key={u.id}>
@@ -179,13 +176,13 @@ export default function UsersManager({
                         <div className="d-flex align-items-center flex-wrap gap-2">
                           <strong>{u.name}</strong>
                           {u.id === currentUserId && (
-                            <Badge bg="dark">You</Badge>
+                            <Badge bg="dark">{t('admin.users.you')}</Badge>
                           )}
                         </div>
                         <div className="small text-muted">{u.email}</div>
                         {joinedLabel && (
                           <div className="small text-muted">
-                            Joined {joinedLabel}
+                            {t('admin.users.joined')} {joinedLabel}
                           </div>
                         )}
                       </th>
@@ -194,8 +191,8 @@ export default function UsersManager({
                         <div className="d-flex align-items-center gap-2">
                           <Form.Select
                             size="sm"
-                            aria-label={`Role for ${u.name}`}
-                            style={{ minWidth: '7.5rem' }}
+                            aria-label={`${t('admin.users.colRole')} — ${u.name}`}
+                            style={{ minWidth: '8.5rem' }}
                             value={draftRole}
                             onChange={(e) =>
                               setRoleDrafts((prev) => ({
@@ -204,9 +201,13 @@ export default function UsersManager({
                               }))
                             }
                           >
-                            <option value="student">student</option>
-                            <option value="club_rep">club_rep</option>
-                            <option value="admin">admin</option>
+                            <option value="student">
+                              {t('roles.student')}
+                            </option>
+                            <option value="club_rep">
+                              {t('roles.club_rep')}
+                            </option>
+                            <option value="admin">{t('roles.admin')}</option>
                           </Form.Select>
                           <Button
                             type="button"
@@ -218,7 +219,7 @@ export default function UsersManager({
                             }
                             onClick={() => handleSaveRole(u)}
                           >
-                            Save
+                            {t('common.save')}
                           </Button>
                         </div>
                       </td>
@@ -246,7 +247,7 @@ export default function UsersManager({
                                 >
                                   <span aria-hidden="true">&times;</span>
                                   <span className="visually-hidden">
-                                    Remove {u.name} from {club.name}
+                                    {u.name} — {club.name}
                                   </span>
                                 </Button>
                               </Badge>
@@ -254,7 +255,7 @@ export default function UsersManager({
                           </div>
                         ) : (
                           <span className="small text-muted">
-                            No club assignments
+                            {t('admin.users.noClubs')}
                           </span>
                         )}
 
@@ -262,7 +263,7 @@ export default function UsersManager({
                           <div className="d-flex align-items-center gap-2 mt-2">
                             <Form.Select
                               size="sm"
-                              aria-label={`Assign club to ${u.name}`}
+                              aria-label={`${t('admin.users.colClubs')} — ${u.name}`}
                               style={{ minWidth: '10rem' }}
                               value={selectedClubId}
                               onChange={(e) =>
@@ -272,7 +273,9 @@ export default function UsersManager({
                                 }))
                               }
                             >
-                              <option value="">Assign to club...</option>
+                              <option value="">
+                                {t('admin.users.assignPlaceholder')}
+                              </option>
                               {availableClubs.map((club) => (
                                 <option key={club.id} value={club.id}>
                                   {club.name}
@@ -289,7 +292,7 @@ export default function UsersManager({
                               }
                               onClick={() => handleAssignClub(u)}
                             >
-                              Assign
+                              {t('admin.users.assignBtn')}
                             </Button>
                           </div>
                         )}
