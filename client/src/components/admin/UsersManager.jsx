@@ -195,6 +195,7 @@ export default function UsersManager({
                           <Form.Select
                             size="sm"
                             aria-label={`Role for ${u.name}`}
+                            style={{ minWidth: '7.5rem' }}
                             value={draftRole}
                             onChange={(e) =>
                               setRoleDrafts((prev) => ({
@@ -243,7 +244,7 @@ export default function UsersManager({
                                   }
                                   onClick={() => handleRemoveClub(u, club)}
                                 >
-                                  &times;
+                                  <span aria-hidden="true">&times;</span>
                                   <span className="visually-hidden">
                                     Remove {u.name} from {club.name}
                                   </span>
@@ -262,6 +263,7 @@ export default function UsersManager({
                             <Form.Select
                               size="sm"
                               aria-label={`Assign club to ${u.name}`}
+                              style={{ minWidth: '10rem' }}
                               value={selectedClubId}
                               onChange={(e) =>
                                 setClubSelections((prev) => ({

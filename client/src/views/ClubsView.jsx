@@ -71,14 +71,18 @@ export default function ClubsView() {
 
   return (
     <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-        <div>
-          <h1 className="mb-1">Student Clubs</h1>
-          <p className="text-muted mb-0">
-            Browse active student organizations across Samsun University campuses.
-          </p>
-        </div>
+      <div className="mb-4">
+        <h1 className="mb-1">Student Clubs</h1>
+        <p className="text-muted mb-0">
+          Browse active student organizations across Samsun University campuses.
+        </p>
+      </div>
 
+      <search
+        aria-label="Filter student clubs"
+        className="bg-white border rounded p-3 mb-4 shadow-sm"
+      >
+        <div className="form-label fw-semibold mb-2">Campus</div>
         <div
           className="d-flex flex-wrap gap-2"
           role="group"
@@ -87,11 +91,11 @@ export default function ClubsView() {
           <Button
             type="button"
             size="sm"
-            variant={selectedCampus === '' ? 'primary' : 'outline-primary'}
+            variant={selectedCampus === '' ? 'dark' : 'outline-dark'}
             aria-pressed={selectedCampus === ''}
             onClick={() => setSelectedCampus('')}
           >
-            All campuses
+            All Campuses
           </Button>
           {campuses.map((campus) => {
             const isSelected = selectedCampus === campus.slug;
@@ -100,7 +104,7 @@ export default function ClubsView() {
                 key={campus.id}
                 type="button"
                 size="sm"
-                variant={isSelected ? 'primary' : 'outline-primary'}
+                variant={isSelected ? 'primary' : 'outline-secondary'}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCampus(campus.slug)}
               >
@@ -109,7 +113,7 @@ export default function ClubsView() {
             );
           })}
         </div>
-      </div>
+      </search>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
@@ -125,7 +129,7 @@ export default function ClubsView() {
       )}
 
       {!loading && !error && clubs.length === 0 && (
-        <Alert variant="info">
+        <Alert variant="light" className="border" role="status">
           No active clubs found for this campus yet.
         </Alert>
       )}
@@ -137,7 +141,7 @@ export default function ClubsView() {
 
             return (
               <Col key={club.id}>
-                <Card as="article" className="h-100 shadow-sm">
+                <Card as="article" className="h-100 shadow-sm card-hover">
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                       <Card.Title as="h2" className="h5 mb-0">

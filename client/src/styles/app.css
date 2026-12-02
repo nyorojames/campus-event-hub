@@ -1,0 +1,61 @@
+body {
+  background-color: #f8f9fa;
+}
+
+/* Keep long Turkish words or pasted URLs from causing horizontal scroll on phones */
+.card-title,
+.card-text {
+  overflow-wrap: anywhere;
+}
+
+/* Clear keyboard focus ring across buttons, links, and form controls */
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+/* Identify current page with weight + indicator (not color alone) */
+.navbar .nav-link[aria-current='page'] {
+  font-weight: 600;
+  color: #fff;
+  border-inline-start: 3px solid #ffc107;
+  padding-inline-start: 0.5rem;
+}
+
+.navbar-auth-actions {
+  border-block-start: 1px solid rgba(255, 255, 255, 0.15);
+  padding-block-start: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .navbar .nav-link[aria-current='page'] {
+    border-inline-start: 0;
+    padding-inline-start: var(--bs-nav-link-padding-x);
+    border-block-end: 2px solid #ffc107;
+  }
+
+  .navbar-auth-actions {
+    border-block-start: 0;
+    padding-block-start: 0;
+    margin-block-start: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .navbar .nav-link[aria-current='page'] {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-hover {
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+  }
+}

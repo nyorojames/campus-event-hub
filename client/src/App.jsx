@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Container } from 'react-bootstrap';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { Alert, Container, Spinner } from 'react-bootstrap';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './partials/Navbar.jsx';
 import Footer from './partials/Footer.jsx';
 import HomeView from './views/HomeView.jsx';
@@ -8,8 +8,6 @@ import AnnouncementsView from './views/AnnouncementsView.jsx';
 import AnnouncementDetailView from './views/AnnouncementDetailView.jsx';
 import LoginView from './views/LoginView.jsx';
 import RegisterView from './views/RegisterView.jsx';
-import RepPanelView from './views/RepPanelView.jsx';
-import AdminView from './views/AdminView.jsx';
 import ClubsView from './views/ClubsView.jsx';
 import ClubDetailView from './views/ClubDetailView.jsx';
 import AlbumDetailView from './views/AlbumDetailView.jsx';
@@ -17,6 +15,16 @@ import EventDetailView from './views/EventDetailView.jsx';
 import SavedEventsView from './views/SavedEventsView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
+
+const RepPanelView = lazy(() => import('./views/RepPanelView.jsx'));
+const AdminView = lazy(() => import('./views/AdminView.jsx'));
+
+const PANEL_FALLBACK = (
+  <div className="d-flex align-items-center justify-content-center gap-2 text-muted my-5">
+    <Spinner animation="border" size="sm" aria-hidden="true" />
+    <span>Loading panel...</span>
+  </div>
+);
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -116,7 +124,11 @@ export default function App() {
     location.pathname.startsWith('/admin') && user?.role === 'admin';
 
   if (useAdminLayout) {
-    return <AdminView user={user} onLogout={handleLogout} />;
+    return (
+      <Suspense fallback={PANEL_FALLBACK}>
+        <AdminView user={user} onLogout={handleLogout} />
+      </Suspense>
+    );
   }
 
   return (
@@ -128,7 +140,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <Container as="main" className="flex-grow-1">
+      <Container as="main" id="main-content" className="flex-grow-1 pb-4">
         <Routes>
           <Route
             path="/"
@@ -195,7 +207,9 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={['club_rep', 'admin']}
               >
-                <RepPanelView />
+                <Suspense fallback={PANEL_FALLBACK}>
+                  <RepPanelView />
+                </Suspense>
               </ProtectedRoute>
             }
           />
@@ -207,8 +221,24 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={['admin']}
               >
-                <AdminView user={user} onLogout={handleLogout} />
+                <Suspense fallback={PANEL_FALLBACK}>
+                  <AdminView user={user} onLogout={handleLogout} />
+                </Suspense>
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <Alert variant="warning" role="status" className="my-3">
+                <h1 className="h4 mb-2">Page not found</h1>
+                <p className="mb-3">
+                  The page you requested does not exist on Campus Event Hub.
+                </p>
+                <Link to="/" className="btn btn-primary btn-sm">
+                  Back to upcoming events
+                </Link>
+              </Alert>
             }
           />
         </Routes>

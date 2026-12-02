@@ -153,7 +153,7 @@ export default function AnnouncementsView() {
 
       <search
         aria-label="Filter announcements"
-        className="bg-light border rounded p-3 mb-4"
+        className="bg-white border rounded p-3 mb-4 shadow-sm"
       >
         <Row className="g-3 align-items-end">
           <Col xs={12} lg={7}>
@@ -225,7 +225,7 @@ export default function AnnouncementsView() {
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
-          <Spinner animation="border" size="sm" />
+          <Spinner animation="border" size="sm" aria-hidden="true" />
           <span>Loading announcements...</span>
         </div>
       )}
@@ -257,7 +257,7 @@ export default function AnnouncementsView() {
 
             return (
               <Col key={announcement.id}>
-                <Card as="article" className="h-100 shadow-sm">
+                <Card as="article" className="h-100 shadow-sm card-hover">
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex flex-wrap gap-2 mb-2">
                       {announcement.campus_name ? (

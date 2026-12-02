@@ -200,7 +200,7 @@ export default function HomeView({
 
       <search
         aria-label="Filter upcoming events"
-        className="bg-light border rounded p-3 mb-4"
+        className="bg-white border rounded p-3 mb-4 shadow-sm"
       >
         <Row className="g-3 align-items-end">
           <Col xs={12} lg={7}>
@@ -272,7 +272,7 @@ export default function HomeView({
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
-          <Spinner animation="border" size="sm" />
+          <Spinner animation="border" size="sm" aria-hidden="true" />
           <span>Loading upcoming events...</span>
         </div>
       )}
@@ -302,7 +302,7 @@ export default function HomeView({
 
             return (
               <Col key={event.id}>
-                <Card as="article" className="h-100 shadow-sm">
+                <Card as="article" className="h-100 shadow-sm card-hover">
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex flex-wrap gap-2 mb-2">
                       <Badge {...badgeProps}>{event.campus_name}</Badge>

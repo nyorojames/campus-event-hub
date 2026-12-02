@@ -246,7 +246,10 @@ export default function AdminView({ user, onLogout }) {
           </nav>
         </aside>
 
-        <main className="flex-grow-1 bg-body-tertiary p-3 p-md-4">
+        <main
+          id="main-content"
+          className="admin-console-main flex-grow-1 bg-body-tertiary p-3 p-md-4"
+        >
           <div className="mb-4">
             <h1 className="h3 mb-1">{sectionMeta.title}</h1>
             <p className="text-muted mb-0">{sectionMeta.subtitle}</p>

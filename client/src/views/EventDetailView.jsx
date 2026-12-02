@@ -104,7 +104,7 @@ export default function EventDetailView({
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
-          <Spinner animation="border" size="sm" />
+          <Spinner animation="border" size="sm" aria-hidden="true" />
           <span>Loading event details...</span>
         </div>
       )}
