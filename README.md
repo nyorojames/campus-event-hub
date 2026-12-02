@@ -60,7 +60,7 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/visits/ping` (`204` silent daily visitor cookie tracker), `GET /sitemap.xml` (dynamic XML sitemap)
 - `GET /api/saved-events`, `POST /api/saved-events/:postId`, `DELETE /api/saved-events/:postId` (login + CSRF required)
 - `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
-- `GET /api/admin/overview`, `GET /api/admin/stats`, `/api/admin/campuses`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
+- `GET /api/admin/overview`, `GET /api/admin/stats`, `/api/admin/campuses`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
 
 ## 4. Start the frontend (`client/`)
 
@@ -77,15 +77,15 @@ Vite runs at `http://localhost:5173` and proxies `/api/*`, `/uploads/*`, and `/s
 ## Project structure (MVC)
 
 - `server/src/models/` — plain `pg` SQL queries (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`, `campusModel.js`, `categoryModel.js`, `clubModel.js`, `postModel.js`, `albumModel.js`, `statsModel.js`, `sitemapModel.js`, `savedEventModel.js`)
-- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`)
-- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`, `structureRoutes.js`, `clubRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `statsRoutes.js`, `sitemapRoutes.js`, `savedEventRoutes.js`)
-- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), visit/session activity tracking (`visitMiddleware.js`), and validators (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`)
+- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
+- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`, `structureRoutes.js`, `clubRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `statsRoutes.js`, `sitemapRoutes.js`, `savedEventRoutes.js`, `userRoutes.js`)
+- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), visit/session activity tracking (`visitMiddleware.js`), and validators (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`, `userValidator.js`)
 - `server/src/utils/` — server utilities (`slugify.js`)
 - `server/src/db/` — PostgreSQL connection pool (`pool.js`) and idempotent seed script (`seed.js`)
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
 - `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
-- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `campusBadge.js` shared campus badge mapping)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
 - `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and study notes

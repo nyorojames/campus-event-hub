@@ -169,7 +169,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Campuses, Clubs, Post Workflow, Public Site, Gallery & Analytics (Days 6–12 Implemented)
+## 6. Campuses, Clubs, Post Workflow, Public Site, Gallery, Analytics & Admin Console (Days 6–13 Implemented)
 
 ### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
@@ -217,6 +217,11 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **Saved events (`saved_events`, `savedEventRoutes.js`, `SaveEventButton.jsx`, `SavedEventsView.jsx`):** Uses the composite `PRIMARY KEY (user_id, post_id)` with `ON CONFLICT (user_id, post_id) DO NOTHING` so repeated saves stay idempotent without duplicates. All endpoints require `requireLogin` + CSRF tokens on `POST`/`DELETE`, derive `userId` strictly from `req.user.id` (never `req.body`), verify `isPublishedActiveEvent`, and return bookmarks soonest-first (`ORDER BY p.starts_at ASC, p.id ASC`). Logged-out clicks on `SaveEventButton` redirect to `/login`.
 - **Admin-only visitor & online-user analytics (`visitMiddleware.js`, `statsModel.js`, `statsController.js`, `statsRoutes.js`):** Following real-world least-privilege practice, public visitors never see raw traffic or live user counts. `Footer.jsx` sends a silent `GET /api/visits/ping` (`204 No Content`) that sets an `HttpOnly` daily cookie (`campus_hub_visited=YYYY-MM-DD`) and increments `visits` once per day per cookie, while `touchSessionActivity` records throttled `req.session.lastSeen` timestamps (every 60s). Only admins can query `GET /api/admin/stats` (`requireLogin` → `requireRole('admin')`, `Cache-Control: no-store`) inside `AdminView.jsx`.
 - **Dynamic `/sitemap.xml` (`sitemapModel.js`, `sitemapController.js`, `sitemapRoutes.js`):** Queries campuses, categories, active clubs, published posts, and active albums from PostgreSQL in parallel, XML-escapes `<loc>`/`<lastmod>`, and responds with `application/xml; charset=utf-8` (proxied in Vite).
+
+### Admin Console & Role Management (Day 13)
+- **Dedicated Admin layout (`App.jsx`, `AdminView.jsx`, `AdminView.css`):** When an authenticated `'admin'` visits `/admin`, `App.jsx` switches from the public `Navbar`/`Footer` shell to the full-bleed dark-sidebar Admin Console (`Overview`, `Approval Queue`, `Users & Roles`, `Clubs & Reps`, `Campuses`, `Categories`), while keeping `ProtectedRoute` active for non-admins.
+- **Last-admin & self-demotion protection (`PATCH /api/admin/users/:userId/role` → `userModel.updateUserRoleByAdmin`):** Runs inside a PostgreSQL transaction (`BEGIN`/`COMMIT`/`ROLLBACK`) with `SELECT id FROM users WHERE role = 'admin' FOR UPDATE` to prevent concurrent demotion races. Blocks self-demotion (`400 You cannot remove your own admin role`), blocks demoting the last remaining admin (`409 Cannot demote the last remaining administrator`), and automatically removes stale `club_reps` rows when demoting a user to `'student'`.
+- **User & club-rep management (`UsersManager.jsx`, `GET /api/admin/users`):** Lists users with `created_at` and assigned `clubs` (never `password_hash`), supports inline role changes with server error feedback, and lets admins assign or remove club-rep links directly from the users table.
 
 ---
 
@@ -289,7 +294,7 @@ Events and announcements share almost every column (`club_id`, `author_id`, `cat
 `GET /sitemap.xml` queries PostgreSQL dynamically via `getSitemapData()` (`Promise.all` across campuses, categories, active clubs, published posts, and active club albums—explicitly excluding drafts, pending/rejected posts, and deactivated clubs). `getSitemapXml()` builds `<url><loc>...</loc>[<lastmod>YYYY-MM-DD</lastmod>]</url>` entries with XML character escaping (`&`, `<`, `>`, `"`, `'`), appends query/slug URLs (`/`, `/announcements`, `/clubs`, `/?campus=`, `/?category=`, `/clubs/:slug`, `/events/:slug`, `/announcements/:slug`, `/albums/:slug`), and responds with `Content-Type: application/xml; charset=utf-8` (proxied from Vite to Express).
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
-*(Database & Day 4 enforcement implemented; Admin user-role UI to be added on Day 13.)*
+*(Database, Day 4 enforcement, and Day 13 Admin user-role management UI implemented.)*
 - **Database level (`schema.sql`):** Update the `CHECK (role IN ('student', 'club_rep', 'admin'))` constraint on `users.role` (via `ALTER TABLE users DROP CONSTRAINT ...; ADD CONSTRAINT ...`).
-- **Backend authorization (`server/src/routes/*Routes.js` & `server/src/middleware/authMiddleware.js`):** Update the `requireRole(...)` calls on the relevant Express routes (or `requireClubOwnership` if club-level rules change).
-- **Frontend UI (`client/src/partials/Navbar.jsx`, `client/src/App.jsx` `<ProtectedRoute allowedRoles={...}>`, and Day 13 `AdminView.jsx`):** Update the visible navigation links, `allowedRoles` props, and the Admin role selector.
+- **Backend validation & authorization (`server/src/middleware/validators/userValidator.js`, `server/src/routes/*Routes.js`, & `server/src/middleware/authMiddleware.js`):** Update the allowed roles list in `updateUserRoleRules`, the `requireRole(...)` calls on relevant Express routes, or `requireClubOwnership` if club-level rules change.
+- **Frontend UI (`client/src/partials/Navbar.jsx`, `client/src/App.jsx` `<ProtectedRoute allowedRoles={...}>`, `client/src/components/admin/UsersManager.jsx`, and `client/src/views/AdminView.jsx`):** Update the visible navigation links, `allowedRoles` props, and the Admin role `<select>` options.
