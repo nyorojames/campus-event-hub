@@ -54,8 +54,8 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/csrf-token` → sets signed `HttpOnly` CSRF cookie and returns `{ "csrfToken": "..." }` (required in `X-CSRF-Token` header on all `POST`/`PUT`/`PATCH`/`DELETE` requests)
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`
 - `GET /api/campuses`, `GET /api/categories`, `GET /api/clubs` (supports `?campus=<slug>`)
-- `GET /api/rep/clubs`, `POST /api/posts` (ownership-protected; generates unique Turkish-safe slugs)
-- `GET /api/admin/overview`, `/api/admin/campuses`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`
+- `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
+- `GET /api/admin/overview`, `/api/admin/campuses`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
 
 ## 4. Start the frontend (`client/`)
 
@@ -80,7 +80,7 @@ Vite runs at `http://localhost:5173` and proxies all `/api/*` requests to `http:
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
 - `client/src/views/` — React page views (`HomeView.jsx`, `ClubsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`, `PlaceholderView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
-- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `rep/CreatePostForm.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
 - `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and study notes

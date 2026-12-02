@@ -5,7 +5,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
 
 ---
 
-## 1. Project Architecture, MVC & Request Flow (Days 1–7)
+## 1. Project Architecture, MVC & Request Flow (Days 1–8)
 
 ### High-level split: Express vs. React
 - **Express (`server/`) owns all security, data, and server-rendered/special routes:** database queries, sessions, roles, club ownership checks, CSRF validation, Turkish-safe slugs, visitor/online counters, image upload checks, and `/sitemap.xml`.
@@ -34,7 +34,7 @@ Re-read and put answers into your own words as we finish each day. Sections for 
   - **Frontend (`client/src/` — the View layer):**
     - **`views/` (`HomeView.jsx`, `ClubsView.jsx`, `PlaceholderView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`):** one component per page/route.
     - **`partials/` (`Navbar.jsx`, `Footer.jsx`):** shared layout chrome reused across all routes in `App.jsx`.
-    - **`components/` (`ProtectedRoute.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `rep/CreatePostForm.jsx`):** reusable route-guard, admin tabs, and club-panel form components.
+    - **`components/` (`ProtectedRoute.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`):** reusable route-guard, admin tabs, and club-panel components.
     - **`utils/` (`api.js`):** CSRF-aware `apiFetch()` helper and `clearCsrfToken()`.
   - **Example 5-step trace (`POST /api/auth/register`):**
     `server/src/index.js` (`helmet()` + `express.json()` + `cookieParser()` + `sessionMiddleware` + `doubleCsrfProtection` + `/api/auth`) → `routes/authRoutes.js` (`POST /register`) → `middleware/validators/authValidator.js` (`registerRules` + `handleValidationErrors`) → `controllers/authController.js` (`register`) → `models/userModel.js` (`createUser`) → `db/pool.js` → PostgreSQL.
@@ -169,7 +169,7 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 
 ---
 
-## 6. Campuses, Clubs, Rep Transactions & Post Creation (Days 6–7 Implemented)
+## 6. Campuses, Clubs, Rep Transactions & Post Workflow (Days 6–8 Implemented)
 
 ### Soft deactivation vs. `ON DELETE RESTRICT` (`23001` / `23503`)
 - **Clubs toggle (`PATCH /api/admin/clubs/:id/status`):** Admins can set `is_active = FALSE` instead of deleting a club. Public `GET /api/clubs` filters `WHERE c.is_active = TRUE`, hiding deactivated clubs from the public directory while preserving all historical posts and photo albums.
@@ -187,6 +187,16 @@ When a logged-in user refreshes the page (`F5`), React's in-memory state (`useSt
 - **Middleware pipeline (`postRoutes.js`):** `doubleCsrfProtection` → `requireLogin` → `requireClubOwnership(getClubIdFromBody)` → `createPostRules` → `handleValidationErrors` → `addPost`.
 - **Ownership & server-controlled fields (`postController.js`):** `authorId` always comes from `req.user.id` and `clubId` from `req.clubId` (verified against `club_reps`). Clients cannot spoof another user's `authorId`.
 - **No self-publishing & clean event vs. announcement split (`postValidator.js`):** `status` defaults to `'pending'` and only allows `'pending'` or `'draft'` (`status: 'published'` returns `400`). For `'event'`, `campusId`, `startsAt`, and `venue` are required; for `'announcement'`, `campusId`/`categoryId` are optional and `startsAt`/`venue` are stripped to `null`. A 3-attempt retry loop handles rare concurrent `23505` slug collisions.
+
+### Post Approval Workflow (Day 8)
+- **Club-scoped rep listing, editing & submission (`postRoutes.js` → `postController.js` → `postModel.js`):**
+  - `GET /api/rep/posts` runs `requireLogin` → `requireRole('club_rep', 'admin')` and joins `club_reps` in SQL so reps only see posts belonging to clubs they manage (`admin` sees all).
+  - `PUT /api/posts/:postId` and `POST /api/posts/:postId/submit` enforce `requireClubOwnership(getClubIdFromPostParam)`, resolving `club_id` directly from PostgreSQL (never trusting `req.body.clubId`). `/submit` only transitions `WHERE id = $1 AND status IN ('draft', 'rejected')` (`409` otherwise).
+- **Admin-only queue, approve & reject:**
+  - `GET /api/admin/posts?status=` (`requireLogin` → `requireRole('admin')`) returns a FIFO queue (`ORDER BY p.created_at ASC`) when `status=pending`.
+  - `POST /api/admin/posts/:postId/approve` and `POST /api/admin/posts/:postId/reject` (requiring `reason`, 5–500 chars) enforce `WHERE id = $1 AND status = 'pending'` in SQL so drafts or already-published posts cannot bypass pending review (`409`).
+- **Editing a `published` post returns it to `pending`:** Inside `postController.editPost`, if `existing.status === 'published'`, Express forces `status = 'pending'` and clears `reviewed_by` and `rejection_reason` so live public content cannot be altered without admin re-review, while `club_id`, `author_id`, and `slug` stay unchanged so existing links never break.
+- **Local datetime editing (`toDateTimeLocalValue` in `CreatePostForm.jsx`):** Formats PostgreSQL's UTC `starts_at` timestamp using local `getFullYear()`/`getHours()`/`getMinutes()` helpers instead of `.toISOString().slice(0, 16)`, preventing UTC+3 event times from shifting backward by 3 hours when opened in `<input type="datetime-local">`.
 
 ---
 
@@ -230,9 +240,11 @@ When a user registers or logs in, `authController` verifies credentials, regener
 React runs entirely in the user's browser: anyone can type `/admin` directly in the address bar, inspect or modify React state in DevTools, or bypass the UI altogether with `curl` / `fetch('/api/admin/overview')`. Hiding links in `Navbar.jsx` and blocking routes in `ProtectedRoute.jsx` are **UX only**; real security is enforced on the Express server (`requireLogin`, `requireRole`, `requireClubOwnership`), which returns `401`/`403` regardless of what the client displays.
 
 ### 8. How does the post approval flow work, and who can do each step?
-*(Database constraint built on Day 1; routes to be implemented on Days 7–8.)*
-- **Status flow enforced in `posts.status` (`schema.sql`):** `draft -> pending -> published` or `rejected` (with `reviewed_by` and optional `rejection_reason`).
-- **Roles (`PLAN.md` permission matrix):** A `club_rep` (for their own club) or `admin` can create/submit posts (`pending`), while only an `admin` can approve (`published`) or reject (`rejected`).
+*(Implemented across `schema.sql`, `server/src/models/postModel.js`, `postValidator.js`, `postController.js`, `postRoutes.js`, `RepPanelView.jsx`, `RepPostsList.jsx`, and `ApprovalQueue.jsx`.)*
+- **Status flow (`posts.status` CHECK constraint):** `draft -> pending -> published` or `rejected` (recording `reviewed_by` and `rejection_reason`), and `published --(edit)--> pending`.
+- **Who can do each transition:**
+  - **Create / Save `draft` or submit `pending` (`POST /api/posts`, `POST /api/posts/:postId/submit`, `PUT /api/posts/:postId`):** owning `club_rep` (verified via `requireClubOwnership` against `club_reps`) or `admin`. Editing a `published` post automatically forces `status = 'pending'` and clears `reviewed_by`/`rejection_reason` so published content cannot skip re-review.
+  - **Approve (`published`) or Reject (`rejected` with required reason):** **`admin` only** (`requireRole('admin')` on `POST /api/admin/posts/:postId/approve` and `/reject`, plus SQL `WHERE status = 'pending'`). A club rep attempting to approve their own post receives `403 Forbidden`.
 
 ### 9. How do you count visitors and online users, and how accurate is it?
 *(Tables planned — `visits (day, count)` built in `schema.sql`, `session` table active in Day 3; counter logic to be implemented on Day 12.)*
