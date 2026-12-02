@@ -1,50 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Container } from 'react-bootstrap';
 import { apiFetch } from '../utils/api.js';
 
-let inFlightStatsRequest = null;
+let inFlightVisitPing = null;
 
-function fetchStatsDeduped() {
-  if (!inFlightStatsRequest) {
-    inFlightStatsRequest = apiFetch('/api/stats')
-      .then(async (res) => {
-        if (!res.ok) {
-          return null;
-        }
-        return res.json();
-      })
-      .finally(() => {
-        inFlightStatsRequest = null;
-      });
+function pingVisitDeduped() {
+  if (!inFlightVisitPing) {
+    inFlightVisitPing = apiFetch('/api/visits/ping').finally(() => {
+      inFlightVisitPing = null;
+    });
   }
-  return inFlightStatsRequest;
+  return inFlightVisitPing;
 }
 
 export default function Footer({ user }) {
-  const [stats, setStats] = useState(null);
-
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadStats() {
-      try {
-        const data = await fetchStatsDeduped();
-        if (!cancelled && data) {
-          setStats(data);
-        }
-      } catch {
-        // Keep footer clean if stats endpoint is temporarily unavailable
-      }
+    function sendPing() {
+      pingVisitDeduped().catch(() => {
+        // Ignore transient network failures for silent analytics pings
+      });
     }
 
-    loadStats();
-    const timer = setInterval(loadStats, 120_000);
+    sendPing();
+    if (!user) {
+      return undefined;
+    }
 
+    const timer = setInterval(sendPing, 120_000);
     return () => {
-      cancelled = true;
       clearInterval(timer);
     };
-  }, [user?.id]);
+  }, [user]);
 
   return (
     <footer className="border-top mt-5 py-3 text-muted small">
@@ -52,16 +38,7 @@ export default function Footer({ user }) {
         <span>Campus Event Hub — Samsun University</span>
 
         <div className="d-flex flex-wrap align-items-center gap-3">
-          {stats && (
-            <>
-              <span>
-                Total visits: <strong>{stats.totalVisits}</strong>
-              </span>
-              <span>
-                Online users: <strong>{stats.onlineUsers}</strong>
-              </span>
-            </>
-          )}
+          <span>Student events &amp; announcements</span>
           <a
             href="/sitemap.xml"
             target="_blank"

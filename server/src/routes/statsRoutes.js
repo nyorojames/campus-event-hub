@@ -1,8 +1,10 @@
 import { Router } from 'express';
-import { getSiteStats } from '../controllers/statsController.js';
+import { requireLogin, requireRole } from '../middleware/authMiddleware.js';
+import { getAdminStats, recordVisit } from '../controllers/statsController.js';
 
 const router = Router();
 
-router.get('/stats', getSiteStats);
+router.get('/visits/ping', recordVisit);
+router.get('/admin/stats', requireLogin, requireRole('admin'), getAdminStats);
 
 export default router;

@@ -15,6 +15,7 @@ const STAT_LABELS = [
 
 export default function AdminView() {
   const [counts, setCounts] = useState(null);
+  const [siteStats, setSiteStats] = useState(null);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [clubs, setClubs] = useState([]);
@@ -23,23 +24,32 @@ export default function AdminView() {
   const [error, setError] = useState('');
 
   const loadAdminData = useCallback(async () => {
-    const [overviewRes, campusesRes, categoriesRes, clubsRes, usersRes] =
-      await Promise.all([
-        apiFetch('/api/admin/overview'),
-        apiFetch('/api/campuses'),
-        apiFetch('/api/categories'),
-        apiFetch('/api/admin/clubs'),
-        apiFetch('/api/admin/users'),
-      ]);
+    const [
+      overviewRes,
+      statsRes,
+      campusesRes,
+      categoriesRes,
+      clubsRes,
+      usersRes,
+    ] = await Promise.all([
+      apiFetch('/api/admin/overview'),
+      apiFetch('/api/admin/stats'),
+      apiFetch('/api/campuses'),
+      apiFetch('/api/categories'),
+      apiFetch('/api/admin/clubs'),
+      apiFetch('/api/admin/users'),
+    ]);
 
     const [
       overviewData,
+      statsData,
       campusesData,
       categoriesData,
       clubsData,
       usersData,
     ] = await Promise.all([
       overviewRes.json(),
+      statsRes.json(),
       campusesRes.json(),
       categoriesRes.json(),
       clubsRes.json(),
@@ -48,6 +58,7 @@ export default function AdminView() {
 
     const failed = [
       [overviewRes, overviewData],
+      [statsRes, statsData],
       [campusesRes, campusesData],
       [categoriesRes, categoriesData],
       [clubsRes, clubsData],
@@ -59,6 +70,7 @@ export default function AdminView() {
     }
 
     setCounts(overviewData.counts);
+    setSiteStats(statsData);
     setCampuses(campusesData.campuses || []);
     setCategories(categoriesData.categories || []);
     setClubs(clubsData.clubs || []);
@@ -83,8 +95,23 @@ export default function AdminView() {
     }
 
     init();
+
+    const timer = setInterval(async () => {
+      try {
+        const res = await apiFetch('/api/admin/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) {
+          setSiteStats(data);
+        }
+      } catch {
+        // Keep last visible analytics snapshot on transient error
+      }
+    }, 60_000);
+
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, [loadAdminData]);
 
@@ -110,7 +137,7 @@ export default function AdminView() {
 
       {!loading && !error && counts && (
         <>
-          <Row className="g-3 mb-4">
+          <Row className="g-3 mb-3">
             {STAT_LABELS.map(({ key, label }) => (
               <Col key={key} xs={6} md={4} lg={2}>
                 <Card className="text-center shadow-sm h-100">
@@ -124,6 +151,41 @@ export default function AdminView() {
               </Col>
             ))}
           </Row>
+
+          {siteStats && (
+            <Row className="g-3 mb-4">
+              <Col xs={6} md={4} lg={3}>
+                <Card className="text-center border-secondary-subtle h-100">
+                  <Card.Body>
+                    <div className="h3 fw-semibold mb-1">
+                      {siteStats.totalVisits}
+                    </div>
+                    <div className="text-muted small">Total Visits</div>
+                  </Card.Body>
+                </Card>
+              </Col>
+              <Col xs={6} md={4} lg={3}>
+                <Card className="text-center border-secondary-subtle h-100">
+                  <Card.Body>
+                    <div className="h3 fw-semibold mb-1">
+                      {siteStats.todayVisits}
+                    </div>
+                    <div className="text-muted small">Today&apos;s Visits</div>
+                  </Card.Body>
+                </Card>
+              </Col>
+              <Col xs={12} md={4} lg={3}>
+                <Card className="text-center border-secondary-subtle h-100">
+                  <Card.Body>
+                    <div className="h3 fw-semibold mb-1">
+                      {siteStats.onlineUsers}
+                    </div>
+                    <div className="text-muted small">Online Users (5m)</div>
+                  </Card.Body>
+                </Card>
+              </Col>
+            </Row>
+          )}
 
           <Tabs
             defaultActiveKey="approval"
