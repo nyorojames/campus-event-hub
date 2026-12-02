@@ -96,5 +96,6 @@ Vite runs at `http://localhost:5173` and proxies `/api/*`, `/uploads/*`, and `/s
 - `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/SearchableSelect.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `campusBadge.js` shared campus badge mapping)
+- `docs/` — per-feature documentation (`docs/README.md` and `docs/01`–`11` feature guides covering architecture, auth, CSRF, slugify, approval workflow, gallery uploads, saved events, analytics/sitemap, and Admin/UI)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
-- `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and study notes
+- `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and oral-exam quick reference

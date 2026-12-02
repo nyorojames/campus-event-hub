@@ -1,0 +1,66 @@
+# 06 — Events, Announcements & Approval Flow
+
+## 1. Overview (What & Why)
+Events and announcements live in **one shared `posts` table**, differentiated by `type` (`'event'` vs. `'announcement'`), because both share the same author, club ownership, category/campus filters, URL slug rules, and admin moderation queue:
+- **Events (`type = 'event'`)** include `starts_at`, `venue`, and `open_to_non_members` and show on `/` and `/events/:slug`.
+- **Announcements (`type = 'announcement'`)** leave `starts_at` and `venue` as `NULL`, allow optional campus (`Belirli bir kampüs yok`), and show on `/announcements`, `/announcements/:slug`, and the homepage "Latest Announcements" strip.
+
+---
+
+## 2. Status Flow & Roles
+
+```text
+  [draft] ──(submit: owning club_rep or admin)──▶ [pending]
+                                                      │
+         ┌──(approve: admin only)─────────────────────┼──(reject with reason >= 5 chars: admin only)──┐
+         ▼                                                                                            ▼
+    [published]                                                                                  [rejected]
+         │                                                                                            │
+         └──────────────(edit: owning club_rep or admin)──▶ [pending] ◀──(edit/resubmit)──────────────┘
+```
+
+- **Why does editing a `published` post return it to `pending`?** So a club rep cannot get an innocent post approved and then silently alter it to unapproved content without re-review (`reviewed_by` and `rejection_reason` are cleared when reset to `pending`).
+- **Why can a rep NOT approve their own post?** Approval/rejection endpoints live under `/api/admin/posts/*` protected by `requireRole('admin')`, plus `WHERE status = 'pending'` in SQL/Sequelize.
+
+---
+
+## 3. API Endpoints
+
+| Endpoint | Method | Role / Guard | Purpose |
+| --- | --- | --- | --- |
+| `/api/events` | `GET` | Public | Upcoming published events from active clubs (`?campus=`, `?category=`) |
+| `/api/events/:slug` | `GET` | Public | Published event detail by slug |
+| `/api/announcements` | `GET` | Public | Published announcements (`?campus=`, `?category=`, `?limit=`) |
+| `/api/announcements/:slug` | `GET` | Public | Published announcement detail by slug |
+| `/api/rep/posts` | `GET` | `club_rep` / `admin` | All posts (`draft`, `pending`, `published`, `rejected`) for caller's managed clubs |
+| `/api/posts` | `POST` | `requireClubOwnership(getClubIdFromBody)` | Create post as `draft` or `pending` |
+| `/api/posts/:postId` | `PUT` | `requireClubOwnership(getClubIdFromPostParam)` | Update post; editing `published` post forces `status = 'pending'` |
+| `/api/posts/:postId/submit` | `POST` | `requireClubOwnership(getClubIdFromPostParam)` | Submit a `draft` or `rejected` post into `pending` |
+| `/api/admin/posts` | `GET` | `admin` | Moderation queue (`?status=pending\|published\|rejected\|draft\|all`) |
+| `/api/admin/posts/:postId/approve` | `POST` | `admin` | Transition `pending → published` and set `reviewed_by` |
+| `/api/admin/posts/:postId/reject` | `POST` | `admin` | Transition `pending → rejected`, save `rejection_reason` + `reviewed_by` |
+
+---
+
+## 4. Files & Responsibilities
+- `server/src/models/Post.js` — Schema, `type` & `status` `isIn` validations, and composite indexes (`idx_posts_public_events`, `idx_posts_club_status`, `idx_posts_status_created`)
+- `server/src/services/postService.js` — Queries for public feeds, rep lists, moderation queue, and atomic approve/reject updates
+- `server/src/controllers/postController.js` — Public handlers, rep create/edit/submit, admin approve/reject
+- `server/src/middleware/validators/postValidator.js` — Validation rules for creating, updating, filtering, and rejecting posts (`reason` 5–500 chars)
+- `server/src/routes/{event,announcement,post,rep,admin}Routes.js` — Mounted resource routers
+- `client/src/views/{HomeView,EventDetailView,AnnouncementsView,AnnouncementDetailView,RepPanelView}.jsx` — Public feeds/details & Club Panel host
+- `client/src/components/rep/{CreatePostForm,RepPostsList}.jsx` — Post creation/editing UI with campus pill selector
+- `client/src/components/admin/ApprovalQueue.jsx` — Admin approve/reject queue with required rejection reason input
+
+---
+
+## 5. Edge Cases & Validation
+- **Upcoming vs. past on public feeds:** `/api/events` shows upcoming published events sorted soonest-first and excludes posts belonging to inactive clubs (`clubs.is_active = false`).
+- **Separate tables vs. one `posts` table:** Splitting into separate `events` and `announcements` tables would duplicate foreign keys, approval endpoints, slug tables, and admin queues. One table avoids duplicating moderation logic.
+
+---
+
+## 6. 60-Second Oral-Exam Summary
+- **One `posts` table stores both events and announcements** using `type`, avoiding duplicate moderation workflows while leaving `starts_at`/`venue` `NULL` for announcements.
+- **State transitions are strictly enforced on Express:** owning `club_rep` can write `draft` or submit `pending`; only `admin` can move `pending → published/rejected`; editing a published post returns it to `pending`.
+- **Deactivated clubs automatically disappear from public feeds** (`WHERE clubs.is_active = true`) while keeping database history intact.
