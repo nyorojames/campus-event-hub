@@ -1,7 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import SearchableSelect from './SearchableSelect.jsx';
+
+const ROLE_BADGE_PROPS = {
+  student: { bg: 'secondary' },
+  club_rep: { bg: 'info', text: 'dark' },
+  admin: { bg: 'dark' },
+};
+
+const ROLE_FILTERS = ['all', 'student', 'club_rep', 'admin'];
 
 function formatJoinedDate(value, locale) {
   if (!value) return '';
@@ -17,22 +26,14 @@ export default function UsersManager({
   onChanged,
 }) {
   const { locale, t } = useLanguage();
-  const [roleDrafts, setRoleDrafts] = useState({});
+  const [userQuery, setUserQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [clubSelections, setClubSelections] = useState({});
   const [busyKey, setBusyKey] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    const nextDrafts = {};
-    for (const u of users) {
-      nextDrafts[u.id] = u.role;
-    }
-    setRoleDrafts(nextDrafts);
-  }, [users]);
-
-  async function handleSaveRole(targetUser) {
-    const nextRole = roleDrafts[targetUser.id] || targetUser.role;
+  async function handleRoleChange(targetUser, nextRole) {
     setError('');
     setSuccess('');
     setBusyKey(`role-${targetUser.id}`);
@@ -45,10 +46,6 @@ export default function UsersManager({
       });
       const data = await res.json();
       if (!res.ok) {
-        setRoleDrafts((prev) => ({
-          ...prev,
-          [targetUser.id]: targetUser.role,
-        }));
         throw new Error(data.error || `HTTP ${res.status}`);
       }
 
@@ -121,11 +118,53 @@ export default function UsersManager({
     }
   }
 
+  const normalizedQuery = userQuery.trim().toLocaleLowerCase('tr-TR');
+  const filteredUsers = users.filter((u) => {
+    if (roleFilter !== 'all' && u.role !== roleFilter) {
+      return false;
+    }
+    if (!normalizedQuery) return true;
+    const haystack = `${u.name || ''} ${u.email || ''}`.toLocaleLowerCase('tr-TR');
+    return haystack.includes(normalizedQuery);
+  });
+
   return (
     <Card className="shadow-sm">
       <Card.Body>
         <h2 className="h5 mb-1">{t('admin.users.heading')}</h2>
         <p className="text-muted small mb-3">{t('admin.users.subtitle')}</p>
+
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <Form.Control
+            type="search"
+            size="sm"
+            style={{ maxWidth: '280px' }}
+            placeholder={t('admin.users.searchPlaceholder')}
+            aria-label={t('admin.users.searchPlaceholder')}
+            value={userQuery}
+            onChange={(e) => setUserQuery(e.target.value)}
+          />
+
+          <div className="d-flex flex-wrap gap-1" role="group">
+            {ROLE_FILTERS.map((rf) => {
+              const selected = roleFilter === rf;
+              const label =
+                rf === 'all' ? t('admin.users.filterAll') : t(`roles.${rf}`);
+              return (
+                <Button
+                  key={rf}
+                  type="button"
+                  size="sm"
+                  variant={selected ? 'dark' : 'outline-secondary'}
+                  aria-pressed={selected}
+                  onClick={() => setRoleFilter(rf)}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
 
         {error && (
           <Alert variant="danger" role="alert">
@@ -141,6 +180,10 @@ export default function UsersManager({
         {users.length === 0 ? (
           <Alert variant="light" className="border mb-0" role="status">
             {t('admin.users.empty')}
+          </Alert>
+        ) : filteredUsers.length === 0 ? (
+          <Alert variant="light" className="border mb-0" role="status">
+            {t('admin.users.noMatches')}
           </Alert>
         ) : (
           <div
@@ -161,12 +204,21 @@ export default function UsersManager({
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
-                  const draftRole = roleDrafts[u.id] || u.role;
+                {filteredUsers.map((u) => {
+                  const isSelf = u.id === currentUserId;
+                  const roleBusy = busyKey === `role-${u.id}`;
+                  const badgeProps = ROLE_BADGE_PROPS[u.role] || {
+                    bg: 'secondary',
+                  };
                   const assignedIds = new Set((u.clubs || []).map((c) => c.id));
                   const availableClubs = clubs.filter(
                     (club) => !assignedIds.has(club.id)
                   );
+                  const clubOptions = availableClubs.map((club) => ({
+                    value: String(club.id),
+                    label: club.name,
+                    sublabel: club.campus_name || '',
+                  }));
                   const selectedClubId = clubSelections[u.id] || '';
                   const joinedLabel = formatJoinedDate(u.created_at, locale);
 
@@ -175,7 +227,7 @@ export default function UsersManager({
                       <th scope="row" className="fw-normal">
                         <div className="d-flex align-items-center flex-wrap gap-2">
                           <strong>{u.name}</strong>
-                          {u.id === currentUserId && (
+                          {isSelf && (
                             <Badge bg="dark">{t('admin.users.you')}</Badge>
                           )}
                         </div>
@@ -188,39 +240,35 @@ export default function UsersManager({
                       </th>
 
                       <td>
-                        <div className="d-flex align-items-center gap-2">
-                          <Form.Select
-                            size="sm"
-                            aria-label={`${t('admin.users.colRole')} — ${u.name}`}
-                            style={{ minWidth: '8.5rem' }}
-                            value={draftRole}
-                            onChange={(e) =>
-                              setRoleDrafts((prev) => ({
-                                ...prev,
-                                [u.id]: e.target.value,
-                              }))
-                            }
-                          >
-                            <option value="student">
-                              {t('roles.student')}
-                            </option>
-                            <option value="club_rep">
-                              {t('roles.club_rep')}
-                            </option>
-                            <option value="admin">{t('roles.admin')}</option>
-                          </Form.Select>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline-primary"
-                            disabled={
-                              draftRole === u.role ||
-                              busyKey === `role-${u.id}`
-                            }
-                            onClick={() => handleSaveRole(u)}
-                          >
-                            {t('common.save')}
-                          </Button>
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                          <Badge bg={badgeProps.bg} text={badgeProps.text}>
+                            {t(`roles.${u.role}`)}
+                          </Badge>
+
+                          {u.role !== 'admin' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline-dark"
+                              disabled={roleBusy}
+                              onClick={() => handleRoleChange(u, 'admin')}
+                            >
+                              {t('admin.users.makeAdmin')}
+                            </Button>
+                          )}
+
+                          {(u.role === 'club_rep' ||
+                            (u.role === 'admin' && !isSelf)) && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline-secondary"
+                              disabled={roleBusy}
+                              onClick={() => handleRoleChange(u, 'student')}
+                            >
+                              {t('admin.users.makeStudent')}
+                            </Button>
+                          )}
                         </div>
                       </td>
 
@@ -260,28 +308,23 @@ export default function UsersManager({
                         )}
 
                         {availableClubs.length > 0 && (
-                          <div className="d-flex align-items-center gap-2 mt-2">
-                            <Form.Select
-                              size="sm"
-                              aria-label={`${t('admin.users.colClubs')} — ${u.name}`}
-                              style={{ minWidth: '10rem' }}
-                              value={selectedClubId}
-                              onChange={(e) =>
-                                setClubSelections((prev) => ({
-                                  ...prev,
-                                  [u.id]: e.target.value,
-                                }))
-                              }
-                            >
-                              <option value="">
-                                {t('admin.users.assignPlaceholder')}
-                              </option>
-                              {availableClubs.map((club) => (
-                                <option key={club.id} value={club.id}>
-                                  {club.name}
-                                </option>
-                              ))}
-                            </Form.Select>
+                          <div className="d-flex align-items-start gap-2 mt-2">
+                            <div style={{ minWidth: '14rem', maxWidth: '20rem', flex: 1 }}>
+                              <SearchableSelect
+                                id={`user-club-search-${u.id}`}
+                                options={clubOptions}
+                                value={selectedClubId}
+                                onChange={(val) =>
+                                  setClubSelections((prev) => ({
+                                    ...prev,
+                                    [u.id]: val,
+                                  }))
+                                }
+                                placeholder={t('admin.users.assignPlaceholder')}
+                                ariaLabel={`${t('admin.users.colClubs')} — ${u.name}`}
+                                noResultsText={t('common.noSearchResults')}
+                              />
+                            </div>
                             <Button
                               type="button"
                               size="sm"

@@ -79,10 +79,11 @@ export default function CreatePostForm({
 
   function handleTypeChange(nextType) {
     setType(nextType);
-    if (nextType === 'event' && !campusId && clubId) {
+    if (nextType === 'event' && !campusId) {
       const club = clubs.find((c) => String(c.id) === clubId);
-      if (club?.campus_id) {
-        setCampusId(String(club.campus_id));
+      const fallbackCampusId = club?.campus_id || campuses[0]?.id;
+      if (fallbackCampusId) {
+        setCampusId(String(fallbackCampusId));
       }
     }
   }
@@ -233,32 +234,7 @@ export default function CreatePostForm({
               </Form.Group>
             </Col>
 
-            <Col md={3}>
-              <Form.Group controlId="post-campus">
-                <Form.Label>
-                  {type === 'announcement'
-                    ? t('rep.campusOptional')
-                    : t('common.campus')}
-                </Form.Label>
-                <Form.Select
-                  name="campusId"
-                  required={type === 'event'}
-                  value={campusId}
-                  onChange={(e) => setCampusId(e.target.value)}
-                >
-                  {type === 'announcement' && (
-                    <option value="">{t('rep.noCampus')}</option>
-                  )}
-                  {campuses.map((campus) => (
-                    <option key={campus.id} value={campus.id}>
-                      {campus.name}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            <Col md={3}>
+            <Col md={6}>
               <Form.Group controlId="post-category">
                 <Form.Label>{t('rep.categoryOptional')}</Form.Label>
                 <Form.Select
@@ -274,6 +250,44 @@ export default function CreatePostForm({
                   ))}
                 </Form.Select>
               </Form.Group>
+            </Col>
+
+            <Col xs={12}>
+              <fieldset>
+                <legend className="form-label mb-2 fs-6">
+                  {type === 'announcement'
+                    ? t('rep.campusOptional')
+                    : t('common.campus')}
+                </legend>
+                <div className="d-flex flex-wrap gap-2">
+                  {type === 'announcement' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={campusId === '' ? 'primary' : 'outline-secondary'}
+                      aria-pressed={campusId === ''}
+                      onClick={() => setCampusId('')}
+                    >
+                      {t('rep.noCampus')}
+                    </Button>
+                  )}
+                  {campuses.map((campus) => {
+                    const selected = String(campusId) === String(campus.id);
+                    return (
+                      <Button
+                        key={campus.id}
+                        type="button"
+                        size="sm"
+                        variant={selected ? 'primary' : 'outline-secondary'}
+                        aria-pressed={selected}
+                        onClick={() => setCampusId(String(campus.id))}
+                      >
+                        {campus.name}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </fieldset>
             </Col>
 
             <Col xs={12}>

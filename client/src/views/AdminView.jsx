@@ -7,6 +7,7 @@ import {
   Col,
   Row,
   Spinner,
+  Table,
 } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
@@ -160,18 +161,16 @@ export default function AdminView({ user, onLogout }) {
               type="button"
               variant="outline-info"
               size="sm"
+              className="fw-semibold"
               onClick={toggleLang}
+              title={
+                lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
+              }
               aria-label={
                 lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
               }
             >
-              <span className={lang === 'tr' ? 'fw-bold' : 'opacity-75'}>
-                TR
-              </span>
-              {' / '}
-              <span className={lang === 'en' ? 'fw-bold' : 'opacity-75'}>
-                EN
-              </span>
+              {lang.toUpperCase()}
             </Button>
             {user && (
               <span className="small text-light me-1">{user.name}</span>
@@ -261,10 +260,13 @@ export default function AdminView({ user, onLogout }) {
             <>
               {activeSection === 'overview' && (
                 <div>
-                  <Row className="g-3 mb-3">
+                  <h2 className="h6 text-uppercase text-muted mb-2">
+                    {t('admin.stat.platformHeading')}
+                  </h2>
+                  <Row className="g-3 mb-4">
                     {STAT_KEYS.map((key) => (
                       <Col key={key} xs={6} md={4} lg={2}>
-                        <Card className="text-center shadow-sm h-100">
+                        <Card className="text-center shadow-sm border-top border-primary border-3 h-100">
                           <Card.Body>
                             <div className="display-6 fw-semibold">
                               {counts[key]}
@@ -279,44 +281,49 @@ export default function AdminView({ user, onLogout }) {
                   </Row>
 
                   {siteStats && (
-                    <Row className="g-3 mb-4">
-                      <Col xs={6} md={4} lg={3}>
-                        <Card className="text-center border-secondary-subtle h-100">
-                          <Card.Body>
-                            <div className="h3 fw-semibold mb-1">
-                              {siteStats.totalVisits}
-                            </div>
-                            <div className="text-muted small">
-                              {t('admin.stat.totalVisits')}
-                            </div>
-                          </Card.Body>
-                        </Card>
-                      </Col>
-                      <Col xs={6} md={4} lg={3}>
-                        <Card className="text-center border-secondary-subtle h-100">
-                          <Card.Body>
-                            <div className="h3 fw-semibold mb-1">
-                              {siteStats.todayVisits}
-                            </div>
-                            <div className="text-muted small">
-                              {t('admin.stat.todayVisits')}
-                            </div>
-                          </Card.Body>
-                        </Card>
-                      </Col>
-                      <Col xs={12} md={4} lg={3}>
-                        <Card className="text-center border-secondary-subtle h-100">
-                          <Card.Body>
-                            <div className="h3 fw-semibold mb-1">
-                              {siteStats.onlineUsers}
-                            </div>
-                            <div className="text-muted small">
-                              {t('admin.stat.onlineUsers')}
-                            </div>
-                          </Card.Body>
-                        </Card>
-                      </Col>
-                    </Row>
+                    <>
+                      <h2 className="h6 text-uppercase text-muted mb-2">
+                        {t('admin.stat.visitsHeading')}
+                      </h2>
+                      <Row className="g-3 mb-4">
+                        <Col xs={6} md={4} lg={3}>
+                          <Card className="text-center border-secondary-subtle shadow-sm h-100">
+                            <Card.Body>
+                              <div className="h3 fw-semibold mb-1">
+                                {siteStats.totalVisits}
+                              </div>
+                              <div className="text-muted small">
+                                {t('admin.stat.totalVisits')}
+                              </div>
+                            </Card.Body>
+                          </Card>
+                        </Col>
+                        <Col xs={6} md={4} lg={3}>
+                          <Card className="text-center border-secondary-subtle shadow-sm h-100">
+                            <Card.Body>
+                              <div className="h3 fw-semibold mb-1">
+                                {siteStats.todayVisits}
+                              </div>
+                              <div className="text-muted small">
+                                {t('admin.stat.todayVisits')}
+                              </div>
+                            </Card.Body>
+                          </Card>
+                        </Col>
+                        <Col xs={12} md={4} lg={3}>
+                          <Card className="text-center border-secondary-subtle shadow-sm h-100">
+                            <Card.Body>
+                              <div className="h3 fw-semibold mb-1">
+                                {siteStats.onlineUsers}
+                              </div>
+                              <div className="text-muted small">
+                                {t('admin.stat.onlineUsers')}
+                              </div>
+                            </Card.Body>
+                          </Card>
+                        </Col>
+                      </Row>
+                    </>
                   )}
 
                   <Card className="shadow-sm">
@@ -375,12 +382,69 @@ export default function AdminView({ user, onLogout }) {
               )}
 
               {activeSection === 'campuses' && (
-                <StructureManager
-                  entityKey="campus"
-                  endpoint="/api/admin/campuses"
-                  items={campuses}
-                  onChanged={loadAdminData}
-                />
+                <Card className="shadow-sm">
+                  <Card.Body>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                      <h2 className="h5 mb-0">
+                        {t('admin.structure.campus.title')}
+                      </h2>
+                      <Badge bg="secondary">
+                        {t('admin.campuses.staticBadge')}
+                      </Badge>
+                    </div>
+
+                    <Alert variant="info" className="small mb-3">
+                      {t('admin.campuses.readOnlyNote')}
+                    </Alert>
+
+                    <div className="table-responsive border rounded bg-white">
+                      <Table bordered hover size="sm" className="align-middle mb-0">
+                        <thead className="table-light">
+                          <tr>
+                            <th scope="col">{t('common.name')}</th>
+                            <th scope="col">{t('common.slug')}</th>
+                            <th scope="col" className="text-end">
+                              {t('admin.campuses.clubCount')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {campuses.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={3}
+                                className="text-center text-muted py-3"
+                              >
+                                {t('admin.structure.campus.empty')}
+                              </td>
+                            </tr>
+                          ) : (
+                            campuses.map((campus) => {
+                              const campusClubsCount = clubs.filter(
+                                (c) => Number(c.campus_id) === Number(campus.id)
+                              ).length;
+                              return (
+                                <tr key={campus.id}>
+                                  <th scope="row" className="fw-semibold">
+                                    {campus.name}
+                                  </th>
+                                  <td>
+                                    <code>{campus.slug}</code>
+                                  </td>
+                                  <td className="text-end">
+                                    <Badge bg="info" text="dark">
+                                      {campusClubsCount}
+                                    </Badge>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </Table>
+                    </div>
+                  </Card.Body>
+                </Card>
               )}
 
               {activeSection === 'categories' && (

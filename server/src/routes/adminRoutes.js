@@ -21,11 +21,6 @@ import { updateUserRoleRules } from '../middleware/validators/userValidator.js';
 import { getAdminOverview } from '../controllers/accessController.js';
 import { getAdminStats } from '../controllers/statsController.js';
 import {
-  addCampus,
-  editCampus,
-  removeCampus,
-} from '../controllers/campusController.js';
-import {
   addCategory,
   editCategory,
   removeCategory,
@@ -55,17 +50,6 @@ router.use(requireLogin, requireRole('admin'));
 // Overview & analytics
 router.get('/overview', getAdminOverview);
 router.get('/stats', getAdminStats);
-
-// Campuses CRUD
-router.post('/campuses', campusOrCategoryRules, handleValidationErrors, addCampus);
-router.put(
-  '/campuses/:id',
-  idParamRule,
-  campusOrCategoryRules,
-  handleValidationErrors,
-  editCampus
-);
-router.delete('/campuses/:id', idParamRule, handleValidationErrors, removeCampus);
 
 // Categories CRUD
 router.post(

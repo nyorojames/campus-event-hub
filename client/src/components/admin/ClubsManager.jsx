@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import SearchableSelect from './SearchableSelect.jsx';
 
 export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const { t } = useLanguage();
   const nameInputRef = useRef(null);
 
+  const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
   const [campusId, setCampusId] = useState('');
@@ -14,6 +16,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const [instagramUrl, setInstagramUrl] = useState('');
   const [whatsappUrl, setWhatsappUrl] = useState('');
   const [isActive, setIsActive] = useState(true);
+
+  const [clubQuery, setClubQuery] = useState('');
+  const [campusFilter, setCampusFilter] = useState('all');
 
   const [submitting, setSubmitting] = useState(false);
   const [busyClubId, setBusyClubId] = useState(null);
@@ -43,6 +48,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setInstagramUrl('');
     setWhatsappUrl('');
     setIsActive(true);
+    setShowForm(false);
   }
 
   function startEdit(club) {
@@ -55,7 +61,8 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setInstagramUrl(club.instagram_url || '');
     setWhatsappUrl(club.whatsapp_url || '');
     setIsActive(Boolean(club.is_active));
-    nameInputRef.current?.focus();
+    setShowForm(true);
+    setTimeout(() => nameInputRef.current?.focus(), 0);
   }
 
   async function handleSubmit(e) {
@@ -229,6 +236,19 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     }
   }
 
+  const normalizedClubQuery = clubQuery.trim().toLocaleLowerCase('tr-TR');
+  const filteredClubs = clubs.filter((club) => {
+    if (
+      campusFilter !== 'all' &&
+      String(club.campus_id) !== String(campusFilter)
+    ) {
+      return false;
+    }
+    if (!normalizedClubQuery) return true;
+    const haystack = `${club.name || ''} ${club.campus_name || ''} ${club.description || ''}`.toLocaleLowerCase('tr-TR');
+    return haystack.includes(normalizedClubQuery);
+  });
+
   return (
     <div>
       {error && (
@@ -242,132 +262,205 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
         </Alert>
       )}
 
-      <Card className="mb-4 shadow-sm">
-        <Card.Body>
-          <h2 id="club-form-heading" className="h5 mb-3">
-            {editingId !== null ? t('admin.clubs.edit') : t('admin.clubs.add')}
-          </h2>
+      <Card className="mb-3 shadow-sm">
+        <Card.Body className="py-3">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div className="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+              <Form.Control
+                type="search"
+                size="sm"
+                style={{ maxWidth: '280px' }}
+                placeholder={t('admin.clubs.searchPlaceholder')}
+                aria-label={t('admin.clubs.searchPlaceholder')}
+                value={clubQuery}
+                onChange={(e) => setClubQuery(e.target.value)}
+              />
 
-          <Form
-            method="post"
-            aria-labelledby="club-form-heading"
-            onSubmit={handleSubmit}
-          >
-            <Row className="g-3">
-              <Col md={7}>
-                <Form.Group controlId="club-name">
-                  <Form.Label>{t('admin.clubs.nameLabel')}</Form.Label>
-                  <Form.Control
-                    ref={nameInputRef}
-                    type="text"
-                    name="name"
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    enterKeyHint="next"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              <Col md={5}>
-                <Form.Group controlId="club-campus">
-                  <Form.Label>{t('common.campus')}</Form.Label>
-                  <Form.Select
-                    name="campusId"
-                    required
-                    value={campusId}
-                    onChange={(e) => setCampusId(e.target.value)}
-                  >
-                    {campuses.length === 0 && (
-                      <option value="">
-                        {t('admin.clubs.noCampusesOption')}
-                      </option>
-                    )}
-                    {campuses.map((campus) => (
-                      <option key={campus.id} value={campus.id}>
-                        {campus.name}
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-
-              <Col xs={12}>
-                <Form.Group controlId="club-description">
-                  <Form.Label>{t('admin.clubs.descriptionLabel')}</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    name="description"
-                    maxLength={1000}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              <Col md={6}>
-                <Form.Group controlId="club-instagram">
-                  <Form.Label>{t('admin.clubs.instagramLabel')}</Form.Label>
-                  <Form.Control
-                    type="url"
-                    name="instagramUrl"
-                    placeholder="https://instagram.com/..."
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="next"
-                    value={instagramUrl}
-                    onChange={(e) => setInstagramUrl(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              <Col md={6}>
-                <Form.Group controlId="club-whatsapp">
-                  <Form.Label>{t('admin.clubs.whatsappLabel')}</Form.Label>
-                  <Form.Control
-                    type="url"
-                    name="whatsappUrl"
-                    placeholder="https://chat.whatsapp.com/..."
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="done"
-                    value={whatsappUrl}
-                    onChange={(e) => setWhatsappUrl(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              {editingId !== null && (
-                <Col xs={12}>
-                  <Form.Check
-                    type="checkbox"
-                    id="club-active"
-                    name="isActive"
-                    label={t('admin.clubs.activeCheck')}
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                  />
-                </Col>
-              )}
-
-              <Col xs={12} className="d-flex flex-wrap gap-2">
+              <div
+                className="d-flex flex-wrap gap-1"
+                role="group"
+                aria-label={t('home.campusAria')}
+              >
                 <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={submitting || campuses.length === 0}
+                  type="button"
+                  size="sm"
+                  variant={campusFilter === 'all' ? 'dark' : 'outline-secondary'}
+                  aria-pressed={campusFilter === 'all'}
+                  onClick={() => setCampusFilter('all')}
                 >
-                  {submitting
-                    ? t('common.saving')
-                    : editingId !== null
-                      ? t('admin.clubs.saveBtn')
-                      : t('admin.clubs.addBtn')}
+                  {t('common.allCampuses')}
                 </Button>
+                {campuses.map((campus) => {
+                  const selected = campusFilter === String(campus.id);
+                  return (
+                    <Button
+                      key={campus.id}
+                      type="button"
+                      size="sm"
+                      variant={selected ? 'dark' : 'outline-secondary'}
+                      aria-pressed={selected}
+                      onClick={() => setCampusFilter(String(campus.id))}
+                    >
+                      {campus.name}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              size="sm"
+              variant={showForm ? 'outline-secondary' : 'primary'}
+              onClick={() => {
+                if (showForm) {
+                  resetForm();
+                } else {
+                  setShowForm(true);
+                  setTimeout(() => nameInputRef.current?.focus(), 0);
+                }
+              }}
+            >
+              {showForm ? t('admin.clubs.hideForm') : t('admin.clubs.toggleAdd')}
+            </Button>
+          </div>
+        </Card.Body>
+      </Card>
+
+      {showForm && (
+        <Card className="mb-4 shadow-sm border-primary-subtle">
+          <Card.Body>
+            <h2 id="club-form-heading" className="h5 mb-3">
+              {editingId !== null ? t('admin.clubs.edit') : t('admin.clubs.add')}
+            </h2>
+
+            <Form
+              method="post"
+              aria-labelledby="club-form-heading"
+              onSubmit={handleSubmit}
+            >
+              <Row className="g-3">
+                <Col md={7}>
+                  <Form.Group controlId="club-name">
+                    <Form.Label>{t('admin.clubs.nameLabel')}</Form.Label>
+                    <Form.Control
+                      ref={nameInputRef}
+                      type="text"
+                      name="name"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      enterKeyHint="next"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={5}>
+                  <fieldset>
+                    <legend className="form-label mb-2 fs-6">
+                      {t('common.campus')}
+                    </legend>
+                    {campuses.length === 0 ? (
+                      <span className="text-muted small">
+                        {t('admin.clubs.noCampusesOption')}
+                      </span>
+                    ) : (
+                      <div className="d-flex flex-wrap gap-2">
+                        {campuses.map((campus) => {
+                          const selected = String(campusId) === String(campus.id);
+                          return (
+                            <Button
+                              key={campus.id}
+                              type="button"
+                              size="sm"
+                              variant={selected ? 'primary' : 'outline-secondary'}
+                              aria-pressed={selected}
+                              onClick={() => setCampusId(String(campus.id))}
+                            >
+                              {campus.name}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </fieldset>
+                </Col>
+
+                <Col xs={12}>
+                  <Form.Group controlId="club-description">
+                    <Form.Label>{t('admin.clubs.descriptionLabel')}</Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={2}
+                      name="description"
+                      maxLength={1000}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={6}>
+                  <Form.Group controlId="club-instagram">
+                    <Form.Label>{t('admin.clubs.instagramLabel')}</Form.Label>
+                    <Form.Control
+                      type="url"
+                      name="instagramUrl"
+                      placeholder="https://instagram.com/..."
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      value={instagramUrl}
+                      onChange={(e) => setInstagramUrl(e.target.value)}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={6}>
+                  <Form.Group controlId="club-whatsapp">
+                    <Form.Label>{t('admin.clubs.whatsappLabel')}</Form.Label>
+                    <Form.Control
+                      type="url"
+                      name="whatsappUrl"
+                      placeholder="https://chat.whatsapp.com/..."
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      enterKeyHint="done"
+                      value={whatsappUrl}
+                      onChange={(e) => setWhatsappUrl(e.target.value)}
+                    />
+                  </Form.Group>
+                </Col>
+
                 {editingId !== null && (
+                  <Col xs={12}>
+                    <Form.Check
+                      type="checkbox"
+                      id="club-active"
+                      name="isActive"
+                      label={t('admin.clubs.activeCheck')}
+                      checked={isActive}
+                      onChange={(e) => setIsActive(e.target.checked)}
+                    />
+                  </Col>
+                )}
+
+                <Col xs={12} className="d-flex flex-wrap gap-2">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={submitting || campuses.length === 0 || !campusId}
+                  >
+                    {submitting
+                      ? t('common.saving')
+                      : editingId !== null
+                        ? t('admin.clubs.saveBtn')
+                        : t('admin.clubs.addBtn')}
+                  </Button>
                   <Button
                     type="button"
                     variant="outline-secondary"
@@ -376,22 +469,33 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                   >
                     {t('common.cancel')}
                   </Button>
-                )}
-              </Col>
-            </Row>
-          </Form>
-        </Card.Body>
-      </Card>
+                </Col>
+              </Row>
+            </Form>
+          </Card.Body>
+        </Card>
+      )}
 
       <div className="d-flex flex-column gap-3">
         {clubs.length === 0 && (
           <Alert variant="info">{t('admin.clubs.empty')}</Alert>
         )}
 
-        {clubs.map((club) => {
+        {clubs.length > 0 && filteredClubs.length === 0 && (
+          <Alert variant="light" className="border">
+            {t('admin.clubs.noMatches')}
+          </Alert>
+        )}
+
+        {filteredClubs.map((club) => {
           const reps = club.reps || [];
           const assignedIds = new Set(reps.map((r) => r.id));
           const availableUsers = users.filter((u) => !assignedIds.has(u.id));
+          const userOptions = availableUsers.map((u) => ({
+            value: String(u.id),
+            label: u.name,
+            sublabel: `${u.email} · ${t(`roles.${u.role}`)}`,
+          }));
           const selectedUserId = selectedRepByClub[club.id] || '';
           const clubBusy = busyClubId === club.id;
 
@@ -500,28 +604,23 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                     </div>
                   )}
 
-                  <div className="d-flex flex-wrap gap-2 align-items-center">
-                    <Form.Select
-                      size="sm"
-                      style={{ maxWidth: '360px' }}
-                      aria-label={t('admin.clubs.selectUserPlaceholder')}
-                      value={selectedUserId}
-                      onChange={(e) =>
-                        setSelectedRepByClub((prev) => ({
-                          ...prev,
-                          [club.id]: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">
-                        {t('admin.clubs.selectUserPlaceholder')}
-                      </option>
-                      {availableUsers.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.email}) — {t(`roles.${u.role}`)}
-                        </option>
-                      ))}
-                    </Form.Select>
+                  <div className="d-flex flex-wrap gap-2 align-items-start">
+                    <div style={{ flex: '1 1 280px', maxWidth: '380px' }}>
+                      <SearchableSelect
+                        id={`club-rep-search-${club.id}`}
+                        options={userOptions}
+                        value={selectedUserId}
+                        onChange={(val) =>
+                          setSelectedRepByClub((prev) => ({
+                            ...prev,
+                            [club.id]: val,
+                          }))
+                        }
+                        placeholder={t('admin.clubs.selectUserPlaceholder')}
+                        ariaLabel={`${t('admin.clubs.selectUserPlaceholder')} — ${club.name}`}
+                        noResultsText={t('common.noSearchResults')}
+                      />
+                    </div>
 
                     <Button
                       type="button"
@@ -537,6 +636,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                         : t('admin.clubs.assignRep')}
                       <span className="visually-hidden"> — {club.name}</span>
                     </Button>
+                  </div>
+                  <div className="form-text mt-1">
+                    {t('admin.clubs.repAutoPromoteHint')}
                   </div>
                 </div>
               </Card.Body>

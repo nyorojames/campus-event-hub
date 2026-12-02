@@ -50,6 +50,11 @@ npm test
 npm run dev
 ```
 
+`npm run seed` idempotently populates all 10 tables (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 11 events/announcements, 3 photo albums with 6 local SVG images, 6 saved events, and 10 days of visit counts). Demo login password for seeded accounts (`Samsun2026!`):
+- Admin: `admin@samsun.edu.tr`
+- Club Rep: `zeynep.kaya@samsun.edu.tr`
+- Student: `burak.sahin@samsun.edu.tr`
+
 Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/health` → `{ "ok": true, "time": "..." }` from PostgreSQL
 - `GET /api/csrf-token` → sets signed `HttpOnly` CSRF cookie and returns `{ "csrfToken": "..." }` (required in `X-CSRF-Token` header on all `POST`/`PUT`/`PATCH`/`DELETE` requests)
@@ -61,7 +66,7 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/visits/ping` (`204` silent daily visitor cookie tracker), `GET /sitemap.xml` (dynamic XML sitemap)
 - `GET /api/saved-events`, `POST /api/saved-events/:postId`, `DELETE /api/saved-events/:postId` (login + CSRF required)
 - `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
-- `GET /api/admin/overview`, `GET /api/admin/stats`, `/api/admin/campuses`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
+- `GET /api/admin/overview`, `GET /api/admin/stats`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
 
 ## 4. Start the frontend (`client/`)
 
@@ -83,12 +88,12 @@ Vite runs at `http://localhost:5173` and proxies `/api/*`, `/uploads/*`, and `/s
 - `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
 - `server/src/routes/` — resource-mounted Express routers (`healthRoutes.js`, `authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`)
 - `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), auth rate limiting (`rateLimitMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), visit/session activity tracking (`visitMiddleware.js`), and `express-validator` rules (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`, `userValidator.js`)
-- `server/src/utils/` — server utilities (`slugify.js` with Turkish-safe auto-slug generation for campuses, categories, and clubs, `dbErrors.js`)
+- `server/src/utils/` — server utilities (`slugify.js` with Turkish-safe auto-slug generation for categories, clubs, posts, and albums, `dbErrors.js`)
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
-- `client/src/i18n/` — bilingual Turkish-default localization (`translations.js` dictionary, `LanguageContext.jsx` persisted `TR / EN` context)
+- `client/src/i18n/` — bilingual Turkish-default localization (`translations.js` dictionary, `LanguageContext.jsx` persisted `TR` / `EN` short-code context)
 - `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
-- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/SearchableSelect.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `campusBadge.js` shared campus badge mapping)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram

@@ -86,18 +86,16 @@ export default function Navbar({
                 type="button"
                 variant="outline-warning"
                 size="sm"
+                className="fw-semibold"
                 onClick={toggleLang}
+                title={
+                  lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
+                }
                 aria-label={
                   lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
                 }
               >
-                <span className={lang === 'tr' ? 'fw-bold' : 'opacity-75'}>
-                  TR
-                </span>
-                {' / '}
-                <span className={lang === 'en' ? 'fw-bold' : 'opacity-75'}>
-                  EN
-                </span>
+                {lang.toUpperCase()}
               </Button>
 
               {!authLoading &&
