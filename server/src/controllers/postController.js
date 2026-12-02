@@ -4,6 +4,8 @@ import {
   findAdminPosts,
   findPostById,
   findPostsForRep,
+  findPublishedEventBySlug,
+  findUpcomingPublishedEvents,
   postSlugExists,
   rejectPost,
   submitPost,
@@ -204,5 +206,51 @@ export async function rejectPostHandler(req, res) {
   } catch (err) {
     console.error('Reject post failed:', err.message);
     return res.status(500).json({ error: 'Failed to reject post' });
+  }
+}
+
+/** Public list of upcoming published events (filterable by campus & category slug). */
+export async function listPublicEvents(req, res) {
+  const campusSlug =
+    typeof req.query.campus === 'string' && req.query.campus.trim()
+      ? req.query.campus.trim().toLowerCase()
+      : null;
+  const categorySlug =
+    typeof req.query.category === 'string' && req.query.category.trim()
+      ? req.query.category.trim().toLowerCase()
+      : null;
+
+  try {
+    const events = await findUpcomingPublishedEvents({
+      campusSlug,
+      categorySlug,
+    });
+    return res.json({ events });
+  } catch (err) {
+    console.error('List public events failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load events' });
+  }
+}
+
+/** Public detail endpoint for a published event fetched by its URL slug. */
+export async function getPublicEventBySlug(req, res) {
+  const slug =
+    typeof req.params.slug === 'string'
+      ? req.params.slug.trim().toLowerCase()
+      : '';
+
+  if (!slug) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
+
+  try {
+    const event = await findPublishedEventBySlug(slug);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    return res.json({ event });
+  } catch (err) {
+    console.error('Get public event failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load event' });
   }
 }

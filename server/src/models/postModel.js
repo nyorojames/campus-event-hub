@@ -229,3 +229,76 @@ export async function rejectPost({ postId, reviewerId, reason }) {
   }
   return findPostById(result.rows[0].id);
 }
+
+const PUBLIC_EVENT_SELECT = `
+  SELECT p.id,
+         p.type,
+         p.title,
+         p.slug,
+         p.body,
+         p.starts_at,
+         p.venue,
+         p.open_to_non_members,
+         p.created_at,
+         c.id AS club_id,
+         c.name AS club_name,
+         c.slug AS club_slug,
+         c.description AS club_description,
+         c.instagram_url AS club_instagram_url,
+         c.whatsapp_url AS club_whatsapp_url,
+         ca.id AS campus_id,
+         ca.name AS campus_name,
+         ca.slug AS campus_slug,
+         cat.id AS category_id,
+         cat.name AS category_name,
+         cat.slug AS category_slug
+  FROM posts p
+  INNER JOIN clubs c ON c.id = p.club_id
+  LEFT JOIN campuses ca ON ca.id = p.campus_id
+  LEFT JOIN categories cat ON cat.id = p.category_id
+`;
+
+/** List upcoming published events for active clubs, sorted soonest-first. */
+export async function findUpcomingPublishedEvents({
+  campusSlug = null,
+  categorySlug = null,
+} = {}) {
+  const conditions = [
+    "p.type = 'event'",
+    "p.status = 'published'",
+    'c.is_active = TRUE',
+    'p.starts_at >= NOW()',
+  ];
+  const params = [];
+
+  if (campusSlug) {
+    params.push(campusSlug);
+    conditions.push(`ca.slug = $${params.length}`);
+  }
+
+  if (categorySlug) {
+    params.push(categorySlug);
+    conditions.push(`cat.slug = $${params.length}`);
+  }
+
+  const result = await pool.query(
+    `${PUBLIC_EVENT_SELECT}
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY p.starts_at ASC, p.id ASC`,
+    params
+  );
+  return result.rows;
+}
+
+/** Look up a single published event (including past published events) by its URL slug. */
+export async function findPublishedEventBySlug(slug) {
+  const result = await pool.query(
+    `${PUBLIC_EVENT_SELECT}
+     WHERE p.type = 'event'
+       AND p.status = 'published'
+       AND c.is_active = TRUE
+       AND p.slug = $1`,
+    [slug]
+  );
+  return result.rows[0] || null;
+}
