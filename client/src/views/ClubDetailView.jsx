@@ -3,6 +3,7 @@ import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import SaveEventButton from '../components/SaveEventButton.jsx';
 
 function truncateText(text, maxLength = 140) {
   if (!text) {
@@ -42,7 +43,11 @@ function formatShortDate(value) {
   });
 }
 
-export default function ClubDetailView() {
+export default function ClubDetailView({
+  user = null,
+  savedEventIds = new Set(),
+  onToggleSave,
+}) {
   const { slug } = useParams();
   const [club, setClub] = useState(null);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
@@ -271,7 +276,7 @@ export default function ClubDetailView() {
 
                         <Card.Footer
                           as="footer"
-                          className="bg-transparent border-top-0 pt-0"
+                          className="bg-transparent border-top-0 pt-0 d-flex flex-wrap justify-content-between align-items-center gap-2"
                         >
                           <Link
                             to={`/events/${event.slug}`}
@@ -283,6 +288,14 @@ export default function ClubDetailView() {
                               for {event.title}
                             </span>
                           </Link>
+
+                          <SaveEventButton
+                            eventId={event.id}
+                            eventTitle={event.title}
+                            user={user}
+                            isSaved={savedEventIds.has(event.id)}
+                            onToggle={onToggleSave}
+                          />
                         </Card.Footer>
                       </Card>
                     </Col>

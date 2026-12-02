@@ -14,12 +14,14 @@ import ClubsView from './views/ClubsView.jsx';
 import ClubDetailView from './views/ClubDetailView.jsx';
 import AlbumDetailView from './views/AlbumDetailView.jsx';
 import EventDetailView from './views/EventDetailView.jsx';
+import SavedEventsView from './views/SavedEventsView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [savedEventIds, setSavedEventIds] = useState(() => new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -49,11 +51,62 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user) {
+      setSavedEventIds(new Set());
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    async function loadSavedIds() {
+      try {
+        const res = await apiFetch('/api/saved-events');
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            setSavedEventIds(new Set(data.savedIds || []));
+          }
+        }
+      } catch {
+        // Leave saved bookmarks empty if lookup fails
+      }
+    }
+
+    loadSavedIds();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  async function handleToggleSaveEvent(postId) {
+    const currentlySaved = savedEventIds.has(postId);
+    const res = await apiFetch(`/api/saved-events/${postId}`, {
+      method: currentlySaved ? 'DELETE' : 'POST',
+    });
+    if (!res.ok) {
+      return currentlySaved;
+    }
+
+    const nextSaved = !currentlySaved;
+    setSavedEventIds((prev) => {
+      const next = new Set(prev);
+      if (nextSaved) {
+        next.add(postId);
+      } else {
+        next.delete(postId);
+      }
+      return next;
+    });
+    return nextSaved;
+  }
+
   async function handleLogout() {
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } finally {
       clearCsrfToken();
+      setSavedEventIds(new Set());
       setUser(null);
     }
   }
@@ -63,21 +116,61 @@ export default function App() {
       <Navbar
         user={user}
         authLoading={authLoading}
+        savedCount={savedEventIds.size}
         onLogout={handleLogout}
       />
 
       <Container as="main" className="flex-grow-1">
         <Routes>
-          <Route path="/" element={<HomeView />} />
-          <Route path="/events/:slug" element={<EventDetailView />} />
+          <Route
+            path="/"
+            element={
+              <HomeView
+                user={user}
+                savedEventIds={savedEventIds}
+                onToggleSave={handleToggleSaveEvent}
+              />
+            }
+          />
+          <Route
+            path="/events/:slug"
+            element={
+              <EventDetailView
+                user={user}
+                savedEventIds={savedEventIds}
+                onToggleSave={handleToggleSaveEvent}
+              />
+            }
+          />
           <Route path="/announcements" element={<AnnouncementsView />} />
           <Route
             path="/announcements/:slug"
             element={<AnnouncementDetailView />}
           />
           <Route path="/clubs" element={<ClubsView />} />
-          <Route path="/clubs/:slug" element={<ClubDetailView />} />
+          <Route
+            path="/clubs/:slug"
+            element={
+              <ClubDetailView
+                user={user}
+                savedEventIds={savedEventIds}
+                onToggleSave={handleToggleSaveEvent}
+              />
+            }
+          />
           <Route path="/albums/:slug" element={<AlbumDetailView />} />
+          <Route
+            path="/saved"
+            element={
+              <ProtectedRoute user={user} authLoading={authLoading}>
+                <SavedEventsView
+                  user={user}
+                  savedEventIds={savedEventIds}
+                  onToggleSave={handleToggleSaveEvent}
+                />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/login"
             element={<LoginView user={user} onAuthSuccess={setUser} />}
@@ -113,7 +206,7 @@ export default function App() {
         </Routes>
       </Container>
 
-      <Footer />
+      <Footer user={user} />
     </div>
   );
 }

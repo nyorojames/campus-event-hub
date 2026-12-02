@@ -12,6 +12,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import SaveEventButton from '../components/SaveEventButton.jsx';
 
 function truncateText(text, maxLength = 140) {
   if (!text) {
@@ -51,7 +52,11 @@ function formatShortDate(value) {
   });
 }
 
-export default function HomeView() {
+export default function HomeView({
+  user = null,
+  savedEventIds = new Set(),
+  onToggleSave,
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCampus = searchParams.get('campus') || '';
   const selectedCategory = searchParams.get('category') || '';
@@ -356,7 +361,10 @@ export default function HomeView() {
                     )}
                   </Card.Body>
 
-                  <Card.Footer as="footer" className="bg-transparent border-top-0 pt-0">
+                  <Card.Footer
+                    as="footer"
+                    className="bg-transparent border-top-0 pt-0 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                  >
                     <Link
                       to={`/events/${event.slug}`}
                       className="btn btn-outline-primary btn-sm"
@@ -364,6 +372,14 @@ export default function HomeView() {
                       View details
                       <span className="visually-hidden"> for {event.title}</span>
                     </Link>
+
+                    <SaveEventButton
+                      eventId={event.id}
+                      eventTitle={event.title}
+                      user={user}
+                      isSaved={savedEventIds.has(event.id)}
+                      onToggle={onToggleSave}
+                    />
                   </Card.Footer>
                 </Card>
               </Col>

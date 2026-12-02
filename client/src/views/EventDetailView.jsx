@@ -3,6 +3,7 @@ import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
+import SaveEventButton from '../components/SaveEventButton.jsx';
 
 function formatEventDate(value) {
   if (!value) {
@@ -29,7 +30,11 @@ function splitParagraphs(text) {
     .filter(Boolean);
 }
 
-export default function EventDetailView() {
+export default function EventDetailView({
+  user = null,
+  savedEventIds = new Set(),
+  onToggleSave,
+}) {
   const { slug } = useParams();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -146,7 +151,17 @@ export default function EventDetailView() {
                 {isPast && <Badge bg="dark">Past event</Badge>}
               </div>
 
-              <h1 className="mb-3">{event.title}</h1>
+              <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <h1 className="mb-0">{event.title}</h1>
+                <SaveEventButton
+                  eventId={event.id}
+                  eventTitle={event.title}
+                  user={user}
+                  isSaved={savedEventIds.has(event.id)}
+                  onToggle={onToggleSave}
+                  label="Save event"
+                />
+              </div>
 
               <Card className="mb-4">
                 <Card.Body>

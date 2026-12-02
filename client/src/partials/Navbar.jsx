@@ -7,7 +7,12 @@ import {
 } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 
-export default function Navbar({ user, authLoading, onLogout }) {
+export default function Navbar({
+  user,
+  authLoading,
+  savedCount = 0,
+  onLogout,
+}) {
   return (
     <BootstrapNavbar bg="dark" variant="dark" expand="md" className="mb-4">
       <Container>
@@ -26,6 +31,16 @@ export default function Navbar({ user, authLoading, onLogout }) {
             <Nav.Link as={Link} to="/clubs">
               Clubs
             </Nav.Link>
+            {user && (
+              <Nav.Link as={Link} to="/saved">
+                Saved Events
+                {savedCount > 0 && (
+                  <Badge bg="light" text="dark" className="ms-1">
+                    {savedCount}
+                  </Badge>
+                )}
+              </Nav.Link>
+            )}
             {user && (user.role === 'club_rep' || user.role === 'admin') && (
               <Nav.Link as={Link} to="/rep">
                 Club Panel
