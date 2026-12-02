@@ -9,14 +9,15 @@ Event-first, multi-campus hub for Samsun University (Express MVC + PostgreSQL + 
 
 ## 1. Create and initialize the database
 
-Open PowerShell, create the `campus_hub` database, and apply `schema.sql`:
+Open PowerShell and create the `campus_hub` database:
 
 ```powershell
 psql -U postgres -c "CREATE DATABASE campus_hub;"
-psql -U postgres -d campus_hub -f schema.sql
 ```
 
-Verify that the 10 schema tables exist (the `session` table is auto-created by `connect-pg-simple` on first login/register):
+You do **not** need to apply `schema.sql` manually: Sequelize (`sequelize.sync()`) automatically creates any missing schema tables (`CREATE TABLE IF NOT EXISTS`) when you run `npm run seed` or start the backend (`npm run dev`). (`schema.sql` remains in the repo as reference SQL DDL, and `connect-pg-simple` auto-creates the `session` table on the first login/register.)
+
+Verify that the 10 schema tables exist:
 
 ```powershell
 psql -U postgres -d campus_hub -c "\dt"
@@ -76,12 +77,12 @@ Vite runs at `http://localhost:5173` and proxies `/api/*`, `/uploads/*`, and `/s
 
 ## Project structure (MVC)
 
-- `server/src/models/` — plain `pg` SQL queries (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`, `campusModel.js`, `categoryModel.js`, `clubModel.js`, `postModel.js`, `albumModel.js`, `statsModel.js`, `sitemapModel.js`, `savedEventModel.js`)
+- `server/src/db/` — Sequelize PostgreSQL instance (`sequelize.js`), Sequelize models & associations (`models/*.js`, `models/index.js`), idempotent seed script (`seed.js`), and `pg.Pool` (`pool.js`, used solely by `connect-pg-simple` for sessions)
+- `server/src/models/` — Sequelize ORM data-access & transaction layer (`healthModel.js`, `userModel.js`, `clubRepModel.js`, `adminModel.js`, `campusModel.js`, `categoryModel.js`, `clubModel.js`, `postModel.js`, `albumModel.js`, `statsModel.js`, `sitemapModel.js`, `savedEventModel.js`)
 - `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
-- `server/src/routes/` — thin route mappings (`healthRoutes.js`, `authRoutes.js`, `accessRoutes.js`, `csrfRoutes.js`, `structureRoutes.js`, `clubRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `statsRoutes.js`, `sitemapRoutes.js`, `savedEventRoutes.js`, `userRoutes.js`)
-- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), visit/session activity tracking (`visitMiddleware.js`), and validators (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`, `userValidator.js`)
-- `server/src/utils/` — server utilities (`slugify.js`)
-- `server/src/db/` — PostgreSQL connection pool (`pool.js`) and idempotent seed script (`seed.js`)
+- `server/src/routes/` — resource-mounted Express routers (`healthRoutes.js`, `authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`)
+- `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), visit/session activity tracking (`visitMiddleware.js`), and `express-validator` rules (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`, `userValidator.js`)
+- `server/src/utils/` — server utilities (`slugify.js`, `dbErrors.js`)
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
 - `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
