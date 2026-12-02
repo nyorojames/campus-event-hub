@@ -1,9 +1,11 @@
 import {
   findAllCampuses,
+  campusSlugExists,
   createCampus,
   updateCampus,
   deleteCampus,
 } from '../services/campusService.js';
+import { generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,
   isRestrictViolation,
@@ -22,9 +24,14 @@ export async function listCampuses(req, res) {
 }
 
 export async function addCampus(req, res) {
-  const { name, slug } = req.body;
+  const { name } = req.body;
 
   try {
+    const slug =
+      req.body.slug ||
+      (await generateUniqueSlug(name, campusSlugExists, {
+        fallback: 'campus',
+      }));
     const campus = await createCampus({ name, slug });
     return res.status(201).json({ campus });
   } catch (err) {
@@ -42,7 +49,8 @@ export async function addCampus(req, res) {
 }
 
 export async function editCampus(req, res) {
-  const { name, slug } = req.body;
+  const { name } = req.body;
+  const slug = req.body.slug || undefined;
 
   try {
     const campus = await updateCampus(req.params.id, { name, slug });

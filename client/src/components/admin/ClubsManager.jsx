@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 
-const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
-
 export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const nameInputRef = useRef(null);
 
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
   const [campusId, setCampusId] = useState('');
   const [description, setDescription] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
@@ -39,7 +36,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   function resetForm() {
     setEditingId(null);
     setName('');
-    setSlug('');
     setCampusId(campuses[0] ? String(campuses[0].id) : '');
     setDescription('');
     setInstagramUrl('');
@@ -52,7 +48,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setSuccess('');
     setEditingId(club.id);
     setName(club.name);
-    setSlug(club.slug);
     setCampusId(String(club.campus_id));
     setDescription(club.description || '');
     setInstagramUrl(club.instagram_url || '');
@@ -74,7 +69,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     try {
       const payload = {
         name,
-        slug,
         campusId: Number(campusId),
         description,
         instagramUrl,
@@ -248,7 +242,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
             onSubmit={handleSubmit}
           >
             <Row className="g-3">
-              <Col md={5}>
+              <Col md={7}>
                 <Form.Group controlId="club-name">
                   <Form.Label>Club name</Form.Label>
                   <Form.Control
@@ -265,31 +259,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                 </Form.Group>
               </Col>
 
-              <Col md={4}>
-                <Form.Group controlId="club-slug">
-                  <Form.Label>Slug</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="slug"
-                    required
-                    minLength={2}
-                    maxLength={80}
-                    pattern={SLUG_PATTERN}
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="next"
-                    aria-describedby="club-slug-help"
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                  />
-                  <Form.Text id="club-slug-help" muted>
-                    Lowercase letters, numbers, and hyphens.
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-
-              <Col md={3}>
+              <Col md={5}>
                 <Form.Group controlId="club-campus">
                   <Form.Label>Campus</Form.Label>
                   <Form.Select

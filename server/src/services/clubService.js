@@ -114,6 +114,16 @@ export async function findAllClubsAdmin() {
   return clubs.map((club) => formatClub(club, { includeReps: true }));
 }
 
+/** Check whether a club slug already exists in PostgreSQL. */
+export async function clubSlugExists(slug) {
+  const row = await Club.findOne({
+    where: { slug },
+    attributes: ['id'],
+    raw: true,
+  });
+  return Boolean(row);
+}
+
 /** Insert a new club and return the full admin record (including empty reps list). */
 export async function createClub({
   name,
@@ -134,7 +144,7 @@ export async function createClub({
   return findClubByIdAdmin(created.id);
 }
 
-/** Update an existing club's details, returning null if not found. */
+/** Update an existing club's details (keeping slug stable unless provided), returning null if not found. */
 export async function updateClub(
   id,
   { name, slug, description, campusId, instagramUrl, whatsappUrl, isActive }
@@ -145,7 +155,9 @@ export async function updateClub(
   }
 
   club.name = name;
-  club.slug = slug;
+  if (slug) {
+    club.slug = slug;
+  }
   club.description = description;
   club.campus_id = campusId;
   club.instagram_url = instagramUrl;

@@ -32,8 +32,9 @@ export const clubRules = [
     .isLength({ min: 2, max: 120 })
     .withMessage('Club name must be between 2 and 120 characters'),
   body('slug')
+    .optional({ values: 'falsy' })
     .isString()
-    .withMessage('Slug is required')
+    .withMessage('Slug must be text')
     .trim()
     .toLowerCase()
     .isLength({ min: 2, max: 80 })

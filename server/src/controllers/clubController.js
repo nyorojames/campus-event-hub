@@ -3,6 +3,7 @@ import {
   findPublicClubs,
   findPublicClubBySlug,
   findAllClubsAdmin,
+  clubSlugExists,
   createClub,
   updateClub,
   setClubActive,
@@ -15,6 +16,7 @@ import {
   findUpcomingPublishedEventsByClubId,
 } from '../services/postService.js';
 import { findPublicAlbumsByClubId } from '../services/albumService.js';
+import { generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,
   isForeignKeyViolation,
@@ -89,10 +91,14 @@ export async function listAdminUsers(req, res) {
 }
 
 export async function addClub(req, res) {
-  const { name, slug, description, campusId, instagramUrl, whatsappUrl } =
-    req.body;
+  const { name, description, campusId, instagramUrl, whatsappUrl } = req.body;
 
   try {
+    const slug =
+      req.body.slug ||
+      (await generateUniqueSlug(name, clubSlugExists, {
+        fallback: 'club',
+      }));
     const club = await createClub({
       name,
       slug,
@@ -120,8 +126,8 @@ export async function addClub(req, res) {
 }
 
 export async function editClub(req, res) {
-  const { name, slug, description, campusId, instagramUrl, whatsappUrl } =
-    req.body;
+  const { name, description, campusId, instagramUrl, whatsappUrl } = req.body;
+  const slug = req.body.slug || undefined;
   const isActive = req.body.isActive ?? true;
 
   try {

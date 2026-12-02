@@ -18,13 +18,23 @@ export async function findCategoryById(id) {
   return category || null;
 }
 
+/** Check whether a category slug already exists in PostgreSQL. */
+export async function categorySlugExists(slug) {
+  const row = await Category.findOne({
+    where: { slug },
+    attributes: ['id'],
+    raw: true,
+  });
+  return Boolean(row);
+}
+
 /** Insert a new category and return the created row. */
 export async function createCategory({ name, slug }) {
   const created = await Category.create({ name, slug });
   return { id: created.id, name: created.name, slug: created.slug };
 }
 
-/** Update an existing category's name and slug, returning null if missing. */
+/** Update an existing category's name (and optional slug), returning null if missing. */
 export async function updateCategory(id, { name, slug }) {
   const category = await Category.findByPk(id);
   if (!category) {
@@ -32,7 +42,9 @@ export async function updateCategory(id, { name, slug }) {
   }
 
   category.name = name;
-  category.slug = slug;
+  if (slug) {
+    category.slug = slug;
+  }
   await category.save();
   return { id: category.id, name: category.name, slug: category.slug };
 }

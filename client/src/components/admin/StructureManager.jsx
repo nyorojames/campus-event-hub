@@ -2,8 +2,6 @@ import { useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 
-const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
-
 export default function StructureManager({
   title,
   singular,
@@ -16,7 +14,6 @@ export default function StructureManager({
 
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
@@ -25,7 +22,6 @@ export default function StructureManager({
   function resetForm() {
     setEditingId(null);
     setName('');
-    setSlug('');
   }
 
   function startEdit(item) {
@@ -33,7 +29,6 @@ export default function StructureManager({
     setSuccess('');
     setEditingId(item.id);
     setName(item.name);
-    setSlug(item.slug);
     nameInputRef.current?.focus();
   }
 
@@ -51,7 +46,7 @@ export default function StructureManager({
       const res = await apiFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, slug }),
+        body: JSON.stringify({ name }),
       });
       const data = await res.json();
 
@@ -104,7 +99,6 @@ export default function StructureManager({
   }
 
   const headingId = `${prefix}-form-heading`;
-  const slugHelpId = `${prefix}-slug-help`;
   const captionId = `${prefix}-table-caption`;
 
   return (
@@ -131,8 +125,8 @@ export default function StructureManager({
             aria-labelledby={headingId}
             onSubmit={handleSubmit}
           >
-            <Row className="g-3 align-items-start">
-              <Col md={5}>
+            <Row className="g-3 align-items-end">
+              <Col md={8}>
                 <Form.Group controlId={`${prefix}-name`}>
                   <Form.Label>Name</Form.Label>
                   <Form.Control
@@ -142,38 +136,14 @@ export default function StructureManager({
                     required
                     minLength={2}
                     maxLength={100}
-                    enterKeyHint="next"
+                    enterKeyHint="done"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
                 </Form.Group>
               </Col>
 
-              <Col md={4}>
-                <Form.Group controlId={`${prefix}-slug`}>
-                  <Form.Label>Slug</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="slug"
-                    required
-                    minLength={2}
-                    maxLength={80}
-                    pattern={SLUG_PATTERN}
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="done"
-                    aria-describedby={slugHelpId}
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                  />
-                  <Form.Text id={slugHelpId} muted>
-                    Lowercase letters, numbers, and hyphens (e.g., ballica).
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-
-              <Col md={3} className="d-flex gap-2 mt-md-4 pt-md-2">
+              <Col md={4} className="d-flex gap-2">
                 <Button type="submit" variant="primary" disabled={submitting}>
                   {submitting
                     ? 'Saving...'

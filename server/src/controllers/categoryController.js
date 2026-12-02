@@ -1,9 +1,11 @@
 import {
   findAllCategories,
+  categorySlugExists,
   createCategory,
   updateCategory,
   deleteCategory,
 } from '../services/categoryService.js';
+import { generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,
   isValidationError,
@@ -21,9 +23,14 @@ export async function listCategories(req, res) {
 }
 
 export async function addCategory(req, res) {
-  const { name, slug } = req.body;
+  const { name } = req.body;
 
   try {
+    const slug =
+      req.body.slug ||
+      (await generateUniqueSlug(name, categorySlugExists, {
+        fallback: 'category',
+      }));
     const category = await createCategory({ name, slug });
     return res.status(201).json({ category });
   } catch (err) {
@@ -41,7 +48,8 @@ export async function addCategory(req, res) {
 }
 
 export async function editCategory(req, res) {
-  const { name, slug } = req.body;
+  const { name } = req.body;
+  const slug = req.body.slug || undefined;
 
   try {
     const category = await updateCategory(req.params.id, { name, slug });

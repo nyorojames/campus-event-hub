@@ -18,13 +18,23 @@ export async function findCampusById(id) {
   return campus || null;
 }
 
+/** Check whether a campus slug already exists in PostgreSQL. */
+export async function campusSlugExists(slug) {
+  const row = await Campus.findOne({
+    where: { slug },
+    attributes: ['id'],
+    raw: true,
+  });
+  return Boolean(row);
+}
+
 /** Insert a new campus and return the created row. */
 export async function createCampus({ name, slug }) {
   const created = await Campus.create({ name, slug });
   return { id: created.id, name: created.name, slug: created.slug };
 }
 
-/** Update an existing campus's name and slug, returning null if missing. */
+/** Update an existing campus's name (and optional slug), returning null if missing. */
 export async function updateCampus(id, { name, slug }) {
   const campus = await Campus.findByPk(id);
   if (!campus) {
@@ -32,7 +42,9 @@ export async function updateCampus(id, { name, slug }) {
   }
 
   campus.name = name;
-  campus.slug = slug;
+  if (slug) {
+    campus.slug = slug;
+  }
   await campus.save();
   return { id: campus.id, name: campus.name, slug: campus.slug };
 }
