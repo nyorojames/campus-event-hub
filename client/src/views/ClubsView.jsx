@@ -1,19 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { apiFetch } from '../utils/api.js';
-
-function getCampusBadgeProps(slug) {
-  switch (slug) {
-    case 'ballica':
-      return { bg: 'primary' };
-    case 'canik':
-      return { bg: 'success' };
-    case 'kavak':
-      return { bg: 'warning', text: 'dark' };
-    default:
-      return { bg: 'secondary' };
-  }
-}
+import { getCampusBadgeProps } from '../utils/campusBadge.js';
 
 export default function ClubsView() {
   const [campuses, setCampuses] = useState([]);
