@@ -1,45 +1,56 @@
-import pool from '../db/pool.js';
+import { Category } from '../db/models/index.js';
 
 /** Return all categories sorted alphabetically by name. */
 export async function findAllCategories() {
-  const result = await pool.query(
-    'SELECT id, name, slug FROM categories ORDER BY name ASC'
-  );
-  return result.rows;
+  return Category.findAll({
+    attributes: ['id', 'name', 'slug'],
+    order: [['name', 'ASC']],
+    raw: true,
+  });
 }
 
 /** Look up a single category by ID, or return null if not found. */
 export async function findCategoryById(id) {
-  const result = await pool.query(
-    'SELECT id, name, slug FROM categories WHERE id = $1',
-    [id]
-  );
-  return result.rows[0] || null;
+  const category = await Category.findByPk(id, {
+    attributes: ['id', 'name', 'slug'],
+    raw: true,
+  });
+  return category || null;
 }
 
 /** Insert a new category and return the created row. */
 export async function createCategory({ name, slug }) {
-  const result = await pool.query(
-    'INSERT INTO categories (name, slug) VALUES ($1, $2) RETURNING id, name, slug',
-    [name, slug]
-  );
-  return result.rows[0];
+  const created = await Category.create({ name, slug });
+  return { id: created.id, name: created.name, slug: created.slug };
 }
 
 /** Update an existing category's name and slug, returning null if missing. */
 export async function updateCategory(id, { name, slug }) {
-  const result = await pool.query(
-    'UPDATE categories SET name = $1, slug = $2 WHERE id = $3 RETURNING id, name, slug',
-    [name, slug, id]
-  );
-  return result.rows[0] || null;
+  const category = await Category.findByPk(id);
+  if (!category) {
+    return null;
+  }
+
+  category.name = name;
+  category.slug = slug;
+  await category.save();
+  return { id: category.id, name: category.name, slug: category.slug };
 }
 
 /** Delete a category by ID, returning the deleted row or null if missing. */
 export async function deleteCategory(id) {
-  const result = await pool.query(
-    'DELETE FROM categories WHERE id = $1 RETURNING id, name, slug',
-    [id]
-  );
-  return result.rows[0] || null;
+  const category = await Category.findByPk(id, {
+    attributes: ['id', 'name', 'slug'],
+  });
+  if (!category) {
+    return null;
+  }
+
+  const summary = {
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+  };
+  await category.destroy();
+  return summary;
 }

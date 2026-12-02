@@ -4,6 +4,11 @@ import {
   updateCategory,
   deleteCategory,
 } from '../models/categoryModel.js';
+import {
+  isUniqueViolation,
+  isValidationError,
+  getValidationErrorMessage,
+} from '../utils/dbErrors.js';
 
 export async function listCategories(req, res) {
   try {
@@ -22,7 +27,10 @@ export async function addCategory(req, res) {
     const category = await createCategory({ name, slug });
     return res.status(201).json({ category });
   } catch (err) {
-    if (err.code === '23505') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isUniqueViolation(err)) {
       return res
         .status(409)
         .json({ error: 'A category with this name or slug already exists' });
@@ -42,7 +50,10 @@ export async function editCategory(req, res) {
     }
     return res.json({ category });
   } catch (err) {
-    if (err.code === '23505') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isUniqueViolation(err)) {
       return res
         .status(409)
         .json({ error: 'A category with this name or slug already exists' });

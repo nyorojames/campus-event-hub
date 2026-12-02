@@ -11,6 +11,7 @@ import {
 import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
+import { sequelize } from './db/models/index.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import csrfRoutes from './routes/csrfRoutes.js';
@@ -71,6 +72,17 @@ app.use('/api/admin', adminRoutes);
 // Return JSON 403 for rejected CSRF tokens instead of an HTML error page
 app.use(csrfErrorHandler);
 
-app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`);
-});
+async function startServer() {
+  try {
+    await sequelize.authenticate();
+    await sequelize.sync();
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  } catch (err) {
+    console.error('Failed to start server / sync database:', err);
+    process.exit(1);
+  }
+}
+
+startServer();

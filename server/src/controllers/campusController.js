@@ -4,6 +4,12 @@ import {
   updateCampus,
   deleteCampus,
 } from '../models/campusModel.js';
+import {
+  isUniqueViolation,
+  isRestrictViolation,
+  isValidationError,
+  getValidationErrorMessage,
+} from '../utils/dbErrors.js';
 
 export async function listCampuses(req, res) {
   try {
@@ -22,7 +28,10 @@ export async function addCampus(req, res) {
     const campus = await createCampus({ name, slug });
     return res.status(201).json({ campus });
   } catch (err) {
-    if (err.code === '23505') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isUniqueViolation(err)) {
       return res
         .status(409)
         .json({ error: 'A campus with this name or slug already exists' });
@@ -42,7 +51,10 @@ export async function editCampus(req, res) {
     }
     return res.json({ campus });
   } catch (err) {
-    if (err.code === '23505') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isUniqueViolation(err)) {
       return res
         .status(409)
         .json({ error: 'A campus with this name or slug already exists' });
@@ -61,7 +73,7 @@ export async function removeCampus(req, res) {
     return res.json({ ok: true, deleted: campus });
   } catch (err) {
     // PostgreSQL 23001 = restrict_violation (ON DELETE RESTRICT), 23503 = foreign_key_violation
-    if (err.code === '23001' || err.code === '23503') {
+    if (isRestrictViolation(err)) {
       return res.status(409).json({
         error: 'Cannot delete a campus while clubs or posts belong to it',
       });

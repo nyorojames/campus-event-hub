@@ -1,59 +1,70 @@
-import pool from '../db/pool.js';
+import { sequelize, User, Club, ClubRep } from '../db/models/index.js';
 
 // Always force role = 'student' on self-registration; never return password_hash
 export async function createUser({ name, email, passwordHash }) {
-  const result = await pool.query(
-    `INSERT INTO users (name, email, password_hash, role)
-     VALUES ($1, $2, $3, 'student')
-     RETURNING id, name, email, role`,
-    [name, email, passwordHash]
-  );
-  return result.rows[0];
+  const created = await User.create({
+    name,
+    email,
+    password_hash: passwordHash,
+    role: 'student',
+  });
+  return {
+    id: created.id,
+    name: created.name,
+    email: created.email,
+    role: created.role,
+  };
 }
 
 // Used by login so the controller can compare bcrypt password_hash
 export async function findUserByEmail(email) {
-  const result = await pool.query(
-    'SELECT id, name, email, password_hash, role FROM users WHERE email = $1',
-    [email]
-  );
-  return result.rows[0] || null;
+  const user = await User.findOne({
+    where: { email },
+    attributes: ['id', 'name', 'email', 'password_hash', 'role'],
+    raw: true,
+  });
+  return user || null;
 }
 
 // Used by /api/me; selects only safe public fields (omits password_hash)
 export async function findUserById(id) {
-  const result = await pool.query(
-    'SELECT id, name, email, role FROM users WHERE id = $1',
-    [id]
-  );
-  return result.rows[0] || null;
+  const user = await User.findByPk(id, {
+    attributes: ['id', 'name', 'email', 'role'],
+    raw: true,
+  });
+  return user || null;
 }
 
 // List all users safely with their assigned clubs for admin user/rep management
 export async function findAllUsers() {
-  const [usersResult, repsResult] = await Promise.all([
-    pool.query(
-      'SELECT id, name, email, role, created_at FROM users ORDER BY name ASC, email ASC'
-    ),
-    pool.query(
-      `SELECT cr.user_id, c.id, c.name, c.slug
-       FROM club_reps cr
-       INNER JOIN clubs c ON c.id = cr.club_id
-       ORDER BY c.name ASC`
-    ),
-  ]);
+  const users = await User.findAll({
+    attributes: ['id', 'name', 'email', 'role', 'created_at'],
+    include: [
+      {
+        model: Club,
+        as: 'clubs',
+        attributes: ['id', 'name', 'slug'],
+        through: { attributes: [] },
+      },
+    ],
+    order: [
+      ['name', 'ASC'],
+      ['email', 'ASC'],
+      [{ model: Club, as: 'clubs' }, 'name', 'ASC'],
+    ],
+  });
 
-  const clubsByUser = new Map();
-  for (const row of repsResult.rows) {
-    const list = clubsByUser.get(row.user_id) || [];
-    list.push({ id: row.id, name: row.name, slug: row.slug });
-    clubsByUser.set(row.user_id, list);
-  }
-
-  return usersResult.rows.map((user) => ({
-    ...user,
-    clubs: clubsByUser.get(user.id) || [],
-  }));
+  return users.map((user) => {
+    const plain = user.get({ plain: true });
+    return {
+      id: plain.id,
+      name: plain.name,
+      email: plain.email,
+      role: plain.role,
+      created_at: plain.created_at,
+      clubs: plain.clubs || [],
+    };
+  });
 }
 
 /**
@@ -65,76 +76,85 @@ export async function updateUserRoleByAdmin({
   nextRole,
   actorUserId,
 }) {
-  if (targetUserId === actorUserId && nextRole !== 'admin') {
+  if (Number(targetUserId) === Number(actorUserId) && nextRole !== 'admin') {
     return { status: 400, error: 'You cannot remove your own admin role' };
   }
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
+  const outcome = await sequelize.transaction(async (transaction) => {
     // Serialize concurrent admin demotions and verify how many admins exist
-    const adminsResult = await client.query(
-      "SELECT id FROM users WHERE role = 'admin' FOR UPDATE"
-    );
+    const admins = await User.findAll({
+      where: { role: 'admin' },
+      attributes: ['id'],
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+    });
 
-    const targetResult = await client.query(
-      'SELECT id, name, email, role, created_at FROM users WHERE id = $1 FOR UPDATE',
-      [targetUserId]
-    );
-    const target = targetResult.rows[0];
+    const target = await User.findByPk(targetUserId, {
+      attributes: ['id', 'name', 'email', 'role', 'created_at'],
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+    });
     if (!target) {
-      await client.query('ROLLBACK');
       return { status: 404, error: 'User not found' };
     }
 
     if (
       target.role === 'admin' &&
       nextRole !== 'admin' &&
-      adminsResult.rows.length <= 1
+      admins.length <= 1
     ) {
-      await client.query('ROLLBACK');
       return {
         status: 409,
         error: 'Cannot demote the last remaining administrator',
       };
     }
 
-    const updatedResult = await client.query(
-      `UPDATE users
-       SET role = $1
-       WHERE id = $2
-       RETURNING id, name, email, role, created_at`,
-      [nextRole, targetUserId]
-    );
+    target.role = nextRole;
+    await target.save({ transaction });
 
     if (nextRole === 'student') {
-      await client.query('DELETE FROM club_reps WHERE user_id = $1', [
-        targetUserId,
-      ]);
+      await ClubRep.destroy({
+        where: { user_id: targetUserId },
+        transaction,
+      });
     }
-
-    await client.query('COMMIT');
-
-    const clubsResult = await pool.query(
-      `SELECT c.id, c.name, c.slug
-       FROM club_reps cr
-       INNER JOIN clubs c ON c.id = cr.club_id
-       WHERE cr.user_id = $1
-       ORDER BY c.name ASC`,
-      [targetUserId]
-    );
 
     return {
       user: {
-        ...updatedResult.rows[0],
-        clubs: clubsResult.rows,
+        id: target.id,
+        name: target.name,
+        email: target.email,
+        role: target.role,
+        created_at: target.created_at,
       },
     };
-  } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw err;
-  } finally {
-    client.release();
+  });
+
+  if (outcome.error) {
+    return outcome;
   }
+
+  const userWithClubs = await User.findByPk(targetUserId, {
+    attributes: ['id'],
+    include: [
+      {
+        model: Club,
+        as: 'clubs',
+        attributes: ['id', 'name', 'slug'],
+        through: { attributes: [] },
+      },
+    ],
+    order: [[{ model: Club, as: 'clubs' }, 'name', 'ASC']],
+  });
+
+  const clubs = userWithClubs
+    ? userWithClubs.get({ plain: true }).clubs || []
+    : [];
+
+  return {
+    user: {
+      ...outcome.user,
+      clubs,
+    },
+  };
 }

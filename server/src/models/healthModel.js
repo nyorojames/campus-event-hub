@@ -1,7 +1,10 @@
-import pool from '../db/pool.js';
+import { QueryTypes } from 'sequelize';
+import { sequelize } from '../db/models/index.js';
 
-// Model layer: runs plain SQL and returns data without knowing about HTTP req/res
+// Model layer: checks live PostgreSQL connectivity via Sequelize without knowing about HTTP req/res
 export async function getDatabaseTime() {
-  const result = await pool.query('SELECT NOW()');
-  return result.rows[0].now;
+  const rows = await sequelize.query('SELECT NOW() AS now', {
+    type: QueryTypes.SELECT,
+  });
+  return rows[0].now;
 }

@@ -15,6 +15,13 @@ import {
   findUpcomingPublishedEventsByClubId,
 } from '../models/postModel.js';
 import { findPublicAlbumsByClubId } from '../models/albumModel.js';
+import {
+  isUniqueViolation,
+  isForeignKeyViolation,
+  isRestrictViolation,
+  isValidationError,
+  getValidationErrorMessage,
+} from '../utils/dbErrors.js';
 
 export async function listPublicClubs(req, res) {
   const campusSlug =
@@ -96,12 +103,15 @@ export async function addClub(req, res) {
     });
     return res.status(201).json({ club });
   } catch (err) {
-    if (err.code === '23505') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isUniqueViolation(err)) {
       return res
         .status(409)
         .json({ error: 'A club with this name or slug already exists' });
     }
-    if (err.code === '23503') {
+    if (isForeignKeyViolation(err)) {
       return res.status(400).json({ error: 'Selected campus does not exist' });
     }
     console.error('Create club failed:', err.message);
@@ -129,12 +139,15 @@ export async function editClub(req, res) {
     }
     return res.json({ club });
   } catch (err) {
-    if (err.code === '23505') {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    if (isUniqueViolation(err)) {
       return res
         .status(409)
         .json({ error: 'A club with this name or slug already exists' });
     }
-    if (err.code === '23503') {
+    if (isForeignKeyViolation(err)) {
       return res.status(400).json({ error: 'Selected campus does not exist' });
     }
     console.error('Update club failed:', err.message);
@@ -163,7 +176,7 @@ export async function removeClub(req, res) {
     }
     return res.json({ ok: true, deleted: club });
   } catch (err) {
-    if (err.code === '23001' || err.code === '23503') {
+    if (isRestrictViolation(err)) {
       return res.status(409).json({
         error:
           'Cannot delete a club that has posts or photo albums. Deactivate it instead.',

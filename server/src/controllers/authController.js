@@ -5,6 +5,11 @@ import {
   findUserById,
 } from '../models/userModel.js';
 import { clearCsrfCookie } from '../middleware/csrfMiddleware.js';
+import {
+  isUniqueViolation,
+  isValidationError,
+  getValidationErrorMessage,
+} from '../utils/dbErrors.js';
 
 const SALT_ROUNDS = 10;
 const REMEMBER_ME_MAX_AGE = 1000 * 60 * 60 * 24 * 30; // 30 days in ms
@@ -50,8 +55,11 @@ export async function register(req, res) {
 
     return res.status(201).json({ user });
   } catch (err) {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
     // PostgreSQL error code 23505 = unique_violation (email already registered)
-    if (err.code === '23505') {
+    if (isUniqueViolation(err)) {
       return res.status(409).json({ error: 'An account with this email already exists' });
     }
     console.error('Register failed:', err.message);
