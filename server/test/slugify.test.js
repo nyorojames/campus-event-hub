@@ -58,3 +58,17 @@ test('generateUniqueSlug appends -2 and -3 when slugs already exist', async () =
   );
   assert.equal(third, 'bahar-senligi-3');
 });
+
+test('slugify uses a custom fallback for punctuation-only input', () => {
+  assert.equal(slugify('!!!', 'club'), 'club');
+});
+
+test('generateUniqueSlug passes the fallback through and still adds suffixes', async () => {
+  const taken = new Set(['album']);
+  const slug = await generateUniqueSlug(
+    '???',
+    async (candidate) => taken.has(candidate),
+    { fallback: 'album' }
+  );
+  assert.equal(slug, 'album-2');
+});

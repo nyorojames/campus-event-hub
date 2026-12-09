@@ -17,6 +17,7 @@ import {
   Visit,
 } from '../models/index.js';
 import { UPLOADS_DIR } from '../middleware/uploadMiddleware.js';
+import { ensureCheckConstraints } from './constraints.js';
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || 'Samsun2026!';
 
@@ -448,6 +449,7 @@ async function seed() {
   // Ensure database connection & auto-create tables when run against a fresh DB
   await sequelize.authenticate();
   await sequelize.sync();
+  await ensureCheckConstraints(sequelize);
 
   const campusBySlug = new Map();
   const categoryBySlug = new Map();

@@ -18,7 +18,8 @@ We prevent CSRF using **`csrf-csrf`** (`doubleCsrf` signed double-submit cookie 
    - Mounted on `/api` *after* `sessionMiddleware` and public read-only `/api/csrf-token`, `/api/health`, and `/api/visits`.
    - `GET`, `HEAD`, and `OPTIONS` are ignored; all write methods must provide matching `X-CSRF-Token` header + signed cookie.
    - Missing or forged tokens trigger `csrfErrorHandler`, returning **`403 Invalid or missing CSRF token`** as clean JSON.
-4. **Auth state transitions (`clearCsrfToken` / `clearCsrfCookie`):**
+4. **Stale token retry:** if a write comes back `403` with `code: 'EBADCSRFTOKEN'` (for example the server session expired, or the user logged in or out in another tab), `apiFetch` clears the cached token, fetches a fresh one and retries the request once.
+5. **Auth state transitions (`clearCsrfToken` / `clearCsrfCookie`):**
    - Because `getSessionIdentifier` changes between `'anonymous'` and the new `req.session.id` on `register`, `login`, and `logout`, both client (`clearCsrfToken()`) and server (`clearCsrfCookie(res)`) reset the token so the next mutation fetches a token bound to the new session.
 
 ---

@@ -12,6 +12,7 @@ import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
 import { sequelize } from './models/index.js';
+import { ensureCheckConstraints } from './db/constraints.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import csrfRoutes from './routes/csrfRoutes.js';
@@ -95,6 +96,7 @@ async function startServer() {
   try {
     await sequelize.authenticate();
     await sequelize.sync();
+    await ensureCheckConstraints(sequelize);
     app.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
     });

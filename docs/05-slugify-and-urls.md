@@ -19,7 +19,7 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
    - Result: **`"yapay-zeka-calistayi-isik-golge"`**
 
 ### Handling Duplicate Titles (`generateUniqueSlug`)
-- `generateUniqueSlug(title, slugExists)` checks `slugExists(base)` (queries PostgreSQL via Sequelize: `categorySlugExists`, `clubSlugExists`, `postSlugExists`, `albumSlugExists`).
+- `generateUniqueSlug(title, slugExists, { fallback })` checks `slugExists(base)` (queries PostgreSQL via Sequelize: `categorySlugExists`, `clubSlugExists`, `postSlugExists`, `albumSlugExists`).
 - If `base` is taken, it tests `base-2`, `base-3`, ... until finding an unused slug.
 - **Update behavior:** When editing an existing category, club, or post, the existing `slug` stays stable (preserving shared links and bookmarks) unless explicitly overridden.
 
@@ -39,8 +39,8 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
 ---
 
 ## 4. Files & Responsibilities
-- `server/src/utils/slugify.js` — `slugify(text)` and `generateUniqueSlug(title, slugExists)`
-- `server/test/slugify.test.js` — 7 Node built-in unit tests (`node --test`) verifying Turkish letters, punctuation, empty inputs, 80-char truncation, and `-2`/`-3` suffix deduplication
+- `server/src/utils/slugify.js` — `slugify(text, fallback = 'post')` and `generateUniqueSlug(title, slugExists, { fallback })`
+- `server/test/slugify.test.js` — 9 Node built-in unit tests (`node --test`) verifying Turkish letters, punctuation, empty inputs, 80-char truncation, custom fallbacks, and `-2`/`-3` suffix deduplication
 - `server/src/services/{category,club,post,album}Service.js` — Provide `*SlugExists(slug)` checks to `generateUniqueSlug`
 - `server/src/controllers/{category,club,post,album}Controller.js` — Call `generateUniqueSlug` on creation (with 3-attempt race-condition retry on `23505` unique violation in `postController` and `albumController`)
 
@@ -48,7 +48,7 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
 
 ## 5. Edge Cases & Concurrency
 - **Race condition protection:** Two reps submitting the exact same event title in the same millisecond could both pass `slugExists` and collide on `UNIQUE (slug)` (`23505`). `postController.addPost` and `albumController.addAlbum` loop up to 3 attempts generating a fresh suffix if `isUniqueViolation(err)` occurs.
-- **Empty/emoji-only titles:** Fallback `'post'` (or type fallback) ensures `slug` never becomes empty and always satisfies the model regex `/^[a-z0-9-]+$/`.
+- **Empty/emoji-only titles:** The fallback (`'post'` by default; `'club'`, `'category'`, `'album'` from their controllers) ensures `slug` never becomes empty and always satisfies the model regex `/^[a-z0-9-]+$/`.
 
 ---
 

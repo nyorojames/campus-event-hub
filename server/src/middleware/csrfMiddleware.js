@@ -42,7 +42,10 @@ export function clearCsrfCookie(res) {
 /** Express error middleware returning JSON 403 when CSRF validation fails. */
 export function csrfErrorHandler(err, req, res, next) {
   if (err === invalidCsrfTokenError || err?.code === 'EBADCSRFTOKEN') {
-    return res.status(403).json({ error: 'Invalid or missing CSRF token' });
+    // `code` lets the React client tell a stale token apart from a normal permission 403
+    return res
+      .status(403)
+      .json({ error: 'Invalid or missing CSRF token', code: 'EBADCSRFTOKEN' });
   }
   return next(err);
 }

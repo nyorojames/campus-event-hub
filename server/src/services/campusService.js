@@ -8,12 +8,3 @@ export async function findAllCampuses() {
     raw: true,
   });
 }
-
-/** Look up a single campus by ID, or return null if not found. */
-export async function findCampusById(id) {
-  const campus = await Campus.findByPk(id, {
-    attributes: ['id', 'name', 'slug'],
-    raw: true,
-  });
-  return campus || null;
-}

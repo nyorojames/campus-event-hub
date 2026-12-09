@@ -19,8 +19,9 @@ const MAX_BASE_SLUG_LENGTH = 80;
 
 /**
  * Convert a Turkish or English title into a clean, URL-safe ASCII slug.
+ * `fallback` is used when nothing is left after cleaning (e.g. a title of only punctuation).
  */
-export function slugify(text) {
+export function slugify(text, fallback = 'post') {
   const input = String(text ?? '');
 
   // Map Turkish characters BEFORE calling .toLowerCase(): JavaScript turns 'İ'.toLowerCase()
@@ -43,15 +44,16 @@ export function slugify(text) {
     .replace(/-+$/, '');
 
   // Guarantee a non-empty slug even if a title is only punctuation
-  return cleaned || 'post';
+  return cleaned || fallback;
 }
 
 /**
  * Generate a unique slug for a title by checking existing slugs via slugExists().
  * Appends -2, -3, ... when the base slug is already taken.
+ * Pass { fallback: 'club' } (etc.) so an empty result is named after the resource, not 'post'.
  */
-export async function generateUniqueSlug(title, slugExists) {
-  const base = slugify(title);
+export async function generateUniqueSlug(title, slugExists, { fallback = 'post' } = {}) {
+  const base = slugify(title, fallback);
   if (!(await slugExists(base))) {
     return base;
   }

@@ -51,14 +51,6 @@ export function requireRole(...allowedRoles) {
 }
 
 // Resolvers that tell requireClubOwnership where to get the target club's ID
-export async function getClubIdFromParam(req) {
-  const clubId = parsePositiveInt(req.params.clubId);
-  if (!clubId) {
-    return { status: 400, error: 'Invalid club ID' };
-  }
-  return { clubId };
-}
-
 export async function getClubIdFromBody(req) {
   const clubId = parsePositiveInt(req.body?.clubId);
   if (!clubId) {

@@ -9,15 +9,6 @@ export async function findAllCategories() {
   });
 }
 
-/** Look up a single category by ID, or return null if not found. */
-export async function findCategoryById(id) {
-  const category = await Category.findByPk(id, {
-    attributes: ['id', 'name', 'slug'],
-    raw: true,
-  });
-  return category || null;
-}
-
 /** Check whether a category slug already exists in PostgreSQL. */
 export async function categorySlugExists(slug) {
   const row = await Category.findOne({

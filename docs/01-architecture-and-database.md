@@ -68,7 +68,7 @@ Defined in both `schema.sql` and Sequelize models:
 ## 5. Two-Layer Validation & Seed Safety
 1. **Boundary validation (`express-validator`):** `server/src/middleware/validators/*.js` validates shapes, lengths, IDs, URLs, and normalizes optional empty strings (`emptyToNull`) before controllers execute.
 2. **Model validation (Sequelize):** Model validators (`isEmail`, `isIn`, `isUrl`, `len`, `min`, `is`) enforce invariants even when called internally by services or `seed.js`.
-3. **Auto-sync safety:** Both `index.js` and `seed.js` call `await sequelize.sync()` (creates missing tables without `{ force: true }`, preserving existing rows).
+3. **Auto-sync safety:** Both `index.js` and `seed.js` call `await sequelize.sync()` (creates missing tables without `{ force: true }`, preserving existing rows), then `ensureCheckConstraints()` from `server/src/db/constraints.js`. Sequelize's `validate: { isIn }` only runs in JavaScript, so this adds the same `CHECK` constraints as `schema.sql` (`users_role_check`, `posts_type_check`, `posts_status_check`, `visits_count_check`) if they are missing.
 
 ---
 

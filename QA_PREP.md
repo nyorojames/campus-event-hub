@@ -70,7 +70,7 @@ Both share club ownership, author/reviewer foreign keys, category/campus filters
 - **Deep dive:** [`docs/10-visitor-counter-online-users-and-sitemap.md`](docs/10-visitor-counter-online-users-and-sitemap.md)
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
-- **Database (`schema.sql` + `server/src/models/User.js`):** Update the `role` enum (`CHECK` constraint and Sequelize `isIn`).
+- **Database (`schema.sql` + `server/src/models/User.js`):** Update the `role` enum (`CHECK` constraint in `schema.sql` and `server/src/db/constraints.js`, and Sequelize `isIn`).
 - **Server validation & guards (`server/src/middleware/validators/userValidator.js`, `server/src/middleware/authMiddleware.js`, `server/src/routes/*Routes.js`):** Update `updateUserRoleRules`, `requireRole(...)`, or `requireClubOwnership`.
 - **Frontend UI (`client/src/App.jsx`, `Navbar.jsx`, `client/src/components/admin/UsersManager.jsx`, `client/src/i18n/translations.js`):** Update `<ProtectedRoute allowedRoles={...}>`, role badges/action buttons, and TR/EN labels.
 
