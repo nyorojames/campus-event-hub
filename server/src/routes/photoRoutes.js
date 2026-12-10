@@ -6,13 +6,23 @@ import {
 } from '../middleware/authMiddleware.js';
 import {
   photoIdParamRule,
+  updatePhotoRules,
   handleValidationErrors,
 } from '../middleware/validators/albumValidator.js';
-import { removePhoto } from '../controllers/albumController.js';
+import { editPhoto, removePhoto } from '../controllers/albumController.js';
 
 const router = Router();
 
 // Mounted at /api/photos in index.js
+router.patch(
+  '/:photoId',
+  requireLogin,
+  requireClubOwnership(getClubIdFromPhotoParam),
+  photoIdParamRule,
+  updatePhotoRules,
+  handleValidationErrors,
+  editPhoto
+);
 router.delete(
   '/:photoId',
   requireLogin,

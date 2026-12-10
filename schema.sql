@@ -108,10 +108,16 @@ CREATE TABLE saved_events (
   PRIMARY KEY (user_id, post_id)
 );
 
--- 10. Daily unique visitor counts (one increment per visitor cookie per day)
+-- 10. Daily visit counts (one increment per IP every 2 hours, see visitor_ips)
 CREATE TABLE visits (
   day DATE PRIMARY KEY,
   count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0)
+);
+
+-- 10b. When each visitor IP (stored as a SHA-256 hash) was last counted
+CREATE TABLE IF NOT EXISTS visitor_ips (
+  ip_hash TEXT PRIMARY KEY,
+  last_counted_at TIMESTAMPTZ NOT NULL
 );
 
 -- 11. Indexes on frequent public feeds, club lookups, and moderation queues

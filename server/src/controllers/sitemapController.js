@@ -1,5 +1,8 @@
 import { getSitemapData } from '../services/sitemapService.js';
 
+// Fixed pages that exist whether or not the database has content
+const STATIC_PATHS = ['/', '/announcements', '/clubs', '/sitemap'];
+
 function escapeXml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -16,61 +19,77 @@ function formatIsoDate(value) {
   return date.toISOString().slice(0, 10);
 }
 
-/** Generate a dynamic XML sitemap built from PostgreSQL campuses, categories, clubs, posts, and albums. */
+/**
+ * Turn the database rows into named groups of { name, path, date } links.
+ * Both sitemaps use this, so the HTML page and sitemap.xml always list the same URLs.
+ */
+function buildSitemapGroups({ campuses, categories, clubs, posts, albums }) {
+  return {
+    campuses: campuses.map((c) => ({
+      name: c.name,
+      path: `/?campus=${encodeURIComponent(c.slug)}`,
+    })),
+    categories: categories.map((c) => ({
+      name: c.name,
+      path: `/?category=${encodeURIComponent(c.slug)}`,
+    })),
+    clubs: clubs.map((c) => ({
+      name: c.name,
+      path: `/clubs/${encodeURIComponent(c.slug)}`,
+    })),
+    events: posts
+      .filter((p) => p.type === 'event')
+      .map((p) => ({
+        name: p.title,
+        path: `/events/${encodeURIComponent(p.slug)}`,
+        date: p.starts_at,
+      })),
+    announcements: posts
+      .filter((p) => p.type === 'announcement')
+      .map((p) => ({
+        name: p.title,
+        path: `/announcements/${encodeURIComponent(p.slug)}`,
+        date: p.created_at,
+      })),
+    albums: albums.map((a) => ({
+      name: a.title,
+      path: `/albums/${encodeURIComponent(a.slug)}`,
+      date: a.created_at,
+    })),
+  };
+}
+
+/** GET /api/sitemap — JSON for the visitor-facing HTML sitemap page (React /sitemap). */
+export async function getSitemapJson(req, res) {
+  try {
+    const groups = buildSitemapGroups(await getSitemapData());
+    // Always build from the database on each request, so new content shows up immediately
+    res.set('Cache-Control', 'no-store');
+    return res.json({ groups });
+  } catch (err) {
+    console.error('Load sitemap failed:', err.message);
+    return res.status(500).json({ error: 'Failed to load sitemap' });
+  }
+}
+
+/** GET /sitemap.xml — the same links in the XML format search engines read. */
 export async function getSitemapXml(req, res) {
   try {
     const baseUrl = (
       process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`
     ).replace(/\/+$/, '');
 
-    const { campuses, categories, clubs, posts, albums } =
-      await getSitemapData();
-
+    const groups = buildSitemapGroups(await getSitemapData());
     const entries = [
-      { loc: `${baseUrl}/` },
-      { loc: `${baseUrl}/announcements` },
-      { loc: `${baseUrl}/clubs` },
+      ...STATIC_PATHS.map((path) => ({ path })),
+      ...Object.values(groups).flat(),
     ];
-
-    for (const campus of campuses) {
-      entries.push({
-        loc: `${baseUrl}/?campus=${encodeURIComponent(campus.slug)}`,
-      });
-    }
-
-    for (const category of categories) {
-      entries.push({
-        loc: `${baseUrl}/?category=${encodeURIComponent(category.slug)}`,
-      });
-    }
-
-    for (const club of clubs) {
-      entries.push({
-        loc: `${baseUrl}/clubs/${encodeURIComponent(club.slug)}`,
-      });
-    }
-
-    for (const post of posts) {
-      const prefix = post.type === 'announcement' ? 'announcements' : 'events';
-      entries.push({
-        loc: `${baseUrl}/${prefix}/${encodeURIComponent(post.slug)}`,
-        lastmod: formatIsoDate(post.created_at),
-      });
-    }
-
-    for (const album of albums) {
-      entries.push({
-        loc: `${baseUrl}/albums/${encodeURIComponent(album.slug)}`,
-        lastmod: formatIsoDate(album.created_at),
-      });
-    }
 
     const urlsXml = entries
       .map((entry) => {
-        const lastmodTag = entry.lastmod
-          ? `<lastmod>${escapeXml(entry.lastmod)}</lastmod>`
-          : '';
-        return `  <url><loc>${escapeXml(entry.loc)}</loc>${lastmodTag}</url>`;
+        const lastmod = formatIsoDate(entry.date);
+        const lastmodTag = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
+        return `  <url><loc>${escapeXml(baseUrl + entry.path)}</loc>${lastmodTag}</url>`;
       })
       .join('\n');
 

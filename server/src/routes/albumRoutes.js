@@ -7,12 +7,14 @@ import {
 } from '../middleware/authMiddleware.js';
 import {
   createAlbumRules,
+  updateAlbumRules,
   albumIdParamRule,
   handleValidationErrors,
 } from '../middleware/validators/albumValidator.js';
 import { uploadPhotosMiddleware } from '../middleware/uploadMiddleware.js';
 import {
   addAlbum,
+  editAlbum,
   removeAlbum,
   uploadAlbumPhotos,
   getPublicAlbumBySlug,
@@ -30,6 +32,15 @@ router.post(
   createAlbumRules,
   handleValidationErrors,
   addAlbum
+);
+router.patch(
+  '/:albumId',
+  requireLogin,
+  requireClubOwnership(getClubIdFromAlbumParam),
+  albumIdParamRule,
+  updateAlbumRules,
+  handleValidationErrors,
+  editAlbum
 );
 router.delete(
   '/:albumId',

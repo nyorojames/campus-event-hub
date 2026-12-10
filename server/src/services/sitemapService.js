@@ -1,27 +1,27 @@
 import { Campus, Category, Club, Post, Album } from '../models/index.js';
 
-/** Query all public campuses, categories, active clubs, published posts, and active albums for sitemap.xml. */
+/** Query all public campuses, categories, active clubs, published posts, and active albums for both sitemaps. */
 export async function getSitemapData() {
   const [campuses, categories, clubs, posts, albums] = await Promise.all([
     Campus.findAll({
-      attributes: ['slug'],
-      order: [['slug', 'ASC']],
+      attributes: ['slug', 'name'],
+      order: [['name', 'ASC']],
       raw: true,
     }),
     Category.findAll({
-      attributes: ['slug'],
-      order: [['slug', 'ASC']],
+      attributes: ['slug', 'name'],
+      order: [['name', 'ASC']],
       raw: true,
     }),
     Club.findAll({
       where: { is_active: true },
-      attributes: ['slug'],
-      order: [['slug', 'ASC']],
+      attributes: ['slug', 'name'],
+      order: [['name', 'ASC']],
       raw: true,
     }),
     Post.findAll({
       where: { status: 'published' },
-      attributes: ['type', 'slug', 'created_at'],
+      attributes: ['type', 'slug', 'title', 'starts_at', 'created_at'],
       include: [
         {
           model: Club,
@@ -35,7 +35,7 @@ export async function getSitemapData() {
       raw: true,
     }),
     Album.findAll({
-      attributes: ['slug', 'created_at'],
+      attributes: ['slug', 'title', 'created_at'],
       include: [
         {
           model: Club,

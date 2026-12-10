@@ -10,7 +10,7 @@ For a short oral-exam quick-reference sheet (`Soru-Cevap`), see [`../QA_PREP.md`
 
 | # | Feature Area | What It Covers |
 | --- | --- | --- |
-| 01 | [Architecture & Database](01-architecture-and-database.md) | Express/React MVC layers, Vite proxy, Sequelize ORM & `sync()`, 10 tables + `session`, indexes, seed data |
+| 01 | [Architecture & Database](01-architecture-and-database.md) | Express/React MVC layers, Vite proxy, Sequelize ORM & `sync()`, 11 tables + `session`, indexes, seed data |
 | 02 | [Authentication & Sessions](02-authentication-and-sessions.md) | Registration, login, logout, `/api/me`, `bcrypt`, `connect-pg-simple` cookies, rate limiting |
 | 03 | [Authorization, Roles & Ownership](03-authorization-roles-and-ownership.md) | Permission matrix, `requireLogin`, `requireRole`, `requireClubOwnership`, React `ProtectedRoute` |
 | 04 | [CSRF Protection](04-csrf-protection.md) | Double-submit cookie pattern (`csrf-csrf`), `GET /api/csrf-token`, `apiFetch`, `403` JSON handling |
@@ -19,7 +19,7 @@ For a short oral-exam quick-reference sheet (`Soru-Cevap`), see [`../QA_PREP.md`
 | 07 | [Clubs, Campuses & Categories](07-clubs-campuses-and-categories.md) | Static predefined campuses, Categories CRUD, Clubs CRUD, soft deactivation (`is_active`), club reps |
 | 08 | [Image Gallery & File Uploads](08-image-gallery-and-uploads.md) | Photo albums, 4-layer `multer` + magic-byte upload security, UUID filenames, `/uploads/*` caching |
 | 09 | [Saved Events (Bookmarks)](09-saved-events.md) | Composite PK `(user_id, post_id)`, save/unsave API, login return redirect, `/saved` page |
-| 10 | [Visitor Counter, Online Users & Sitemap](10-visitor-counter-online-users-and-sitemap.md) | Daily `visits` cookie tracking, 5-minute `session` online count, admin-only stats, dynamic `/sitemap.xml` |
+| 10 | [Visitor Counter, Online Users & Sitemap](10-visitor-counter-online-users-and-sitemap.md) | IP-based visitor counter (2-hour rule), live online count, footer counters, HTML `/sitemap` page + `/sitemap.xml` |
 | 11 | [Admin Console, Localization & UI](11-admin-console-localization-and-ui.md) | Dedicated `/admin` layout, last-admin lock, `SearchableSelect`, Turkish-first `TR`/`EN` toggle, lazy chunks |
 
 ---
@@ -35,7 +35,7 @@ Vite Dev Proxy (client/vite.config.js)
   │  Forwards /api/*, /uploads/*, and /sitemap.xml
   ▼
 Express 5 Server (http://localhost:3000 — server/src/index.js)
-  │  helmet → express.json → cookieParser → sessionMiddleware → touchSessionActivity → doubleCsrfProtection
+  │  helmet → express.json → cookieParser → sessionMiddleware → doubleCsrfProtection
   ├─ routes/*.js        (resource prefixes + auth/role/ownership/validation middleware)
   ├─ controllers/*.js   (HTTP status, JSON responses, bcrypt/session handling, dbErrors mapping)
   ├─ services/*.js      (Sequelize ORM queries and transactions)

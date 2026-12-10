@@ -1,11 +1,11 @@
 import { sequelize, User, Club, ClubRep } from '../models/index.js';
 
 // Always force role = 'student' on self-registration; never return password_hash
-export async function createUser({ name, email, passwordHash }) {
+export async function createUser({ name, email, password }) {
   const created = await User.create({
     name,
     email,
-    password_hash: passwordHash,
+    password, // hashed by the beforeValidate hook in models/User.js
     role: 'student',
   });
   return {

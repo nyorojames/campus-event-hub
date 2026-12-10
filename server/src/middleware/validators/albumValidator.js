@@ -28,6 +28,23 @@ export const createAlbumRules = [
     .customSanitizer((value) => (value === null ? null : Number(value))),
 ];
 
+export const updateAlbumRules = [
+  body('title')
+    .isString()
+    .withMessage('Album title is required')
+    .trim()
+    .isLength({ min: 3, max: 160 })
+    .withMessage('Album title must be between 3 and 160 characters'),
+];
+
+export const updatePhotoRules = [
+  // An empty caption removes it
+  body('caption')
+    .customSanitizer((value) => (typeof value === 'string' ? value.trim() : ''))
+    .isLength({ max: 200 })
+    .withMessage('Caption must be 200 characters or fewer'),
+];
+
 export const albumIdParamRule = [
   param('albumId')
     .isInt({ min: 1 })

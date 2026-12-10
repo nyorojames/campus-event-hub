@@ -12,8 +12,8 @@ Campus Event Hub uses **server-side cookie sessions** (`express-session` + `conn
 ### Registration (`POST /api/auth/register`)
 1. `registerLimiter` checks rate limits (`15` requests / 15 min).
 2. `registerRules` (`authValidator.js`) validates `name` (`2..100`), `email`, and `password` (`8..72` chars — capped at 72 because `bcrypt` truncates longer inputs).
-3. `authController.register()` hashes the password via `await bcrypt.hash(password, 10)` (`SALT_ROUNDS = 10`).
-4. `userService.createUser()` inserts the user with **`role: 'student'` hardcoded** (clients cannot self-assign `admin` or `club_rep`).
+3. `authController.register()` passes the plain password to `userService.createUser()`, which inserts the user with **`role: 'student'` hardcoded** (clients cannot self-assign `admin` or `club_rep`).
+4. **Sequelize hook:** before the row is validated and saved, the `beforeValidate` hook in `server/src/models/User.js` replaces the virtual `password` field with `password_hash = await bcrypt.hash(password, 10)` (`SALT_ROUNDS = 10`). The plain password never reaches the database, whichever code creates the user (register, seed, future admin tools). It is `beforeValidate`, not `beforeCreate`, because Sequelize validates *before* `beforeCreate` runs, and `password_hash` is required (`allowNull: false`).
 5. Express regenerates the session (`req.session.regenerate`), stores `req.session.userId = user.id`, persists it to PostgreSQL (`req.session.save`), clears any stale CSRF cookie (`clearCsrfCookie`), and returns `201 { user }`.
 
 ### Login (`POST /api/auth/login`)
@@ -65,6 +65,6 @@ Campus Event Hub uses **server-side cookie sessions** (`express-session` + `conn
 ---
 
 ## 6. 60-Second Oral-Exam Summary
-- **Credentials are verified once with `bcrypt` (`SALT_ROUNDS = 10`)**, and only the random signed `connect.sid` cookie travels back and forth.
-- **Actual session state (`userId`, `lastSeen`, `expire`) lives in PostgreSQL's `session` table**, enabling instant revocation and powering the online-user counter.
+- **Passwords are hashed automatically by the `User` model's `beforeValidate` hook, and credentials are verified once with `bcrypt.compare`**, and only the random signed `connect.sid` cookie travels back and forth.
+- **Actual session state (`userId`, `expire`) lives in PostgreSQL's `session` table**, enabling instant revocation (logout deletes the row).
 - **Session fixation, brute-force logins, and mass signups** are blocked via `req.session.regenerate()` + `express-rate-limit` + safe `401` messages.

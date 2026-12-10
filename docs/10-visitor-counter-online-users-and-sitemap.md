@@ -1,61 +1,71 @@
 # 10 — Visitor Counter, Online Users & Sitemap
 
 ## 1. Overview (What & Why)
-Three platform-level features complete the remaining rubric items:
-1. **Daily Unique Visitor Counter (`visits` table):** Counts one visit per browser per calendar day using a silent cookie + ping endpoint.
-2. **Online Users Counter (`session` table):** Counts distinct logged-in users active within the last 5 minutes.
-3. **Dynamic XML Sitemap (`/sitemap.xml`):** Generates a database-backed XML sitemap listing public filters, active clubs, published posts, and active albums.
+Three site-wide features, built to the professor's spoken rules from class:
+1. **Visitor counter (IP-controlled):** Counts total visits since launch. Refreshing the page never adds to it; the same IP counts again only after **2 hours**.
+2. **Online users:** How many browsers are on the site *right now* (e.g. 2 → 3 → 2 as people come and go). Logged-in and anonymous visitors both count.
+3. **Sitemap:** A styled **HTML page at `/sitemap`** for people, built live from the database, plus the same links as **`/sitemap.xml`** for search engines.
 
-For least-privilege security, **visit totals and live online user counts are shown only inside the Admin Console (`GET /api/admin/stats`)**, not exposed on the public footer.
+Both counters are shown to everyone in the **footer**, and again in the Admin Console (`GET /api/admin/stats`, which also shows today's visits).
 
 ---
 
 ## 2. How Each Feature Works
 
-### Daily Visitor Counter (`GET /api/visits/ping`)
-1. `Footer.jsx` sends a silent `GET /api/visits/ping` once on mount (`204 No Content`).
-2. `statsController.recordVisit()` computes `today = getLocalDateKey()` (`YYYY-MM-DD`).
-3. If `req.cookies.campus_hub_visited !== today`:
-   - Sets an `HttpOnly`, `SameSite=Lax` cookie `campus_hub_visited=today` (24-hour `maxAge`).
-   - Calls `statsService.incrementTodayVisit()`, running an atomic PostgreSQL upsert:
-     `INSERT INTO visits (day, count) VALUES (CURRENT_DATE, 1) ON CONFLICT (day) DO UPDATE SET count = visits.count + 1`.
+### Visitor counter (`GET /api/visits/ping`)
+1. `useSiteStats()` (`client/src/utils/useSiteStats.js`, called once in `App.jsx`) calls `GET /api/visits/ping` when the site opens and then every **30 seconds**. Because it lives in `App`, not in the footer, it also runs on the Admin Console (which has its own layout without a footer).
+2. `statsController.pingVisit()` passes `req.ip` to `statsService.recordVisit(ip)`.
+   - `req.ip` is the visitor's real address because `index.js` sets `app.set('trust proxy', 'loopback')` and the Vite proxy adds `X-Forwarded-For` (`xfwd: true` in `client/vite.config.js`).
+3. `recordVisit` runs inside one transaction:
+   ```sql
+   INSERT INTO visitor_ips (ip_hash, last_counted_at) VALUES ($1, NOW())
+   ON CONFLICT (ip_hash) DO UPDATE SET last_counted_at = NOW()
+   WHERE visitor_ips.last_counted_at < NOW() - make_interval(hours => 2)
+   RETURNING ip_hash
+   ```
+   - **New IP** → inserted → a row comes back → count it.
+   - **Known IP, counted more than 2 hours ago** → updated → a row comes back → count it.
+   - **Known IP, counted within 2 hours** (refresh, new tab) → the `WHERE` blocks the update → no row → **not counted**.
+4. When it counts, the day's row in `visits` goes up by one:
+   `INSERT INTO visits (day, count) VALUES (CURRENT_DATE, 1) ON CONFLICT (day) DO UPDATE SET count = visits.count + 1`.
+5. The IP is stored as a **SHA-256 hash** (`visitor_ips.ip_hash`), not in plain text: enough to recognise a returning visitor without keeping personal data.
 
-### Online Users Counter (5-Minute Window)
-1. For every authenticated request, `touchSessionActivity` middleware (`server/src/middleware/visitMiddleware.js`) writes `req.session.lastSeen = Date.now()`, **throttled to once every 60 seconds** so PostgreSQL is not updated on every single asset/API click.
-2. While logged in, `Footer.jsx` sends a silent ping every 2 minutes (`120_000 ms`) so open tabs stay counted even if the user pauses clicking.
-3. `statsService.getOnlineUsersCount()` queries PostgreSQL's `session` JSONB column (`connect-pg-simple`):
-   - `expire > NOW()` AND `sess->>'userId' IS NOT NULL` AND `(sess->>'lastSeen')::bigint >= (now - 5 min)`.
+### Online users (in server memory)
+1. On every ping, `statsController.getVisitorId()` reads the `campus_hub_vid` cookie (a random UUID, `HttpOnly`, `SameSite=Lax`), or creates it on the first visit.
+2. `statsService.markOnline(visitorId)` stores "this browser was seen now" in a `Map` (`visitorId → time`).
+3. `statsService.getOnlineCount()` removes entries older than **90 seconds** and returns how many are left.
+4. **Why a cookie ID, not the IP?** Everyone on the campus Wi-Fi shares one public IP; counting IPs would show the whole class as 1 person.
+5. **Why memory, not the database?** It is short-lived data that changes every few seconds; nothing needs to survive a restart.
 
-### Dynamic XML Sitemap (`GET /sitemap.xml`)
-1. `sitemapService.getSitemapData()` queries PostgreSQL in parallel (`Promise.all`) for:
-   - Static public pages (`/`, `/announcements`, `/clubs`)
-   - Campuses (`/?campus=:slug`) and Categories (`/?category=:slug`)
-   - Active clubs (`/clubs/:slug`, `is_active = true`)
-   - Published posts from active clubs (`/events/:slug`, `/announcements/:slug`, excluding drafts, pending, and rejected posts)
-   - Active clubs' albums (`/albums/:slug`)
-2. `sitemapController.js` formats valid XML (`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`), escapes XML special characters (`&`, `<`, `>`, `"`, `'`), attaches `<lastmod>YYYY-MM-DD</lastmod>`, and responds with `Content-Type: application/xml; charset=utf-8`.
-3. `client/vite.config.js` proxies `/sitemap.xml` to Express so `http://localhost:5173/sitemap.xml` works identically.
+### Sitemap (`/sitemap` and `/sitemap.xml`)
+1. `sitemapService.getSitemapData()` queries PostgreSQL in parallel (`Promise.all`) for campuses, categories, **active** clubs, **published** posts of active clubs (no drafts / pending / rejected) and albums of active clubs.
+2. `sitemapController.buildSitemapGroups()` turns the rows into named groups of `{ name, path, date }` links. Both sitemaps use this one function, so they always list the same URLs.
+3. `GET /api/sitemap` → JSON groups → `client/src/views/SitemapView.jsx` renders them as a styled page at **`/sitemap`** (linked from the footer).
+4. `GET /sitemap.xml` → the same links as `<urlset>` XML with escaped characters and `<lastmod>` dates, for search engines.
+5. Nothing is hard-coded: publish a new event and it appears in both on the next request.
 
 ---
 
 ## 3. Files & Responsibilities
-- `server/src/middleware/visitMiddleware.js` — `VISITOR_COOKIE_NAME`, `getLocalDateKey`, throttled `touchSessionActivity`
-- `server/src/services/statsService.js` — `incrementTodayVisit`, `getVisitTotals`, `getOnlineUsersCount`
-- `server/src/controllers/statsController.js` — `recordVisit` (`204`), admin-only `getAdminStats` (`Cache-Control: no-store`)
-- `server/src/routes/visitRoutes.js`, `adminRoutes.js` — Public `/api/visits/ping` and admin `/api/admin/stats`
-- `server/src/services/sitemapService.js` & `controllers/sitemapController.js` & `routes/sitemapRoutes.js` — Dynamic DB sitemap generation
-- `client/src/partials/Footer.jsx` — Sends initial visit ping, 2-minute heartbeat while signed in, and renders the `/sitemap.xml` link
+- `server/src/models/VisitorIp.js` — `visitor_ips` table (`ip_hash` primary key, `last_counted_at`)
+- `server/src/services/statsService.js` — `recordVisit(ip)`, `getVisitTotals()`, `markOnline()`, `getOnlineCount()`
+- `server/src/controllers/statsController.js` — `pingVisit` (public), `getAdminStats` (admin)
+- `server/src/routes/visitRoutes.js`, `adminRoutes.js` — `/api/visits/ping`, `/api/admin/stats`
+- `server/src/services/sitemapService.js`, `controllers/sitemapController.js`, `routes/sitemapRoutes.js` — `/api/sitemap` and `/sitemap.xml`
+- `client/src/utils/useSiteStats.js` — React hook: 30-second ping, returns `{ totalVisits, onlineUsers }`
+- `client/src/partials/Footer.jsx` — shows **Total visits** and **Online now** (from `App.jsx`), links to `/sitemap`
+- `client/src/views/SitemapView.jsx` — the HTML sitemap page
 
 ---
 
 ## 4. Accuracy & Edge Cases
-- **Visitor counter limits:** Clearing cookies, using incognito windows, switching browsers, or automated crawlers that ignore cookies inflate counts; multiple students sharing one browser profile undercount.
-- **Online user counter limits:** Because `saveUninitialized: false`, logged-out visitors have no `session` row—only authenticated accounts appear in `onlineUsers`. A user who closes their browser tab without clicking Logout remains counted until the 5-minute window expires.
-- **Missing `session` table safety:** `getOnlineUsersCount()` catches PostgreSQL error `42P01` (`undefined_table`) and safely returns `0` on a brand-new DB before the first login.
+- **Visitor counter:** Two people behind the same IP (e.g. campus Wi-Fi) within 2 hours count as one visit. This is the IP rule the professor asked for.
+- **Online users:** A closed tab stays counted for up to 90 seconds. A server restart empties the list; it refills within 30 seconds as browsers ping again.
+- **Admin Console:** It has no footer, but the ping runs in `App.jsx` for every layout, so an admin on `/admin` is counted as online too.
 
 ---
 
 ## 5. 60-Second Oral-Exam Summary
-- **Visitors are deduplicated per browser per day** via `HttpOnly` cookie `campus_hub_visited=YYYY-MM-DD` + atomic PostgreSQL `ON CONFLICT DO UPDATE` upsert.
-- **Online users count distinct active authenticated sessions** in `session` whose `lastSeen` timestamp (throttled to 60s writes + 2m heartbeat) is within 5 minutes.
-- **`/sitemap.xml` queries live PostgreSQL data** and explicitly excludes drafts, unapproved posts, and deactivated clubs.
+- **Visitor counter = IP check in one SQL statement.** `INSERT … ON CONFLICT … DO UPDATE … WHERE last_counted_at < NOW() - 2 hours RETURNING`. A row back means "count it"; refresh within 2 hours returns nothing.
+- **Online users = browsers that pinged in the last 90 seconds**, kept in a `Map` in server memory and identified by a random cookie ID.
+- **Sitemap = one data function, two outputs:** an HTML page at `/sitemap` for people, XML at `/sitemap.xml` for search engines, both built live from PostgreSQL.

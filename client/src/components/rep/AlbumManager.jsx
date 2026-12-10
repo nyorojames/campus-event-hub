@@ -146,6 +146,62 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
   );
 }
 
+/**
+ * Small inline form used for both "rename album" and "edit caption".
+ * It sends PATCH {url} with { [field]: value } and reports success to the parent.
+ */
+function InlineEditForm({ url, field, initialValue, label, maxLength, minLength, onSaved, onCancel }) {
+  const { t } = useLanguage();
+  const [value, setValue] = useState(initialValue || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const res = await apiFetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      await onSaved();
+    } catch (err) {
+      setError(err.message || t('app.serverError'));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Form onSubmit={handleSubmit} className="d-flex flex-column gap-2">
+      <Form.Control
+        size="sm"
+        aria-label={label}
+        value={value}
+        minLength={minLength}
+        maxLength={maxLength}
+        required={Boolean(minLength)}
+        autoFocus
+        onChange={(e) => setValue(e.target.value)}
+      />
+      {error && <div className="small text-danger">{error}</div>}
+      <div className="d-flex gap-2">
+        <Button type="submit" size="sm" disabled={saving}>
+          {saving ? t('common.saving') : t('common.save')}
+        </Button>
+        <Button type="button" size="sm" variant="outline-secondary" onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
 export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   const { t } = useLanguage();
   const [clubId, setClubId] = useState(() =>
@@ -158,6 +214,13 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   const [createSuccess, setCreateSuccess] = useState('');
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
+  // What is being edited right now, e.g. "album-5" or "photo-12" (only one at a time)
+  const [editingKey, setEditingKey] = useState('');
+
+  async function finishEdit() {
+    setEditingKey('');
+    await onChanged();
+  }
 
   useEffect(() => {
     if (clubs.length > 0 && !clubs.some((c) => String(c.id) === clubId)) {
@@ -342,8 +405,21 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
             <Card as="article" key={album.id} className="mb-4 shadow-sm">
               <Card.Body>
                 <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                  <div>
-                    <h3 className="h5 mb-1">{album.title}</h3>
+                  <div className="flex-grow-1">
+                    {editingKey === `album-${album.id}` ? (
+                      <InlineEditForm
+                        url={`/api/albums/${album.id}`}
+                        field="title"
+                        initialValue={album.title}
+                        label={t('albumMgr.title')}
+                        minLength={3}
+                        maxLength={160}
+                        onSaved={finishEdit}
+                        onCancel={() => setEditingKey('')}
+                      />
+                    ) : (
+                      <h3 className="h5 mb-1">{album.title}</h3>
+                    )}
                     <div className="small text-muted">
                       <span>{album.club_name}</span>
                       {album.post_title && (
@@ -365,6 +441,14 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                     >
                       {t('albumMgr.viewPublic')}
                     </Link>
+                    <Button
+                      type="button"
+                      variant="outline-secondary"
+                      size="sm"
+                      onClick={() => setEditingKey(`album-${album.id}`)}
+                    >
+                      {t('albumMgr.rename')}
+                    </Button>
                     <Button
                       type="button"
                       variant="outline-danger"
@@ -398,25 +482,54 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                               className="w-100 h-100 object-fit-cover"
                             />
                           </div>
-                          {photo.caption && (
-                            <p className="small text-muted mb-2 flex-grow-1">
-                              {photo.caption}
-                            </p>
+                          {editingKey === `photo-${photo.id}` ? (
+                            <InlineEditForm
+                              url={`/api/photos/${photo.id}`}
+                              field="caption"
+                              initialValue={photo.caption}
+                              label={t('albumMgr.caption')}
+                              maxLength={200}
+                              onSaved={finishEdit}
+                              onCancel={() => setEditingKey('')}
+                            />
+                          ) : (
+                            <>
+                              <p className="small text-muted mb-2 flex-grow-1">
+                                {photo.caption || (
+                                  <em>{t('albumMgr.captionEmpty')}</em>
+                                )}
+                              </p>
+                              <div className="d-flex gap-2 mt-auto">
+                                <Button
+                                  type="button"
+                                  variant="outline-secondary"
+                                  size="sm"
+                                  className="flex-fill"
+                                  onClick={() => setEditingKey(`photo-${photo.id}`)}
+                                >
+                                  {t('common.edit')}
+                                  <span className="visually-hidden">
+                                    {' '}
+                                    — {t('albumMgr.editCaption')}
+                                  </span>
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline-danger"
+                                  size="sm"
+                                  className="flex-fill"
+                                  disabled={busyId === `photo-${photo.id}`}
+                                  onClick={() => handleDeletePhoto(photo.id)}
+                                >
+                                  {t('common.delete')}
+                                  <span className="visually-hidden">
+                                    {' '}
+                                    — {album.title}
+                                  </span>
+                                </Button>
+                              </div>
+                            </>
                           )}
-                          <Button
-                            type="button"
-                            variant="outline-danger"
-                            size="sm"
-                            className="mt-auto"
-                            disabled={busyId === `photo-${photo.id}`}
-                            onClick={() => handleDeletePhoto(photo.id)}
-                          >
-                            {t('common.delete')}
-                            <span className="visually-hidden">
-                              {' '}
-                              — {album.title}
-                            </span>
-                          </Button>
                         </div>
                       </Col>
                     ))}

@@ -7,6 +7,8 @@ import {
   deletePhoto,
   findAlbumsForRep,
   findPublicAlbumBySlug,
+  updateAlbumTitle,
+  updatePhotoCaption,
 } from '../services/albumService.js';
 import {
   deleteUploadFile,
@@ -78,6 +80,40 @@ export async function addAlbum(req, res) {
     }
     console.error('Create album failed:', err.message);
     return res.status(500).json({ error: 'Failed to create album' });
+  }
+}
+
+/** Rename an album (PATCH /api/albums/:albumId). */
+export async function editAlbum(req, res) {
+  try {
+    const album = await updateAlbumTitle(req.params.albumId, req.body.title);
+    if (!album) {
+      return res.status(404).json({ error: 'Album not found' });
+    }
+    return res.json({ album });
+  } catch (err) {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    console.error('Update album failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update album' });
+  }
+}
+
+/** Change a photo's caption (PATCH /api/photos/:photoId). */
+export async function editPhoto(req, res) {
+  try {
+    const photo = await updatePhotoCaption(req.params.photoId, req.body.caption);
+    if (!photo) {
+      return res.status(404).json({ error: 'Photo not found' });
+    }
+    return res.json({ photo });
+  } catch (err) {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
+    }
+    console.error('Update photo failed:', err.message);
+    return res.status(500).json({ error: 'Failed to update photo' });
   }
 }
 

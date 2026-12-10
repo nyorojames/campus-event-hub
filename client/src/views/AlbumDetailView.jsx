@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Col, Row, Spinner } from 'react-bootstrap';
+import {
+  Alert,
+  Badge,
+  Carousel,
+  Col,
+  Modal,
+  Row,
+  Spinner,
+} from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
@@ -19,6 +27,8 @@ export default function AlbumDetailView() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
+  // Index of the photo open in the viewer, or null when the viewer is closed
+  const [viewerIndex, setViewerIndex] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +39,7 @@ export default function AlbumDetailView() {
       setError('');
       setAlbum(null);
       setPhotos([]);
+      setViewerIndex(null);
 
       try {
         const res = await apiFetch(
@@ -151,8 +162,14 @@ export default function AlbumDetailView() {
             <Row xs={1} sm={2} lg={3} className="g-4">
               {photos.map((photo, idx) => (
                 <Col key={photo.id}>
-                  <figure className="card h-100 shadow-sm mb-0 overflow-hidden">
-                    <div className="ratio ratio-4x3 bg-light">
+                  <figure className="card gallery-card h-100 mb-0 overflow-hidden">
+                    {/* The photo is a button: clicking it opens the viewer at this photo */}
+                    <button
+                      type="button"
+                      className="gallery-thumb ratio ratio-4x3"
+                      onClick={() => setViewerIndex(idx)}
+                      aria-label={t('album.openPhoto', { number: idx + 1 })}
+                    >
                       <img
                         src={photo.path}
                         alt={photo.caption || `${album.title} — ${idx + 1}`}
@@ -161,7 +178,7 @@ export default function AlbumDetailView() {
                         loading={idx === 0 ? undefined : 'lazy'}
                         className="w-100 h-100 object-fit-cover"
                       />
-                    </div>
+                    </button>
                     {photo.caption && (
                       <figcaption className="card-body py-2 px-3 small text-muted">
                         {photo.caption}
@@ -172,8 +189,90 @@ export default function AlbumDetailView() {
               ))}
             </Row>
           )}
+
+          <PhotoViewer
+            album={album}
+            photos={photos}
+            index={viewerIndex}
+            onChange={setViewerIndex}
+            onClose={() => setViewerIndex(null)}
+          />
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Full-screen photo viewer: a Bootstrap Modal with a Carousel inside.
+ * Left/right buttons, arrow keys and swiping all move between photos.
+ */
+function PhotoViewer({ album, photos, index, onChange, onClose }) {
+  const { t } = useLanguage();
+  const isOpen = index !== null && photos.length > 0;
+  const current = isOpen ? photos[index] : null;
+
+  // Left/right arrow keys move between photos while the viewer is open (wrapping at the ends)
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function handleKeyDown(e) {
+      if (e.key === 'ArrowRight') onChange((index + 1) % photos.length);
+      if (e.key === 'ArrowLeft') onChange((index - 1 + photos.length) % photos.length);
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, index, photos.length, onChange]);
+
+  return (
+    <Modal
+      show={isOpen}
+      onHide={onClose}
+      size="xl"
+      centered
+      contentClassName="photo-viewer"
+      aria-labelledby="photo-viewer-title"
+    >
+      <Modal.Header closeButton closeVariant="white">
+        <Modal.Title id="photo-viewer-title" className="h6 mb-0">
+          {album.title}
+          {isOpen && (
+            <span className="ms-2 fw-normal opacity-75">
+              {t('album.viewerCount', { current: index + 1, total: photos.length })}
+            </span>
+          )}
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body className="p-0">
+        {isOpen && (
+          <Carousel
+            activeIndex={index}
+            onSelect={(next) => onChange(next)}
+            interval={null}
+            keyboard={false}
+            indicators={photos.length > 1}
+            controls={photos.length > 1}
+            prevLabel={t('album.prev')}
+            nextLabel={t('album.next')}
+          >
+            {photos.map((photo, idx) => (
+              <Carousel.Item key={photo.id}>
+                <img
+                  src={photo.path}
+                  alt={photo.caption || `${album.title} — ${idx + 1}`}
+                  className="photo-viewer-img"
+                />
+              </Carousel.Item>
+            ))}
+          </Carousel>
+        )}
+      </Modal.Body>
+      {current?.caption && (
+        <Modal.Footer className="justify-content-center">
+          <p className="mb-0 text-center">{current.caption}</p>
+        </Modal.Footer>
+      )}
+    </Modal>
   );
 }

@@ -11,7 +11,6 @@ import {
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
-const SALT_ROUNDS = 10;
 const REMEMBER_ME_MAX_AGE = 1000 * 60 * 60 * 24 * 30; // 30 days in ms
 
 const cookieClearOptions = {
@@ -43,9 +42,8 @@ export async function register(req, res) {
   const { name, email, password } = req.body;
 
   try {
-    // Hash the password with a random per-user salt (never store plain text)
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-    const user = await createUser({ name, email, passwordHash });
+    // The User model's beforeValidate hook hashes the password before it is saved
+    const user = await createUser({ name, email, password });
 
     // Issue a fresh session ID and save userId into the Postgres `session` table
     await regenerateSession(req);

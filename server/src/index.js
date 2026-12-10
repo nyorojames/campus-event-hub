@@ -8,7 +8,6 @@ import {
   doubleCsrfProtection,
   csrfErrorHandler,
 } from './middleware/csrfMiddleware.js';
-import { touchSessionActivity } from './middleware/visitMiddleware.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
 import { sequelize } from './models/index.js';
@@ -33,12 +32,15 @@ import adminRoutes from './routes/adminRoutes.js';
 const app = express();
 const port = process.env.PORT || 3000;
 
+// In development every request arrives through the Vite proxy on this machine.
+// Trusting a loopback proxy makes req.ip the visitor's address from X-Forwarded-For.
+app.set('trust proxy', 'loopback');
+
 // Core middleware (order matters: parse cookies & load session before CSRF)
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 app.use(sessionMiddleware);
-app.use(touchSessionActivity);
 
 // Serve uploaded club gallery images read-only with long browser cache (UUID filenames never mutate)
 app.use(
@@ -52,7 +54,7 @@ app.use(
 );
 
 // Public read / sitemap / CSRF bootstrap endpoints
-app.use('/sitemap.xml', sitemapRoutes);
+app.use(sitemapRoutes); // /sitemap.xml and /api/sitemap
 app.use('/api/health', healthRoutes);
 app.use('/api/csrf-token', csrfRoutes);
 app.use('/api/visits', visitRoutes);

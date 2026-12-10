@@ -2,7 +2,7 @@
 
 ## 1. Overview (What & Why)
 **Campus Event Hub** uses a clean two-app architecture:
-- **Backend (`server/`):** Express 5 REST API and static asset host. Owns authentication sessions, authorization, CSRF validation, Turkish-safe slug generation, visitor analytics, uploads, and `/sitemap.xml`.
+- **Backend (`server/`):** Express 5 REST API and static asset host. Owns authentication sessions, authorization, CSRF validation, Turkish-safe slug generation, visitor analytics, uploads, and the sitemap (`/api/sitemap` + `/sitemap.xml`).
 - **Frontend (`client/`):** React 19 + Vite 8 Single-Page Application (View layer). Renders public and authenticated interfaces with `react-bootstrap` and `react-router-dom`. Hiding controls in React is strictly for UX; Express enforces all security.
 
 Backend files follow strict **MVC + Service** separation:
@@ -13,7 +13,7 @@ Backend files follow strict **MVC + Service** separation:
 ## 2. End-to-End Request Flow (`GET /api/events`)
 1. The browser requests `/api/events` on `http://localhost:5173`.
 2. `client/vite.config.js` proxies `/api/*`, `/uploads/*`, and `/sitemap.xml` to `http://localhost:3000` (same origin in the browser, avoiding CORS issues for cookies and CSRF).
-3. `server/src/index.js` runs core middleware (`helmet`, `express.json({ limit: '100kb' })`, `cookieParser`, `sessionMiddleware`, `touchSessionActivity`, `doubleCsrfProtection`) and dispatches `/api/events` to `eventRoutes.js`.
+3. `server/src/index.js` runs core middleware (`helmet`, `express.json({ limit: '100kb' })`, `cookieParser`, `sessionMiddleware`, `doubleCsrfProtection`) and dispatches `/api/events` to `eventRoutes.js`.
 4. `eventValidator.js` validates query parameters (`campus`, `category`) before the controller runs.
 5. `postController.js` calls `postService.js`, which queries Sequelize models (`Post`, `Club`, `Campus`, `Category`, `User`) backed by PostgreSQL.
 6. The controller returns JSON (`{ events: [...] }`), and React renders the event cards.
@@ -35,11 +35,12 @@ All tables are defined in `server/src/models/*.js` (and mirrored in `schema.sql`
 | `albums` | Club photo galleries | `club_id → clubs.id` (`RESTRICT`), optional `post_id → posts.id` (`SET NULL`) |
 | `photos` | Images inside albums | `album_id → albums.id` (`CASCADE`), stores `/uploads/...` path string |
 | `saved_events` | Student event bookmarks | Composite PK `(user_id, post_id)`, `ON DELETE CASCADE` |
-| `visits` | Daily unique visit counts | `day DATE PRIMARY KEY`, `count >= 0` |
+| `visits` | Daily visit counts | `day DATE PRIMARY KEY`, `count >= 0` |
+| `visitor_ips` | When each visitor IP was last counted (2-hour rule) | `ip_hash TEXT PRIMARY KEY` (SHA-256), `last_counted_at` |
 | `session` | Express login sessions | Auto-created/managed by `connect-pg-simple` using `server/src/db/pool.js` |
 
 ### Why One `db/pool.js` Alongside Sequelize?
-Sequelize manages its own PostgreSQL connection pool for all 10 application models. `connect-pg-simple` expects a raw `pg.Pool`, so `server/src/db/pool.js` exists solely for `server/src/middleware/session.js`.
+Sequelize manages its own PostgreSQL connection pool for all 11 application models. `connect-pg-simple` expects a raw `pg.Pool`, so `server/src/db/pool.js` exists solely for `server/src/middleware/session.js`.
 
 ### Composite Indexes for Fast Queries
 Defined in both `schema.sql` and Sequelize models:

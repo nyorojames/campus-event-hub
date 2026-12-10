@@ -157,10 +157,11 @@ export default function HomeView({
 
   return (
     <div>
-      <div className="mb-4">
-        <h1 className="mb-2">{t('home.title')}</h1>
-        <p className="text-muted mb-0">{t('home.subtitle')}</p>
-      </div>
+      <header className="hero">
+        <span className="hero-eyebrow">{t('home.eyebrow')}</span>
+        <h1>{t('home.title')}</h1>
+        <p>{t('home.subtitle')}</p>
+      </header>
 
       <search
         aria-label={t('home.filterAria')}
@@ -268,7 +269,10 @@ export default function HomeView({
 
             return (
               <Col key={event.id}>
-                <Card as="article" className="h-100 shadow-sm card-hover">
+                <Card
+                  as="article"
+                  className={`h-100 shadow-sm card-hover campus-card campus-${event.campus_slug}`}
+                >
                   <Card.Body className="d-flex flex-column">
                     <div className="d-flex flex-wrap gap-2 mb-2">
                       <Badge {...badgeProps}>{event.campus_name}</Badge>

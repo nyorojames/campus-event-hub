@@ -9,6 +9,7 @@ import Album from './Album.js';
 import Photo from './Photo.js';
 import SavedEvent from './SavedEvent.js';
 import Visit from './Visit.js';
+import VisitorIp from './VisitorIp.js';
 
 // Campus <-> Club
 Campus.hasMany(Club, {
@@ -176,4 +177,5 @@ export {
   Photo,
   SavedEvent,
   Visit,
+  VisitorIp,
 };

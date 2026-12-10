@@ -108,28 +108,36 @@ export function detectImageExtension(buffer) {
   return null;
 }
 
-/** Write a magic-byte-verified image buffer to server/uploads/ with a random UUID filename. */
-export async function saveVerifiedImage(buffer) {
+/**
+ * Write a magic-byte-verified image buffer to server/uploads/<folder>/ with a random UUID
+ * filename, and return the public path that is saved in the database.
+ */
+export async function saveVerifiedImage(buffer, folder = 'gallery') {
   const ext = detectImageExtension(buffer);
   if (!ext) {
     throw new Error('Invalid image content');
   }
 
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
+  await fs.mkdir(path.join(UPLOADS_DIR, folder), { recursive: true });
   const filename = `${crypto.randomUUID()}.${ext}`;
-  await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
-  return `/uploads/${filename}`;
+  await fs.writeFile(path.join(UPLOADS_DIR, folder, filename), buffer);
+  return `/uploads/${folder}/${filename}`;
 }
 
-/** Safely remove an uploaded file by its public /uploads/<filename> path. */
+/** Safely remove an uploaded file by its public /uploads/... path. */
 export async function deleteUploadFile(publicPath) {
-  const filename = path.basename(publicPath || '');
-  if (!filename) {
+  if (typeof publicPath !== 'string' || !publicPath.startsWith('/uploads/')) {
+    return;
+  }
+
+  // Resolve inside UPLOADS_DIR and refuse anything that escapes it (e.g. "/uploads/../index.js")
+  const fullPath = path.resolve(UPLOADS_DIR, publicPath.slice('/uploads/'.length));
+  if (!fullPath.startsWith(UPLOADS_DIR + path.sep)) {
     return;
   }
 
   try {
-    await fs.unlink(path.join(UPLOADS_DIR, filename));
+    await fs.unlink(fullPath);
   } catch (err) {
     if (err.code !== 'ENOENT') {
       throw err;

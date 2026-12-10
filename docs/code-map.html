@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Event Hub Code Map</title>
+<meta name="claude:search" content="An interactive study map of a campus events web app built with React, Express and PostgreSQL. Pick a request such as logging in or approving a post and follow it station by station along a transit-style line, explore a six-branch mind map of the code, and tick off a twelve-step study path with self-check questions. Looks like a green metro line map above a white study guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study guide: clear, exact, calm
+   IDEA a transit authority's line map: every request rides one line through the same stations
+   PICTURE the request line, 18 stations in four zones; one journey lit at a time, a token riding it
+   COLOUR transit green #00463c first band, lime-white #e6f5c8 line, coral #ff6f59 where requests get stopped; white below
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: title, journey buttons, full-width snaking map; phone: title, buttons, vertical line */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1714);--ink:light-dark(#10211d,#e6eee9);--mut:light-dark(#4b5d57,#a3b4ad);--rule:light-dark(#d7e1db,#24352f);--panel:light-dark(#eff6f1,#13221d);--acc:light-dark(#00695a,#8fd9b6);--coral:light-dark(#c13f2a,#ff8a78);--green:#00463c;--lime:#e6f5c8;
+--c0:light-dark(#00695a,#7fd6b0);--c1:light-dark(#2563c9,#8db4ff);--c2:light-dark(#c13f2a,#ff8a78);--c3:light-dark(#7046b8,#c3a6ff);--c4:light-dark(#9a6410,#f0c070);--c5:light-dark(#137a8a,#7fd3e0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:18px;letter-spacing:-.01em}
+code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--green);color:#fff}
+.hero .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;align-items:end}
+.lede{color:var(--lime);max-width:64ch;margin:14px 0 0;font-size:17px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.nav a{color:#fff;font-weight:600;text-decoration:none;border-bottom:2px solid rgba(230,245,200,.4);padding:8px 0}
+.nav a:hover,.nav a:focus-visible{border-color:var(--lime)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px}
+.tab{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(230,245,200,.45);background:transparent;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.tab:hover{border-color:var(--lime)}
+.tab[aria-pressed=true]{background:var(--lime);color:var(--green);border-color:var(--lime)}
+.tab:focus-visible,.st:focus-visible,.leaf:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffb4a8;outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--lime)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:18px;height:12px;border-radius:4px;display:inline-block;border:1px solid rgba(230,245,200,.35)}
+.legend .stop{color:#ffb4a8}
+#mapbox{position:relative}
+#map{display:block;width:100%}
+#map text{font:600 13px Inter,system-ui,sans-serif}
+#map .st{cursor:pointer}
+.cols{display:grid;gap:28px;margin-top:22px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.card{position:sticky;top:16px}}
+.card{background:var(--panel);border-radius:14px;padding:20px 22px;align-self:start}
+.card dl{margin:0;display:grid;gap:10px}
+.card dt{font-size:13px;color:var(--mut)}
+.card dd{margin:0}
+.verb{display:inline-block;background:var(--green);color:var(--lime);font:700 13px ui-monospace,Consolas,monospace;padding:2px 8px;border-radius:6px;margin-right:6px}
+.say{border-top:1px solid var(--rule);margin-top:14px;padding-top:14px}
+.say p{margin:6px 0 0}
+.stops{list-style:none;margin:0;padding:0;position:relative}
+.stops::before{content:"";position:absolute;left:13px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--acc);opacity:.35}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:10px 10px 10px 0;border-radius:10px;position:relative}
+.row.sel{background:var(--panel)}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--bg);justify-self:center;margin-top:3px;position:relative}
+.row.skip .dot{background:var(--bg);border:2px solid var(--mut);width:12px;height:12px;margin-top:6px}
+.row .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.row b{font-size:16px}
+.row p{margin:4px 0 0}
+.row.skip p{color:var(--mut);font-size:15px}
+.zc{font-size:13px;padding:1px 8px;border-radius:10px;background:var(--zc);color:var(--ink)}
+[data-z=b]{--zc:color-mix(in srgb,var(--c0) 18%,transparent)}
+[data-z=e]{--zc:color-mix(in srgb,var(--mut) 18%,transparent)}
+[data-z=r]{--zc:color-mix(in srgb,var(--c2) 18%,transparent)}
+[data-z=w]{--zc:color-mix(in srgb,var(--c1) 18%,transparent)}
+.ex{color:var(--coral);font-size:15px}
+.sub{color:var(--mut);max-width:70ch;margin:10px 0 0}
+.mm{border-top:1px solid var(--rule)}
+#mmbox{margin-top:22px}
+#mm{display:block;width:100%}
+#mm text{font:13.5px Inter,system-ui,sans-serif;fill:var(--ink)}
+#mm .bn text{font-weight:600;fill:#fff}
+#mm .root text{font:700 15px "Inter Tight",Inter,sans-serif;fill:#fff}
+#mm .leaf{cursor:pointer}
+#mm .leaf.on text{font-weight:600;fill:var(--lc)}
+#mmd{margin-top:14px;background:var(--panel);border-radius:14px;padding:16px 20px;display:grid;gap:4px;border-left:6px solid var(--lc,var(--acc))}
+#mmd b{font-size:17px}
+#cards{display:none;gap:14px;margin-top:18px}
+.mc{border-left:6px solid var(--lc);padding:4px 0 4px 14px}
+.mc ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.mc li span{display:block;color:var(--mut);font-size:15px}
+@media(max-width:640px){#mmbox{display:none}#cards{display:grid}}
+.study{background:var(--panel)}
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
+.bar{flex:1 1 220px;height:12px;border-radius:6px;background:color-mix(in srgb,var(--acc) 18%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.steps{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:14px}
+@media(min-width:900px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.step{background:var(--bg);border-radius:14px;padding:18px 20px;border:1px solid var(--rule)}
+.step.done{border-color:var(--acc)}
+.step label{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.step input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.step p{margin:8px 0 0}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.files code{background:var(--panel);padding:3px 8px;border-radius:6px;display:inline-block}
+.k{font-size:13px;color:var(--mut);display:block;margin-top:12px}
+details{margin-top:12px;border-top:1px solid var(--rule);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{color:var(--ink)}
+.foot{color:var(--mut);font-size:14px;padding-top:0}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band hero" id="journeys">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Campus Event Hub, explained</h1>
+        <p class="lede">Two programs talk over HTTP. React draws the pages in the browser; Express checks every <code>/api</code> request and answers with JSON from PostgreSQL. Pick a request and follow it station by station.</p>
+      </div>
+      <nav class="nav" aria-label="Sections"><a href="#stops">Stop by stop</a><a href="#mindmap">Mind map</a><a href="#study">Study path</a></nav>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Choose a request"></div>
+    <div id="mapbox"><svg id="map" role="img" aria-label="The request line: every request leaves a React page, passes the global Express middleware, the route's own guards, then a controller, service and PostgreSQL, and returns JSON to React."></svg></div>
+    <div class="legend">
+      <span><i style="background:#1d6a5a"></i>Browser (client/)</span>
+      <span><i style="background:#0f5649"></i>Every request (server/src/index.js)</span>
+      <span><i style="background:#5b4a3a"></i>This route only (routes/ + middleware/)</span>
+      <span><i style="background:#1a4f63"></i>Do the work (controllers/ → services/ → models/)</span>
+      <span class="stop">401 / 403 / 400: where a request can be stopped</span>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="stops">
+  <div class="wrap">
+    <h2 id="stopsTitle">Stop by stop</h2>
+    <p class="sub">Filled dots are stations this request uses. Hollow dots are stations it passes straight through, with the reason. Select a station on the map to jump to it.</p>
+    <div class="cols">
+      <ol class="stops" id="stopList"></ol>
+      <aside class="card" id="summary" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<section class="band mm" id="mindmap">
+  <div class="wrap">
+    <h2>Six branches hold the whole app</h2>
+    <p class="sub">Copy this shape for your own mind map: one branch per layer, one leaf per file or idea. Select a leaf to see where it lives and what to say about it.</p>
+    <div id="mmbox"><svg id="mm" role="img" aria-label="Mind map with six branches: React client, Express layers, Security, Database, Posts workflow and Rubric extras, each with five leaves."></svg>
+      <div id="mmd" aria-live="polite"></div>
+    </div>
+    <div id="cards"></div>
+  </div>
+</section>
+
+<section class="band study" id="study">
+  <div class="wrap">
+    <h2>Learn it in 12 steps</h2>
+    <p class="sub">For each step: open the files, read them, close them, and explain the step out loud for two minutes. Then answer the check question before opening the answer. Ticks are saved in this browser only.</p>
+    <div class="prog"><strong id="progText">0 of 12 done</strong><div class="bar" aria-hidden="true"><i id="progBar"></i></div><button class="tab" id="reset" style="color:var(--ink);border-color:var(--rule)">Clear ticks</button></div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</section>
+
+<footer class="band foot"><div class="wrap">Drawn from the code at commit f2099e5 (9 December 2026). File names are relative to the project folder.</div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ZN = {b:'Browser', e:'Every request', r:'This route only', w:'Do the work'};
+const ZF = {b:'#1d6a5a', e:'#0f5649', r:'#5b4a3a', w:'#1a4f63'};
+const AUTH = 'server/src/middleware/authMiddleware.js';
+const ST = [
+  {id:'view',n:'React page',z:'b'},
+  {id:'api',n:'apiFetch',z:'b',f:'client/src/utils/api.js'},
+  {id:'proxy',n:'Vite proxy',z:'b',f:'client/vite.config.js'},
+  {id:'helmet',n:'helmet',z:'e',f:'server/src/index.js'},
+  {id:'json',n:'express.json',z:'e',f:'server/src/index.js'},
+  {id:'cookies',n:'cookieParser',z:'e',f:'server/src/index.js'},
+  {id:'session',n:'session',z:'e',f:'server/src/middleware/session.js'},
+  {id:'touch',n:'lastSeen',z:'e',f:'server/src/middleware/visitMiddleware.js'},
+  {id:'csrf',n:'CSRF check',z:'e',f:'server/src/middleware/csrfMiddleware.js',x:'403',xw:'if the X-CSRF-Token header is missing or does not match the signed cookie.'},
+  {id:'router',n:'router',z:'r'},
+  {id:'login',n:'requireLogin',z:'r',f:AUTH,x:'401',xw:'if there is no logged-in session.'},
+  {id:'role',n:'requireRole',z:'r',f:AUTH,x:'403',xw:'if the user\'s role is not in the allowed list.'},
+  {id:'owner',n:'ownership',z:'r',f:AUTH,x:'403',xw:'if a rep does not manage the club this resource belongs to.'},
+  {id:'valid',n:'validator',z:'r',x:'400',xw:'if the input breaks a validation rule.'},
+  {id:'ctrl',n:'controller',z:'w'},
+  {id:'svc',n:'service',z:'w'},
+  {id:'db',n:'PostgreSQL',z:'w'},
+  {id:'resp',n:'JSON back',z:'b'}
+];
+const SKIP = {touch:'Only runs for logged-in users.', csrf:'GET requests are never checked; only POST, PUT, PATCH and DELETE are.', login:'Public route: no login needed.', role:'No role check on this route.', owner:'Not tied to one club.', valid:'Nothing to validate.'};
+const J = [
+ {id:'event',t:'Visitor opens an event',m:'GET',u:'/api/events/:slug',who:'Anyone. No login and no CSRF token.',ret:'{ event } with its club, campus and category, or 404.',
+  s:{view:['EventDetailView reads :slug from the URL and asks the server for that event in a useEffect.','client/src/views/EventDetailView.jsx'],
+   api:['A GET, so apiFetch only adds credentials: \'include\'. No CSRF token is needed.'],
+   proxy:['In development Vite (port 5173) forwards anything under /api to Express on port 3000.'],
+   helmet:['Adds security headers to the response.'],
+   json:['A GET has no body, so there is nothing to parse.'],
+   cookies:['Copies the request cookies into req.cookies.'],
+   session:['No session cookie yet, so req.session starts empty. saveUninitialized: false means visitors get no session row.'],
+   router:['eventRoutes.js matches GET /:slug. Public routes have no guards.','server/src/routes/eventRoutes.js'],
+   ctrl:['getPublicEventBySlug trims and lowercases the slug and answers 404 if nothing comes back.','server/src/controllers/postController.js'],
+   svc:['findPublishedEventBySlug only matches type \'event\', status \'published\' and an active club.','server/src/services/postService.js'],
+   db:['One SELECT joining posts with clubs, campuses and categories.','server/src/models/Post.js'],
+   resp:['res.json({ event }). React stores it in state and renders the page, with the club\'s Instagram and WhatsApp links.','client/src/views/EventDetailView.jsx']},
+  say:'The page asks /api/events/:slug for its data. The request goes through the global middleware but meets no guards, because it is public. The service only returns published events from active clubs, so typing the slug of a draft gives 404.'},
+ {id:'login',t:'Student logs in',m:'POST',u:'/api/auth/login',who:'Anyone with an account. Needs a CSRF token even before login.',ret:'{ user } with id, name, email and role, plus a new session cookie.',
+  s:{view:['The login form sends email, password and rememberMe.','client/src/views/LoginView.jsx'],
+   api:['A POST, so apiFetch first calls GET /api/csrf-token, caches the token in memory and sends it as X-CSRF-Token.'],
+   proxy:['Forwards the request to Express on port 3000.'],
+   helmet:['Adds security headers to the response.'],
+   json:['Parses the JSON body into req.body (limit 100 kb).'],
+   cookies:['Reads the CSRF cookie that came with the token.'],
+   session:['Not logged in yet, so the session is still empty.'],
+   csrf:['The header must match the signed cookie. Before login the token is bound to the word \'anonymous\'.'],
+   router:['authRoutes.js: loginLimiter runs first and allows 20 tries per 15 minutes.','server/src/routes/authRoutes.js'],
+   valid:['loginRules check the email format and that a password is present.','server/src/middleware/validators/authValidator.js'],
+   ctrl:['login runs bcrypt.compare, then session.regenerate() (stops session fixation), sets req.session.userId and saves.','server/src/controllers/authController.js'],
+   svc:['findUserByEmail returns the row including password_hash, only for the comparison.','server/src/services/userService.js'],
+   db:['SELECT from users, then the new session row is written to the session table.'],
+   resp:['Only safe fields go back. LoginView calls clearCsrfToken() because the session changed, and the navbar updates.','client/src/views/LoginView.jsx']},
+  skip:{login:'This request is how you log in.'},
+  say:'The form posts email and password with a CSRF token. The server compares the password with the bcrypt hash, gives the browser a brand-new session ID and stores userId in the session table. The cookie only ever holds the signed ID.'},
+ {id:'save',t:'Student saves an event',m:'POST',u:'/api/saved-events/:postId',who:'Any logged-in user: student, rep or admin.',ret:'201 { saved: true }. Saving twice changes nothing.',
+  s:{view:['SaveEventButton. A logged-out visitor is sent to /login instead of calling the API.','client/src/components/SaveEventButton.jsx'],
+   api:['A POST: apiFetch adds the cached X-CSRF-Token header, fetching it first if needed.'],
+   proxy:['Forwards the request to Express on port 3000.'],
+   helmet:['Adds security headers to the response.'],
+   json:['No body: the post id is in the URL.'],
+   cookies:['Reads connect.sid and the CSRF cookie.'],
+   session:['connect.sid points to a row in the session table, which gives req.session.userId.'],
+   touch:['Sets req.session.lastSeen, at most once a minute. The online-users count reads it.'],
+   csrf:['The header must match the signed cookie. After login the token is bound to this session\'s ID.'],
+   router:['savedEventRoutes.js uses router.use(requireLogin) for every route in the file.','server/src/routes/savedEventRoutes.js'],
+   login:['Loads the user from the users table by session userId and puts it on req.user.'],
+   valid:['postIdParamRule: postId must be a positive whole number.','server/src/middleware/validators/postValidator.js'],
+   ctrl:['saveEventHandler uses req.user.id from the session, never a user id from the request.','server/src/controllers/savedEventController.js'],
+   svc:['isPublishedActiveEvent, then bulkCreate with ignoreDuplicates.','server/src/services/savedEventService.js'],
+   db:['INSERT into saved_events. The (user_id, post_id) primary key blocks a second copy.','server/src/models/SavedEvent.js'],
+   resp:['The button switches to Saved. The /saved page lists the user\'s events soonest first.','client/src/views/SavedEventsView.jsx']},
+  skip:{role:'Any logged-in role may save events.', owner:'Bookmarks belong to a user, not a club.'},
+  say:'The button posts to /api/saved-events/:id with a CSRF token. requireLogin finds the user from the session, so nobody can save into someone else\'s list. The composite primary key makes a duplicate save impossible.'},
+ {id:'post',t:'Rep creates a post',m:'POST',u:'/api/posts',who:'A club rep for their own clubs, or an admin for any club.',ret:'201 { post } with status pending (or draft) and its new slug.',
+  s:{view:['CreatePostForm in the rep panel sends clubId, type, title, body, campus, category, date, venue and status.','client/src/components/rep/CreatePostForm.jsx'],
+   api:['A POST: apiFetch adds the X-CSRF-Token header.'],
+   proxy:['Forwards the request to Express on port 3000.'],
+   helmet:['Adds security headers to the response.'],
+   json:['Parses the post fields into req.body.'],
+   cookies:['Reads connect.sid and the CSRF cookie.'],
+   session:['Loads req.session.userId from the session table.'],
+   touch:['Updates lastSeen at most once a minute.'],
+   csrf:['Header and cookie must match and belong to this session.'],
+   router:['postRoutes.js: router.use(requireLogin), then the ownership check for POST /.','server/src/routes/postRoutes.js'],
+   login:['Loads req.user from the users table.'],
+   owner:['requireClubOwnership(getClubIdFromBody): admins pass; a rep needs a club_reps row for that club (isClubRep). Students get 403.'],
+   valid:['createPostRules: events need campus, date and venue; status may only be draft or pending, never published.','server/src/middleware/validators/postValidator.js'],
+   ctrl:['addPost calls generateUniqueSlug and retries up to 3 times if two posts grab the same slug at once.','server/src/controllers/postController.js'],
+   svc:['createPost takes club_id from req.clubId and author_id from req.user, not from the form.','server/src/services/postService.js'],
+   db:['INSERT into posts. posts_status_check only allows the four statuses.'],
+   resp:['The new post appears in the rep\'s list with its status badge.','client/src/components/rep/RepPostsList.jsx']},
+  skip:{role:'requireClubOwnership already turns students away with 403.'},
+  say:'The rep panel posts the form to /api/posts. The ownership middleware checks the club_reps table, so a rep can only post for their own club. The validator refuses status published, so every post has to wait for an admin.'},
+ {id:'approve',t:'Admin approves a post',m:'POST',u:'/api/admin/posts/:postId/approve',who:'Admins only.',ret:'{ post } now published, or 409 if it was not pending.',
+  s:{view:['ApprovalQueue in the admin console lists pending posts oldest first.','client/src/components/admin/ApprovalQueue.jsx'],
+   api:['A POST: apiFetch adds the X-CSRF-Token header.'],
+   proxy:['Forwards the request to Express on port 3000.'],
+   helmet:['Adds security headers to the response.'],
+   json:['No body: the post id is in the URL.'],
+   cookies:['Reads connect.sid and the CSRF cookie.'],
+   session:['Loads req.session.userId from the session table.'],
+   touch:['Updates lastSeen at most once a minute.'],
+   csrf:['Header and cookie must match and belong to this session.'],
+   router:['adminRoutes.js: router.use(requireLogin, requireRole(\'admin\')) guards every /api/admin route at once.','server/src/routes/adminRoutes.js'],
+   login:['Loads req.user, with the role as it is in the database right now.'],
+   role:['requireRole(\'admin\'): a rep or student gets 403 here, so a rep can never approve their own post.'],
+   valid:['postIdParamRule: postId must be a positive whole number.','server/src/middleware/validators/postValidator.js'],
+   ctrl:['approvePostHandler: 404 if the post does not exist, 409 if it was not pending.','server/src/controllers/postController.js'],
+   svc:['approvePost: UPDATE posts SET status = \'published\', reviewed_by = admin id WHERE status = \'pending\'.','server/src/services/postService.js'],
+   db:['One row updated. The WHERE on status makes approving twice impossible.'],
+   resp:['The post leaves the queue and shows on the homepage and in the sitemap.','client/src/components/admin/ApprovalQueue.jsx']},
+  skip:{owner:'Admins may act on any club, so there is no ownership check.'},
+  say:'Only the admin routes can publish, and requireRole(\'admin\') guards all of them in one line. The update only matches posts that are still pending, so the status flow draft → pending → published cannot be skipped.'},
+ {id:'upload',t:'Rep uploads photos',m:'POST',u:'/api/albums/:albumId/photos',who:'A rep of the album\'s club, or an admin.',ret:'201 { photos } with their /uploads/... paths.',
+  s:{view:['AlbumManager builds a FormData with up to 10 files under the field name photos.','client/src/components/rep/AlbumManager.jsx'],
+   api:['apiFetch adds the X-CSRF-Token header and sends the FormData body as it is.'],
+   proxy:['Forwards the request to Express on port 3000.'],
+   helmet:['Adds security headers to the response.'],
+   json:['Skips the body: it is multipart form data, not JSON.'],
+   cookies:['Reads connect.sid and the CSRF cookie.'],
+   session:['Loads req.session.userId from the session table.'],
+   touch:['Updates lastSeen at most once a minute.'],
+   csrf:['Header and cookie must match and belong to this session.'],
+   router:['albumRoutes.js matches POST /:albumId/photos.','server/src/routes/albumRoutes.js'],
+   login:['Loads req.user from the users table.'],
+   owner:['getClubIdFromAlbumParam reads the album\'s club_id from the database, then isClubRep checks club_reps.'],
+   valid:['albumIdParamRule, then multer: JPEG, PNG or WebP only, 5 MB each, at most 10, kept in memory.','server/src/middleware/uploadMiddleware.js'],
+   ctrl:['uploadAlbumPhotos checks each file\'s first bytes, writes it under a random UUID name, and deletes the files again if the database write fails.','server/src/controllers/albumController.js'],
+   svc:['createPhotos saves one row per file.','server/src/services/albumService.js'],
+   db:['photos rows hold only the /uploads/... path. The image itself is on disk in server/uploads/.'],
+   resp:['The gallery shows the new photos, served by express.static at /uploads.','client/src/components/rep/AlbumManager.jsx']},
+  skip:{role:'requireClubOwnership already turns students away with 403.'},
+  say:'The rep panel sends a multipart form. Ownership is checked from the album\'s club in the database, multer limits type, size and count, and the controller checks the real image bytes before anything touches the disk. Files get random names, so nobody can choose a path.'}
+];
+const MM = [
+ {n:'React client',c:'--c0',l:[
+  ['App.jsx routes','client/src/App.jsx','Maps each URL (/events/:slug, /admin, ...) to a view, and loads the current user from /api/me.'],
+  ['Views (pages)','client/src/views/','One component per page. Each fetches its data in useEffect and renders it.'],
+  ['apiFetch','client/src/utils/api.js','Every request goes through it: sends cookies, adds X-CSRF-Token on writes, retries once on a stale token.'],
+  ['ProtectedRoute','client/src/components/ProtectedRoute.jsx','Hides pages from the wrong role. A convenience only: the server is what enforces it.'],
+  ['TR/EN text','client/src/i18n/LanguageContext.jsx','t(\'key\') looks up the Turkish or English string in translations.js.']]},
+ {n:'Express layers',c:'--c1',l:[
+  ['index.js','server/src/index.js','Starts the app, sets the middleware order, mounts every router, syncs the database.'],
+  ['Routes','server/src/routes/','Pair a URL and method with its guards and validator, then a controller.'],
+  ['Controllers','server/src/controllers/','Read req, call a service, choose the status code, send JSON.'],
+  ['Services','server/src/services/','All database work through Sequelize. No req or res in here.'],
+  ['Validators','server/src/middleware/validators/','express-validator rules. Bad input stops with 400.']]},
+ {n:'Security',c:'--c2',l:[
+  ['Sessions','server/src/middleware/session.js','The cookie holds only a signed ID. The data sits in PostgreSQL\'s session table.'],
+  ['bcrypt','server/src/controllers/authController.js','Salted, deliberately slow hashes. Login compares; nothing is ever decrypted.'],
+  ['Roles & ownership','server/src/middleware/authMiddleware.js','requireLogin gives 401; requireRole and requireClubOwnership give 403.'],
+  ['CSRF','server/src/middleware/csrfMiddleware.js','Signed double-submit token, bound to the session, checked on every write.'],
+  ['Upload checks','server/src/middleware/uploadMiddleware.js','Type and size limits, a magic-byte check, random UUID file names.']]},
+ {n:'Database',c:'--c3',l:[
+  ['users','server/src/models/User.js','Name, email, bcrypt hash and role: student, club_rep or admin.'],
+  ['clubs + club_reps','server/src/models/ClubRep.js','Many-to-many: which users manage which clubs. Ownership checks read it.'],
+  ['posts','server/src/models/Post.js','Events and announcements in one table, told apart by type, each with a status.'],
+  ['albums + photos','server/src/models/Photo.js','Photo rows store only the /uploads path; the file is on disk.'],
+  ['CHECK constraints','server/src/db/constraints.js','Rules PostgreSQL itself enforces, added after sequelize.sync().']]},
+ {n:'Posts workflow',c:'--c4',l:[
+  ['Status flow','server/src/services/postService.js','draft → pending → published or rejected. Only admins publish or reject.'],
+  ['Slugify','server/src/utils/slugify.js','Turkish-safe URL names, with -2, -3 added for repeated titles.'],
+  ['Edit re-approval','server/src/controllers/postController.js','Editing a published post sends it back to pending.'],
+  ['Homepage filters','server/src/services/postService.js','Upcoming published events, filtered by campus and category slug.'],
+  ['Club pages','server/src/controllers/clubController.js','A club\'s upcoming events, announcements and photo albums.']]},
+ {n:'Rubric extras',c:'--c5',l:[
+  ['sitemap.xml','server/src/controllers/sitemapController.js','Built from the database on every request.'],
+  ['Visitor counter','server/src/controllers/statsController.js','One count per browser per day, remembered with a cookie.'],
+  ['Online users','server/src/services/statsService.js','Logged-in sessions with a lastSeen in the last 5 minutes.'],
+  ['Saved events','server/src/services/savedEventService.js','Bookmarks. The (user_id, post_id) key blocks duplicates.'],
+  ['Admin console','client/src/views/AdminView.jsx','Approval queue, users and roles, clubs, categories and stats.']]}
+];
+const STEPS = [
+ {t:'Two programs, one proxy',g:'See that React and Express are separate programs, joined only by HTTP.',f:['client/vite.config.js','client/src/main.jsx','server/src/index.js'],d:'docs/01',look:'The proxy entries in vite.config.js, and app.listen at the bottom of index.js.',q:'You open localhost:5173/events/x. Which program answers, and what happens to /api/events/x?',a:'Vite serves the React app, and React Router shows EventDetailView. That view fetches /api/events/x, which Vite\'s proxy forwards to Express on port 3000. Express answers with JSON.'},
+ {t:'The database',g:'Know every table, its key columns and why each foreign key has its delete rule.',f:['schema.sql','ER_DIAGRAM.md','server/src/models/index.js','server/src/db/constraints.js'],d:'docs/01',look:'The associations in models/index.js and the onDelete rule on each one.',q:'Why is there a club_reps table instead of a club_id column on users?',a:'One user can represent several clubs and one club can have several reps. A many-to-many link needs its own table, and its composite primary key stops the same assignment twice.'},
+ {t:'Middleware order',g:'Be able to list what every request passes through, in order.',f:['server/src/index.js'],d:'docs/01',look:'The app.use lines from helmet down to the JSON error handler.',q:'Why must the session middleware run before the CSRF check?',a:'The CSRF token is bound to the session ID (getSessionIdentifier). The check can only know which session the token belongs to once req.session has been loaded.'},
+ {t:'A public request',g:'Follow one GET from the React page to SQL and back.',f:['client/src/views/EventDetailView.jsx','server/src/routes/eventRoutes.js','server/src/controllers/postController.js','server/src/services/postService.js'],d:'docs/06',look:'getPublicEventBySlug and findPublishedEventBySlug.',q:'Why does the service filter on status published when the site only links to published events?',a:'Anyone can type a slug into the address bar. The filter in the query is the real rule; hiding links is not security.'},
+ {t:'Sessions and login',g:'Explain the cookie, the session table and bcrypt.',f:['server/src/middleware/session.js','server/src/controllers/authController.js','server/src/services/userService.js','client/src/views/LoginView.jsx'],d:'docs/02',look:'register, login, logout and me, and the regenerate call.',q:'What is in the connect.sid cookie, and where is userId stored?',a:'Only a signed session ID. userId lives in that session\'s row in PostgreSQL. Login calls regenerate() so an ID planted before login is useless afterwards.'},
+ {t:'Roles and ownership',g:'Explain the three guards and how ownership finds the club.',f:['server/src/middleware/authMiddleware.js','server/src/services/clubRepService.js','server/src/routes/postRoutes.js','client/src/components/ProtectedRoute.jsx'],d:'docs/03',look:'requireClubOwnership and its resolvers (getClubIdFromBody, getClubIdFromPostParam).',q:'A rep sends PUT /api/posts/42, but post 42 belongs to another club. What happens?',a:'getClubIdFromPostParam ignores anything in the body and reads post 42\'s club from the database. isClubRep finds no club_reps row for that club, so the answer is 403.'},
+ {t:'CSRF',g:'Explain the attack and why the token stops it.',f:['server/src/middleware/csrfMiddleware.js','server/src/controllers/csrfController.js','client/src/utils/api.js'],d:'docs/04',look:'getSessionIdentifier, ignoredMethods, and the retry in apiFetch.',q:'An attacker\'s site makes your browser POST to /api/saved-events/5. Why does it fail?',a:'The browser sends the cookies, but the attacker cannot read /api/csrf-token or the HttpOnly cookie, so the request has no matching X-CSRF-Token header. doubleCsrfProtection answers 403.'},
+ {t:'Posts, slugs and approval',g:'Walk through the status flow and the slug function.',f:['server/src/utils/slugify.js','server/test/slugify.test.js','server/src/middleware/validators/postValidator.js','server/src/controllers/postController.js'],d:'docs/05 and 06',look:'The Turkish character map, editPost\'s status rule, and approvePost\'s WHERE status = pending.',q:'What is the slug of "Yapay Zeka Çalıştayı: Işık & Gölge!", and of a second post with the same title?',a:'yapay-zeka-calistayi-isik-golge, and then yapay-zeka-calistayi-isik-golge-2.'},
+ {t:'Gallery uploads',g:'List every check between a chosen file and a saved photo.',f:['server/src/routes/albumRoutes.js','server/src/middleware/uploadMiddleware.js','server/src/controllers/albumController.js'],d:'docs/08',look:'fileFilter, detectImageExtension and saveVerifiedImage.',q:'Someone renames evil.php to cat.jpg. Which check stops it?',a:'multer lets it through, because the name and the browser\'s type look like an image. detectImageExtension then reads the first bytes, finds no JPEG, PNG or WebP signature, and the request gets 400 before anything is written.'},
+ {t:'Counters, sitemap, saved events',g:'Explain how each is computed and where it can be wrong.',f:['server/src/controllers/statsController.js','server/src/services/statsService.js','client/src/partials/Footer.jsx','server/src/controllers/sitemapController.js','server/src/services/savedEventService.js'],d:'docs/09 and 10',look:'pingVisit, recordVisit (the INSERT … ON CONFLICT … WHERE … RETURNING), getOnlineCount, and buildSitemapGroups.',q:'Why does refreshing not raise the visitor counter, and why is online counted by cookie, not IP?',a:'recordVisit only updates an IP row whose last count is older than 2 hours; a refresh returns no row, so visits is not increased. Online uses a random cookie ID per browser because the whole campus Wi-Fi shares one IP and would show as one person.'},
+ {t:'Admin panel',g:'Explain the admin guard and the last-admin rule.',f:['server/src/routes/adminRoutes.js','server/src/services/userService.js','client/src/views/AdminView.jsx'],d:'docs/11',look:'updateUserRoleByAdmin and its transaction.',q:'What stops the last admin from being demoted?',a:'updateUserRoleByAdmin locks the admin rows with SELECT ... FOR UPDATE inside a transaction and answers 409 if the target is the only admin. Admins also cannot demote themselves.'},
+ {t:'The React side',g:'Explain how React knows who is logged in and what it shows.',f:['client/src/App.jsx','client/src/partials/Navbar.jsx','client/src/i18n/LanguageContext.jsx'],d:'docs/11',look:'The /api/me call in App.jsx and the role checks in Navbar.jsx.',q:'How does the navbar know whether to show the Admin link?',a:'On load App.jsx calls /api/me, which reads the session and returns the user with their role. The link is only hidden in React; every /api/admin route checks the role again on the server.'}
+];
+
+const ids = ST.map(s=>s.id);
+let cur = J.find(j=>j.id===store.get('ceh-journey','event')) || J[0];
+let sel = -1, pts = [], route = [], anim = 0;
+const mapEl = document.getElementById('map'), box = document.getElementById('mapbox');
+
+function layout(W){
+  pts = []; route = [];
+  if (W >= 640) {
+    const m = 70, s = (W-2*m)/8, r1 = 64, r2 = 176;
+    for (let i=0;i<9;i++) pts.push({x:m+i*s,y:r1,above:i%2===0,row:1,xi:i});
+    for (let k=0;k<9;k++){const xi=8-k; pts.push({x:m+xi*s,y:r2,above:xi%2===0,row:2,xi});}
+    const P = pts.map(p=>[p.x,p.y]);
+    route = [...P.slice(0,9),[W-18,r1],[W-18,r2],...P.slice(9),[18,r2],[18,r1],P[0]];
+    return {H:236,s,m,r1,r2,mode:'h'};
+  }
+  const x = 34, g = 36, y0 = 26;
+  ST.forEach((st,i)=>pts.push({x,y:y0+i*g,row:0}));
+  route = [...pts.map(p=>[p.x,p.y]),[12,pts[17].y],[12,pts[0].y],[pts[0].x,pts[0].y]];
+  return {H:y0*2+17*g,mode:'v'};
+}
+
+function drawMap(){
+  const W = box.clientWidth; if (!W) return;
+  const L = layout(W), H = L.H, used = new Set(Object.keys(cur.s));
+  let z = '';
+  const zone = (a,b,zk,y1,y2)=>{const xs=[pts[a].x,pts[b].x];const x1=Math.min(...xs)-L.s/2+4,x2=Math.max(...xs)+L.s/2-4;z+=`<rect x="${x1}" y="${y1}" width="${x2-x1}" height="${y2-y1}" rx="14" fill="${ZF[zk]}"/>`;};
+  if (L.mode==='h'){
+    zone(0,2,'b',8,L.r1+50); zone(3,8,'e',8,L.r1+50);
+    zone(9,13,'r',L.r2-54,L.r2+50); zone(14,16,'w',L.r2-54,L.r2+50); zone(17,17,'b',L.r2-54,L.r2+50);
+  } else {
+    let i=0; while(i<ST.length){let j=i;while(j+1<ST.length&&ST[j+1].z===ST[i].z)j++;z+=`<rect x="4" y="${pts[i].y-17}" width="${W-8}" height="${pts[j].y-pts[i].y+34}" rx="12" fill="${ZF[ST[i].z]}"/>`;i=j+1;}
+  }
+  const main = route.slice(0, L.mode==='h'?20:18).map(p=>p.join(',')).join(' ');
+  const back = route.slice(L.mode==='h'?19:17).map(p=>p.join(',')).join(' ');
+  let g = `<polyline points="${main}" fill="none" stroke="#e6f5c8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g += `<polyline points="${back}" fill="none" stroke="#e6f5c8" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>`;
+  ST.forEach((st,i)=>{
+    const p = pts[i], on = used.has(st.id), tc = on?'#ffffff':'rgba(230,245,200,.55)', xc = on?'#ffb4a8':'rgba(255,180,168,.45)';
+    let lab = '';
+    if (L.mode==='h'){
+      const yn = p.above ? p.y-36 : p.y+26, yx = p.above ? p.y-20 : p.y+42;
+      const yName = st.x ? yn : (p.above ? p.y-20 : p.y+26);
+      lab = `<text x="${p.x}" y="${yName}" text-anchor="middle" fill="${tc}">${esc(st.n)}</text>`;
+      if (st.x) lab += `<text x="${p.x}" y="${yx}" text-anchor="middle" fill="${xc}">or ${st.x}</text>`;
+    } else {
+      lab = `<text x="${p.x+24}" y="${p.y+5}" fill="${tc}">${esc(st.n)}</text>`;
+      if (st.x) lab += `<text x="${W-14}" y="${p.y+5}" text-anchor="end" fill="${xc}">or ${st.x}</text>`;
+    }
+    const dot = on ? `<circle cx="${p.x}" cy="${p.y}" r="9" fill="#e6f5c8" stroke="#00463c" stroke-width="3"/>` : `<circle cx="${p.x}" cy="${p.y}" r="7" fill="#00463c" stroke="rgba(230,245,200,.6)" stroke-width="2"/>`;
+    const ring = i===sel ? `<circle cx="${p.x}" cy="${p.y}" r="15" fill="none" stroke="#ffffff" stroke-width="2"/>` : '';
+    g += `<g class="st" data-i="${i}" tabindex="0" role="button" aria-label="${esc(st.n)}${on?'':' (passed through)'}"><circle cx="${p.x}" cy="${p.y}" r="18" fill="transparent"/>${ring}${dot}${lab}</g>`;
+  });
+  mapEl.setAttribute('viewBox',`0 0 ${W} ${H}`); mapEl.setAttribute('height',H);
+  mapEl.innerHTML = z + g + `<g id="tok" opacity="0"><circle r="12" fill="#ffffff" opacity=".3"/><circle r="6" fill="#ffffff"/></g>`;
+}
+
+function ride(){
+  cancelAnimationFrame(anim);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const R = route.slice(); if (R.length<2) return;
+  const segs = []; let total = 0;
+  for (let i=1;i<R.length;i++){const d=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);segs.push(d);total+=d;}
+  const dur = 2600, t0 = performance.now();
+  const step = now => {
+    const t = Math.min(1,(now-t0)/dur); let dist = t*total, i = 0;
+    while (i<segs.length-1 && dist>segs[i]){dist-=segs[i];i++;}
+    const a = R[i], b = R[i+1], f = segs[i]?dist/segs[i]:0;
+    const tok = document.getElementById('tok'); if (!tok) return;
+    tok.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*f},${a[1]+(b[1]-a[1])*f})`);
+    tok.setAttribute('opacity', t<1 ? '1' : '0');
+    if (t<1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+
+function renderStops(){
+  document.getElementById('stopsTitle').textContent = 'Stop by stop: ' + cur.t.toLowerCase();
+  document.getElementById('stopList').innerHTML = ST.map((st,i)=>{
+    const v = cur.s[st.id], zc = `<span class="zc" data-z="${st.z}">${ZN[st.z]}</span>`;
+    if (!v) {
+      const why = (cur.skip && cur.skip[st.id]) || SKIP[st.id] || 'Not used here.';
+      return `<li class="row skip${i===sel?' sel':''}" id="stop-${st.id}"><span class="dot"></span><div><div class="h"><b>${esc(st.n)}</b>${zc}</div><p>Passed through. ${esc(why)}</p></div></li>`;
+    }
+    const file = v[1] || st.f || '';
+    const ex = st.x ? `<p class="ex">Stops here with ${st.x} ${esc(st.xw)}</p>` : '';
+    return `<li class="row${i===sel?' sel':''}" id="stop-${st.id}"><span class="dot"></span><div><div class="h"><b>${esc(st.n)}</b>${zc}${file?`<code>${esc(file)}</code>`:''}</div><p>${esc(v[0])}</p>${ex}</div></li>`;
+  }).join('');
+  document.getElementById('summary').innerHTML = `<h3>${esc(cur.t)}</h3><dl style="margin-top:12px"><div><dt>Request</dt><dd><span class="verb">${cur.m}</span><code>${esc(cur.u)}</code></dd></div><div><dt>Who may do it</dt><dd>${esc(cur.who)}</dd></div><div><dt>What comes back</dt><dd>${esc(cur.ret)}</dd></div><div><dt>Stations used</dt><dd>${Object.keys(cur.s).length} of ${ST.length}</dd></div></dl><div class="say"><span style="font-size:13px;color:var(--mut)">Say it out loud</span><p>${esc(cur.say)}</p></div>`;
+}
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = J.map(j=>`<button class="tab" data-j="${j.id}" aria-pressed="${j===cur}">${esc(j.t)}</button>`).join('');
+}
+
+function pick(j){ cur = j; sel = -1; store.set('ceh-journey', j.id); renderTabs(); drawMap(); renderStops(); ride(); }
+
+document.getElementById('tabs').addEventListener('click', e=>{const b=e.target.closest('[data-j]'); if (b) pick(J.find(j=>j.id===b.dataset.j));});
+function choose(i){ sel = i; drawMap(); renderStops(); const r = document.getElementById('stop-'+ST[i].id); if (r) r.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
+mapEl.addEventListener('click', e=>{const g=e.target.closest('.st'); if (g) choose(+g.dataset.i);});
+mapEl.addEventListener('keydown', e=>{const g=e.target.closest('.st'); if (g && (e.key==='Enter'||e.key===' ')){e.preventDefault(); choose(+g.dataset.i);}});
+const mapRO = new ResizeObserver(()=>drawMap()); mapRO.observe(box);
+
+/* mind map */
+const mm = document.getElementById('mm'), mmBox = document.getElementById('mmbox'), mmd = document.getElementById('mmd');
+let mmSel = [0,0];
+function curve(x1,y1,x2,y2,c){const mx=(x1+x2)/2;return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="var(${c})" stroke-width="2.5" opacity=".8"/>`;}
+function drawMM(){
+  const W = mmBox.clientWidth; if (!W) return;
+  const two = W >= 1000, rowH = 26, gap = 18, out = [];
+  let H, lines = '', nodes = '';
+  const place = (bs, top, side, cx, rootX, rootY) => {
+    let y = top;
+    bs.forEach(bi=>{
+      const b = MM[bi], ys = b.l.map((_,k)=>y+k*rowH); y += b.l.length*rowH + gap;
+      const by = (ys[0]+ys[ys.length-1])/2;
+      const bx = side==='r' ? cx+210 : side==='l' ? cx-210 : 250;
+      const lx = side==='l' ? bx-90 : bx+90;
+      const rx = side==='l' ? rootX-80 : rootX+80;
+      lines += curve(rx, rootY, side==='l'?bx+75:bx-75, by, b.c);
+      nodes += `<g class="bn"><rect x="${bx-75}" y="${by-17}" width="150" height="34" rx="17" fill="var(${b.c})"/><text x="${bx}" y="${by+5}" text-anchor="middle">${esc(b.n)}</text></g>`;
+      b.l.forEach((lf,k)=>{
+        const ly = ys[k], on = mmSel[0]===bi && mmSel[1]===k;
+        lines += curve(side==='l'?bx-75:bx+75, by, lx, ly, b.c);
+        const tx = side==='l' ? lx-6 : lx+6, anchor = side==='l' ? 'end' : 'start', hx = side==='l' ? lx-196 : lx;
+        nodes += `<g class="leaf${on?' on':''}" style="--lc:var(${b.c})" data-b="${bi}" data-l="${k}" tabindex="0" role="button" aria-label="${esc(lf[0])}"><rect x="${hx}" y="${ly-12}" width="196" height="24" fill="transparent"/><circle cx="${lx}" cy="${ly}" r="${on?5:3.5}" fill="var(${b.c})"/><text x="${tx}" y="${ly+5}" text-anchor="${anchor}">${esc(lf[0])}</text></g>`;
+      });
+    });
+  };
+  if (two) {
+    H = 15*rowH + 2*gap + 40; const cx = W/2, cy = H/2;
+    place([0,1,2], 20+13, 'r', cx, cx, cy); place([3,4,5], 20+13, 'l', cx, cx, cy);
+    nodes += `<g class="root"><rect x="${cx-80}" y="${cy-28}" width="160" height="56" rx="14" fill="#00463c"/><text x="${cx}" y="${cy-3}" text-anchor="middle">Campus</text><text x="${cx}" y="${cy+16}" text-anchor="middle">Event Hub</text></g>`;
+  } else {
+    H = 30*rowH + 5*gap + 40; const cy = H/2;
+    place([0,1,2,3,4,5], 20+13, 'o', 0, 80, cy);
+    nodes += `<g class="root"><rect x="6" y="${cy-28}" width="150" height="56" rx="14" fill="#00463c"/><text x="81" y="${cy-3}" text-anchor="middle">Campus</text><text x="81" y="${cy+16}" text-anchor="middle">Event Hub</text></g>`;
+  }
+  mm.setAttribute('viewBox',`0 0 ${W} ${H}`); mm.setAttribute('height',H);
+  mm.innerHTML = lines + nodes;
+  const b = MM[mmSel[0]], lf = b.l[mmSel[1]];
+  mmd.style.setProperty('--lc',`var(${b.c})`);
+  mmd.innerHTML = `<span style="color:var(--mut);font-size:14px">${esc(b.n)}</span><b>${esc(lf[0])}</b><code>${esc(lf[1])}</code><span>${esc(lf[2])}</span>`;
+}
+function pickLeaf(g){ mmSel = [+g.dataset.b, +g.dataset.l]; drawMM(); const n = mm.querySelector(`.leaf[data-b="${mmSel[0]}"][data-l="${mmSel[1]}"]`); if (n) n.focus({preventScroll:true}); }
+mm.addEventListener('click', e=>{const g=e.target.closest('.leaf'); if (g) pickLeaf(g);});
+mm.addEventListener('keydown', e=>{const g=e.target.closest('.leaf'); if (g && (e.key==='Enter'||e.key===' ')){e.preventDefault(); pickLeaf(g);}});
+const mmRO = new ResizeObserver(()=>drawMM()); mmRO.observe(mmBox);
+document.getElementById('cards').innerHTML = MM.map(b=>`<section class="mc" style="--lc:var(${b.c})"><h3>${esc(b.n)}</h3><ul>${b.l.map(l=>`<li><b>${esc(l[0])}</b> <code>${esc(l[1])}</code><span>${esc(l[2])}</span></li>`).join('')}</ul></section>`).join('');
+
+/* study path */
+let done = store.get('ceh-study-done', []);
+if (!Array.isArray(done)) done = [];
+function renderSteps(){
+  document.getElementById('steps').innerHTML = STEPS.map((s,i)=>{
+    const id = 's'+(i+1), on = done.includes(id);
+    return `<li class="step${on?' done':''}"><label for="${id}"><input type="checkbox" id="${id}" ${on?'checked':''}><h3>Step ${i+1}: ${esc(s.t)}</h3></label><p>${esc(s.g)}</p><span class="k">Open</span><ul class="files">${s.f.map(f=>`<li><code>${esc(f)}</code></li>`).join('')}</ul><span class="k">Look for</span><p style="margin-top:2px">${esc(s.look)} Also read <code>${esc(s.d)}</code>.</p><details><summary>Check: ${esc(s.q)}</summary><p>${esc(s.a)}</p></details></li>`;
+  }).join('');
+  document.getElementById('progText').textContent = `${done.length} of ${STEPS.length} done`;
+  document.getElementById('progBar').style.width = (done.length/STEPS.length*100)+'%';
+}
+document.getElementById('steps').addEventListener('change', e=>{
+  const id = e.target.id; if (!/^s\d+$/.test(id)) return;
+  done = e.target.checked ? [...new Set([...done,id])] : done.filter(d=>d!==id);
+  store.set('ceh-study-done', done); renderSteps(); const el = document.getElementById(id); if (el) el.focus();
+});
+document.getElementById('reset').addEventListener('click', ()=>{done = []; store.set('ceh-study-done', done); renderSteps();});
+
+renderTabs(); drawMap(); renderStops(); renderSteps(); drawMM(); ride();
+}
+</script>
+</body>
+</html>

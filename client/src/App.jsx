@@ -13,9 +13,11 @@ import ClubDetailView from './views/ClubDetailView.jsx';
 import AlbumDetailView from './views/AlbumDetailView.jsx';
 import EventDetailView from './views/EventDetailView.jsx';
 import SavedEventsView from './views/SavedEventsView.jsx';
+import SitemapView from './views/SitemapView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
 import { useLanguage } from './i18n/LanguageContext.jsx';
+import { useSiteStats } from './utils/useSiteStats.js';
 
 const RepPanelView = lazy(() => import('./views/RepPanelView.jsx'));
 const AdminView = lazy(() => import('./views/AdminView.jsx'));
@@ -25,6 +27,8 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [savedEventIds, setSavedEventIds] = useState(() => new Set());
+  // Pings the server on every page, the Admin Console included, so everyone counts as online
+  const siteStats = useSiteStats();
 
   const panelFallback = (
     <div className="d-flex align-items-center justify-content-center gap-2 text-muted my-5">
@@ -181,6 +185,7 @@ export default function App() {
             }
           />
           <Route path="/albums/:slug" element={<AlbumDetailView />} />
+          <Route path="/sitemap" element={<SitemapView />} />
           <Route
             path="/saved"
             element={
@@ -244,7 +249,7 @@ export default function App() {
         </Routes>
       </Container>
 
-      <Footer user={user} />
+      <Footer stats={siteStats} />
     </div>
   );
 }

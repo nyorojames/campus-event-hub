@@ -208,3 +208,25 @@ export async function deletePhoto(photoId) {
   await photo.destroy();
   return summary;
 }
+
+/** Rename an album. The slug stays the same so existing links keep working. */
+export async function updateAlbumTitle(albumId, title) {
+  const [updatedCount] = await Album.update({ title }, { where: { id: albumId } });
+  return updatedCount === 0 ? null : findAlbumById(albumId);
+}
+
+/** Change (or clear) a photo's caption. */
+export async function updatePhotoCaption(photoId, caption) {
+  const photo = await Photo.findByPk(photoId);
+  if (!photo) {
+    return null;
+  }
+  photo.caption = caption || null;
+  await photo.save();
+  return {
+    id: photo.id,
+    album_id: photo.album_id,
+    path: photo.path,
+    caption: photo.caption,
+  };
+}

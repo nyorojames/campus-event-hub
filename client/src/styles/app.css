@@ -1,5 +1,77 @@
+/* ==========================================================================
+   Campus Event Hub theme
+   Bootstrap reads its colours from CSS variables (--bs-*), so changing them
+   here re-colours every Bootstrap component without touching the JSX.
+   ========================================================================== */
+
+:root {
+  /* Brand colours */
+  --hub-navy: #14213d;
+  --hub-blue: #2348c4;
+  --hub-blue-dark: #1a379a;
+  --hub-amber: #f7b32b;
+  --hub-surface: #f4f6fb;
+  --hub-radius: 0.9rem;
+
+  /* Campus colours: the same colours as the campus badges (utils/campusBadge.js) */
+  --campus-ballica: var(--hub-blue);
+  --campus-canik: #198754;
+  --campus-kavak: #ffc107;
+
+  /* Bootstrap overrides */
+  --bs-primary: var(--hub-blue);
+  --bs-primary-rgb: 35, 72, 196;
+  --bs-link-color: var(--hub-blue);
+  --bs-link-color-rgb: 35, 72, 196;
+  --bs-link-hover-color: var(--hub-blue-dark);
+  --bs-link-hover-color-rgb: 26, 55, 154;
+  --bs-body-bg: var(--hub-surface);
+  --bs-body-color: #1f2937;
+  --bs-border-radius: 0.6rem;
+  --bs-border-radius-lg: var(--hub-radius);
+  /* System fonts: no download needed, so the site also works offline in class */
+  --bs-body-font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui,
+    -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
 body {
-  background-color: #f8f9fa;
+  background-color: var(--hub-surface);
+}
+
+h1,
+h2,
+h3,
+.h1,
+.h2,
+.h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--hub-navy);
+}
+
+/* Buttons use component-level variables, so set those too */
+.btn-primary {
+  --bs-btn-bg: var(--hub-blue);
+  --bs-btn-border-color: var(--hub-blue);
+  --bs-btn-hover-bg: var(--hub-blue-dark);
+  --bs-btn-hover-border-color: var(--hub-blue-dark);
+  --bs-btn-active-bg: var(--hub-blue-dark);
+  --bs-btn-active-border-color: var(--hub-blue-dark);
+  --bs-btn-disabled-bg: var(--hub-blue);
+  --bs-btn-disabled-border-color: var(--hub-blue);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--hub-blue);
+  --bs-btn-border-color: var(--hub-blue);
+  --bs-btn-hover-bg: var(--hub-blue);
+  --bs-btn-hover-border-color: var(--hub-blue);
+  --bs-btn-active-bg: var(--hub-blue-dark);
+  --bs-btn-active-border-color: var(--hub-blue-dark);
+}
+
+.btn {
+  font-weight: 500;
 }
 
 /* Keep long Turkish words or pasted URLs from causing horizontal scroll on phones */
@@ -10,15 +82,39 @@ body {
 
 /* Clear keyboard focus ring across buttons, links, and form controls */
 :is(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid #0d6efd;
+  outline: 2px solid var(--hub-amber);
   outline-offset: 2px;
+}
+
+/* ---------- Navbar ---------- */
+
+.site-navbar {
+  background: linear-gradient(90deg, var(--hub-navy), #1d3270);
+  box-shadow: 0 2px 12px rgba(20, 33, 61, 0.25);
+}
+
+.site-navbar .navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  background: var(--hub-amber);
+  color: var(--hub-navy);
 }
 
 /* Identify current page with weight + indicator (not color alone) */
 .navbar .nav-link[aria-current='page'] {
   font-weight: 600;
   color: #fff;
-  border-inline-start: 3px solid #ffc107;
+  border-inline-start: 3px solid var(--hub-amber);
   padding-inline-start: 0.5rem;
 }
 
@@ -32,7 +128,7 @@ body {
   .navbar .nav-link[aria-current='page'] {
     border-inline-start: 0;
     padding-inline-start: var(--bs-nav-link-padding-x);
-    border-block-end: 2px solid #ffc107;
+    border-block-end: 2px solid var(--hub-amber);
   }
 
   .navbar-auth-actions {
@@ -49,13 +145,233 @@ body {
   }
 }
 
+/* ---------- Page headers ---------- */
+
+/* Homepage banner */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--hub-radius);
+  padding: 2.5rem 2rem;
+  margin-bottom: 1.5rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(247, 179, 43, 0.35), transparent 40%),
+    linear-gradient(135deg, var(--hub-navy) 0%, var(--hub-blue) 100%);
+}
+
+.hero h1 {
+  color: #fff;
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  margin-bottom: 0.5rem;
+}
+
+.hero p {
+  max-width: 40rem;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 0;
+}
+
+@media (max-width: 575.98px) {
+  .hero {
+    padding: 1.75rem 1.25rem;
+  }
+}
+
+.hero-eyebrow {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Inner pages (e.g. sitemap) */
+.page-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--hub-amber);
+}
+
+/* Filter boxes ("search" elements) */
+search {
+  display: block;
+  border-radius: var(--hub-radius) !important;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  border-color: rgba(20, 33, 61, 0.08);
+  border-radius: var(--hub-radius);
+}
+
+.card.shadow-sm {
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.08) !important;
+}
+
+/* A coloured strip on top of event cards shows the campus at a glance */
+.campus-card {
+  border-top: 4px solid var(--campus-color, #6c757d);
+}
+
+.campus-ballica { --campus-color: var(--campus-ballica); }
+.campus-canik { --campus-color: var(--campus-canik); }
+.campus-kavak { --campus-color: var(--campus-kavak); }
+
 @media (prefers-reduced-motion: no-preference) {
-  .card-hover {
-    transition: transform 150ms ease, box-shadow 150ms ease;
+  .card-hover,
+  .gallery-thumb img {
+    transition: transform 180ms ease, box-shadow 180ms ease;
   }
 
   .card-hover:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+    transform: translateY(-3px);
+    box-shadow: 0 0.75rem 1.5rem rgba(20, 33, 61, 0.12) !important;
   }
+
+  .gallery-thumb:hover img {
+    transform: scale(1.05);
+  }
+}
+
+/* ---------- Gallery ---------- */
+
+.gallery-card {
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.08);
+}
+
+/* The thumbnail is a <button> so it can be clicked and reached with the keyboard */
+.gallery-thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #e9ecef;
+  cursor: zoom-in;
+}
+
+.photo-viewer {
+  background: #0b1220;
+  color: #fff;
+  border: 0;
+}
+
+.photo-viewer .modal-header,
+.photo-viewer .modal-footer {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.photo-viewer .modal-title {
+  color: #fff;
+}
+
+.photo-viewer-img {
+  display: block;
+  width: 100%;
+  height: min(75vh, 700px);
+  object-fit: contain;
+  background: #0b1220;
+}
+
+/* ---------- Sitemap ---------- */
+
+.sitemap-section {
+  padding: 1.25rem;
+  border-radius: var(--hub-radius);
+  background: #fff;
+  border: 1px solid rgba(20, 33, 61, 0.08);
+}
+
+.sitemap-section h2 {
+  letter-spacing: 0.05em;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(20, 33, 61, 0.08);
+}
+
+.sitemap-section li {
+  padding: 0.25rem 0;
+}
+
+.sitemap-section a {
+  text-decoration: none;
+}
+
+.sitemap-section a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  background: var(--hub-navy);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.9rem;
+}
+
+.site-footer a {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.footer-about {
+  max-width: 22rem;
+}
+
+.footer-brand {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 0.35rem;
+}
+
+.footer-heading,
+.footer-stats dt {
+  color: var(--hub-amber);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.footer-stats {
+  display: flex;
+  gap: 2rem;
+}
+
+.footer-stats dd {
+  margin: 0;
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.online-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+}
+
+.footer-bottom {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.55);
 }

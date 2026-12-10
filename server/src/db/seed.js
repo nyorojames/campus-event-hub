@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import bcrypt from 'bcrypt';
 import { QueryTypes } from 'sequelize';
 import {
   sequelize,
@@ -497,14 +496,13 @@ async function seed() {
   }
 
   // 4. Users (Admin, Club Reps, Students)
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   for (const userData of seedUsers) {
     const [user] = await User.findOrCreate({
       where: { email: userData.email },
       defaults: {
         name: userData.name,
         email: userData.email,
-        password_hash: passwordHash,
+        password: DEMO_PASSWORD, // hashed by the User model's beforeValidate hook
         role: userData.role,
       },
     });
