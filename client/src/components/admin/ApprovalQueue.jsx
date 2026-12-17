@@ -2,21 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Spinner } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { getStatusBadgeProps } from '../../utils/format.js';
 
 const STATUS_VALUES = ['pending', 'published', 'rejected', 'draft', 'all'];
-
-function getStatusBadgeProps(status, t) {
-  switch (status) {
-    case 'published':
-      return { bg: 'success', label: t('status.published') };
-    case 'pending':
-      return { bg: 'warning', text: 'dark', label: t('status.pending') };
-    case 'rejected':
-      return { bg: 'danger', label: t('status.rejected') };
-    default:
-      return { bg: 'secondary', label: t('status.draft') };
-  }
-}
 
 export default function ApprovalQueue({ onChanged }) {
   const { locale, t } = useLanguage();

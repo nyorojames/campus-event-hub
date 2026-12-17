@@ -4,17 +4,12 @@ if (!process.env.CSRF_SECRET) {
   throw new Error('CSRF_SECRET is missing from server/.env');
 }
 
-const isProd = process.env.NODE_ENV === 'production';
-
-// __Host- cookies require HTTPS (secure: true), so dev over http://localhost uses a regular name
-const CSRF_COOKIE_NAME = isProd
-  ? '__Host-campus-hub.x-csrf-token'
-  : 'campus-hub.x-csrf-token';
+const CSRF_COOKIE_NAME = 'campus-hub.x-csrf-token';
 
 const csrfCookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: isProd,
+  secure: process.env.NODE_ENV === 'production', // HTTPS-only once deployed
   path: '/',
 };
 

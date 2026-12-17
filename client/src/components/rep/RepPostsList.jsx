@@ -2,19 +2,7 @@ import { useState } from 'react';
 import { Alert, Badge, Button, Card, ListGroup } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-
-function getStatusBadgeProps(status, t) {
-  switch (status) {
-    case 'published':
-      return { bg: 'success', label: t('status.published') };
-    case 'pending':
-      return { bg: 'warning', text: 'dark', label: t('status.pending') };
-    case 'rejected':
-      return { bg: 'danger', label: t('status.rejected') };
-    default:
-      return { bg: 'secondary', label: t('status.draft') };
-  }
-}
+import { getStatusBadgeProps } from '../../utils/format.js';
 
 export default function RepPostsList({
   posts,

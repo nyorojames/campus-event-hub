@@ -4,7 +4,6 @@ export const translations = {
     'app.pageTitle': 'Kampüs Etkinlik Merkezi — Samsun Üniversitesi',
     'app.skipToMain': 'Ana içeriğe geç',
     'app.toggleNav': 'Menüyü aç veya kapat',
-    'app.loadingPanel': 'Panel yükleniyor...',
     'app.notFoundTitle': 'Sayfa bulunamadı',
     'app.notFoundBody': 'Aradığınız sayfa Kampüs Etkinlik Merkezi’nde bulunamadı.',
     'app.backToEvents': 'Yaklaşan etkinliklere dön',
@@ -86,7 +85,6 @@ export const translations = {
     'common.slug': 'Slug',
     'common.actions': 'İşlemler',
     'common.photosCount': '{count} fotoğraf',
-    'common.clear': 'Temizle',
 
     'protected.checking': 'Oturum kontrol ediliyor...',
     'protected.deniedTitle': 'Erişim reddedildi',
@@ -366,8 +364,6 @@ export const translations = {
     'admin.clubs.add': 'Yeni Kulüp Ekle',
     'admin.clubs.toggleAdd': '+ Yeni Kulüp Ekle',
     'admin.clubs.hideForm': 'Formu Gizle',
-    'admin.clubs.searchPlaceholder': 'Kulüp adı ile ara...',
-    'admin.clubs.noMatches': 'Aramanızla eşleşen kulüp bulunamadı.',
     'admin.clubs.repAutoPromoteHint':
       'Bir öğrenciyi temsilci olarak atadığınızda hesabı otomatik olarak Kulüp Temsilcisi rolüne yükselir.',
     'admin.clubs.edit': 'Kulübü Düzenle',
@@ -396,13 +392,7 @@ export const translations = {
     'admin.clubs.noCampusesOption': 'Kampüs bulunamadı',
 
     'admin.structure.campus.title': 'Kampüsler',
-    'admin.structure.campus.addTitle': 'Yeni Kampüs Ekle',
-    'admin.structure.campus.editTitle': 'Kampüsü Düzenle',
-    'admin.structure.campus.addBtn': 'Kampüs Ekle',
     'admin.structure.campus.empty': 'Henüz kampüs eklenmemiş.',
-    'admin.structure.campus.created': '"{name}" kampüsü eklendi.',
-    'admin.structure.campus.updated': '"{name}" kampüsü güncellendi.',
-    'admin.structure.campus.deleted': '"{name}" kampüsü silindi.',
 
     'admin.structure.category.title': 'Kategoriler',
     'admin.structure.category.addTitle': 'Yeni Kategori Ekle',
@@ -421,7 +411,6 @@ export const translations = {
     'app.pageTitle': 'Campus Event Hub — Samsun University',
     'app.skipToMain': 'Skip to main content',
     'app.toggleNav': 'Toggle navigation',
-    'app.loadingPanel': 'Loading panel...',
     'app.notFoundTitle': 'Page not found',
     'app.notFoundBody': 'The page you requested does not exist on Campus Event Hub.',
     'app.backToEvents': 'Back to upcoming events',
@@ -503,7 +492,6 @@ export const translations = {
     'common.slug': 'Slug',
     'common.actions': 'Actions',
     'common.photosCount': '{count} photo(s)',
-    'common.clear': 'Clear',
 
     'protected.checking': 'Checking session...',
     'protected.deniedTitle': 'Access denied',
@@ -792,8 +780,6 @@ export const translations = {
     'admin.clubs.add': 'Add Club',
     'admin.clubs.toggleAdd': '+ Add Club',
     'admin.clubs.hideForm': 'Hide Form',
-    'admin.clubs.searchPlaceholder': 'Search clubs by name...',
-    'admin.clubs.noMatches': 'No clubs match your search.',
     'admin.clubs.repAutoPromoteHint':
       'Assigning a student automatically promotes them to Club Rep.',
     'admin.clubs.edit': 'Edit Club',
@@ -823,13 +809,7 @@ export const translations = {
     'admin.clubs.noCampusesOption': 'No campuses available',
 
     'admin.structure.campus.title': 'Campuses',
-    'admin.structure.campus.addTitle': 'Add Campus',
-    'admin.structure.campus.editTitle': 'Edit Campus',
-    'admin.structure.campus.addBtn': 'Add Campus',
     'admin.structure.campus.empty': 'No campuses yet.',
-    'admin.structure.campus.created': 'Campus "{name}" created.',
-    'admin.structure.campus.updated': 'Campus "{name}" updated.',
-    'admin.structure.campus.deleted': 'Campus "{name}" deleted.',
 
     'admin.structure.category.title': 'Categories',
     'admin.structure.category.addTitle': 'Add Category',

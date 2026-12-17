@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { Alert, Container, Spinner } from 'react-bootstrap';
+import { useEffect, useState } from 'react';
+import { Alert, Container } from 'react-bootstrap';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './partials/Navbar.jsx';
 import Footer from './partials/Footer.jsx';
@@ -14,13 +14,12 @@ import AlbumDetailView from './views/AlbumDetailView.jsx';
 import EventDetailView from './views/EventDetailView.jsx';
 import SavedEventsView from './views/SavedEventsView.jsx';
 import SitemapView from './views/SitemapView.jsx';
+import RepPanelView from './views/RepPanelView.jsx';
+import AdminView from './views/AdminView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { apiFetch, clearCsrfToken } from './utils/api.js';
 import { useLanguage } from './i18n/LanguageContext.jsx';
 import { useSiteStats } from './utils/useSiteStats.js';
-
-const RepPanelView = lazy(() => import('./views/RepPanelView.jsx'));
-const AdminView = lazy(() => import('./views/AdminView.jsx'));
 
 export default function App() {
   const { t } = useLanguage();
@@ -29,13 +28,6 @@ export default function App() {
   const [savedEventIds, setSavedEventIds] = useState(() => new Set());
   // Pings the server on every page, the Admin Console included, so everyone counts as online
   const siteStats = useSiteStats();
-
-  const panelFallback = (
-    <div className="d-flex align-items-center justify-content-center gap-2 text-muted my-5">
-      <Spinner animation="border" size="sm" aria-hidden="true" />
-      <span>{t('app.loadingPanel')}</span>
-    </div>
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -130,19 +122,15 @@ export default function App() {
     location.pathname.startsWith('/admin') && user?.role === 'admin';
 
   if (useAdminLayout) {
-    return (
-      <Suspense fallback={panelFallback}>
-        <AdminView user={user} onLogout={handleLogout} />
-      </Suspense>
-    );
+    return <AdminView user={user} onLogout={handleLogout} />;
   }
 
   return (
     <div className="d-flex flex-column min-vh-100">
       <Navbar
-        user={user}
-        authLoading={authLoading}
-        savedCount={savedEventIds.size}
+        user={user} // null = visitor, or { name, role, ... }
+        authLoading={authLoading} // true while App asks /api/auth/me "who am I?"
+        savedCount={savedEventIds.size} // the Set's .size = number saved
         onLogout={handleLogout}
       />
 
@@ -212,11 +200,9 @@ export default function App() {
               <ProtectedRoute
                 user={user}
                 authLoading={authLoading}
-                allowedRoles={['club_rep', 'admin']}
+                allowedRoles={["club_rep", "admin"]}
               >
-                <Suspense fallback={panelFallback}>
-                  <RepPanelView />
-                </Suspense>
+                <RepPanelView />
               </ProtectedRoute>
             }
           />
@@ -226,11 +212,9 @@ export default function App() {
               <ProtectedRoute
                 user={user}
                 authLoading={authLoading}
-                allowedRoles={['admin']}
+                allowedRoles={["admin"]}
               >
-                <Suspense fallback={panelFallback}>
-                  <AdminView user={user} onLogout={handleLogout} />
-                </Suspense>
+                <AdminView user={user} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />
@@ -238,10 +222,10 @@ export default function App() {
             path="*"
             element={
               <Alert variant="warning" role="status" className="my-3">
-                <h1 className="h4 mb-2">{t('app.notFoundTitle')}</h1>
-                <p className="mb-3">{t('app.notFoundBody')}</p>
+                <h1 className="h4 mb-2">{t("app.notFoundTitle")}</h1>
+                <p className="mb-3">{t("app.notFoundBody")}</p>
                 <Link to="/" className="btn btn-primary btn-sm">
-                  {t('app.backToEvents')}
+                  {t("app.backToEvents")}
                 </Link>
               </Alert>
             }

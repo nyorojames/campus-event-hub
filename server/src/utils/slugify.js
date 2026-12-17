@@ -18,6 +18,17 @@ const TURKISH_CHAR_MAP = {
 const MAX_BASE_SLUG_LENGTH = 80;
 
 /**
+ * Clean a slug that arrives in a URL (e.g. /events/:slug or ?campus=canik):
+ * trim spaces and lower-case it. Anything empty or not a string becomes null.
+ */
+export function cleanSlug(value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return null;
+  }
+  return value.trim().toLowerCase();
+}
+
+/**
  * Convert a Turkish or English title into a clean, URL-safe ASCII slug.
  * `fallback` is used when nothing is left after cleaning (e.g. a title of only punctuation).
  */

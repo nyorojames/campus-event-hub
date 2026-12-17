@@ -42,17 +42,17 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
 - `server/src/utils/slugify.js` — `slugify(text, fallback = 'post')` and `generateUniqueSlug(title, slugExists, { fallback })`
 - `server/test/slugify.test.js` — 9 Node built-in unit tests (`node --test`) verifying Turkish letters, punctuation, empty inputs, 80-char truncation, custom fallbacks, and `-2`/`-3` suffix deduplication
 - `server/src/services/{category,club,post,album}Service.js` — Provide `*SlugExists(slug)` checks to `generateUniqueSlug`
-- `server/src/controllers/{category,club,post,album}Controller.js` — Call `generateUniqueSlug` on creation (with 3-attempt race-condition retry on `23505` unique violation in `postController` and `albumController`)
+- `server/src/controllers/{category,club,post,album}Controller.js` — Call `generateUniqueSlug` on creation; public routes clean the slug from the URL with `cleanSlug()` (trim + lower-case, empty → `null`)
 
 ---
 
-## 5. Edge Cases & Concurrency
-- **Race condition protection:** Two reps submitting the exact same event title in the same millisecond could both pass `slugExists` and collide on `UNIQUE (slug)` (`23505`). `postController.addPost` and `albumController.addAlbum` loop up to 3 attempts generating a fresh suffix if `isUniqueViolation(err)` occurs.
+## 5. Edge Cases
+- **Same title at the same moment:** if two reps saved the exact same title in the same millisecond, the database's `UNIQUE (slug)` rule would reject the second one and the rep gets an error to try again. Nothing breaks and no duplicate slug is ever saved.
 - **Empty/emoji-only titles:** The fallback (`'post'` by default; `'club'`, `'category'`, `'album'` from their controllers) ensures `slug` never becomes empty and always satisfies the model regex `/^[a-z0-9-]+$/`.
 
 ---
 
 ## 6. 60-Second Oral-Exam Summary
 - **`slugify()` maps Turkish characters (`İ`, `ı`, `ş`, `ğ`, `ü`, `ö`, `ç`) *before* `.toLowerCase()`** to avoid Unicode combining-dot bugs.
-- **`generateUniqueSlug()` appends `-2`, `-3`, ...** by checking PostgreSQL, while post/album controllers retry on `23505` unique races.
+- **`generateUniqueSlug()` appends `-2`, `-3`, ...** by checking PostgreSQL; the `UNIQUE (slug)` rule is the final guarantee.
 - **Categories, clubs, posts, and albums auto-generate slugs** on creation and keep slugs stable on edits so existing links don't break.

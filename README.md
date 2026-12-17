@@ -50,13 +50,12 @@ npm test
 npm run dev
 ```
 
-`npm run seed` idempotently populates all 10 tables (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 23 events/announcements (past events plus upcoming ones 9+ days ahead, dated relative to the day you run the seed), 8 photo albums (11 real photos from `server/src/db/seed-images/` and 1 SVG placeholder; 3 albums are left empty for reps to upload into), 6 saved events, and 10 days of visit counts). Demo login password for seeded accounts (`Samsun2026!`):
+`npm run seed` idempotently populates all 10 tables (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 23 events/announcements (past events plus upcoming ones 9+ days ahead, dated relative to the day you run the seed), 8 photo albums (11 real photos from `server/src/db/seed-images/` and 1 SVG placeholder; 3 albums are left empty for reps to upload into), and 6 saved events; no visit counts are seeded, so the footer counter shows only real visits). Demo login password for seeded accounts (`Samsun2026!`):
 - Admin: `admin@samsun.edu.tr`
 - Club Rep: `zeynep.kaya@samsun.edu.tr`
 - Student: `burak.sahin@samsun.edu.tr`
 
 Express runs at `http://localhost:3000` with endpoints:
-- `GET /api/health` → `{ "ok": true, "time": "..." }` from PostgreSQL
 - `GET /api/csrf-token` → sets signed `HttpOnly` CSRF cookie and returns `{ "csrfToken": "..." }` (required in `X-CSRF-Token` header on all `POST`/`PUT`/`PATCH`/`DELETE` requests)
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`
 - `GET /api/campuses`, `GET /api/categories`, `GET /api/clubs` (supports `?campus=<slug>`), `GET /api/clubs/:slug`
@@ -82,20 +81,20 @@ Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` reque
 
 ## Project structure (MVC)
 
-- `server/src/db/` — Sequelize PostgreSQL instance (`sequelize.js`), idempotent seed script (`seed.js`), and `pg.Pool` (`pool.js`, used solely by `connect-pg-simple` for sessions)
+- `server/src/db/` — Sequelize PostgreSQL instance (`sequelize.js`), idempotent seed script (`seed.js`) and its photos (`seed-images/`)
 - `server/src/models/` — Sequelize table schemas, validations, and associations (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, and `index.js`)
-- `server/src/services/` — Sequelize ORM data-access & transaction layer (`healthService.js`, `userService.js`, `clubRepService.js`, `adminService.js`, `campusService.js`, `categoryService.js`, `clubService.js`, `postService.js`, `albumService.js`, `statsService.js`, `sitemapService.js`, `savedEventService.js`)
-- `server/src/controllers/` — Express request/response handlers (`healthController.js`, `authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
-- `server/src/routes/` — resource-mounted Express routers (`healthRoutes.js`, `authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`)
+- `server/src/services/` — Sequelize ORM data-access layer (`userService.js`, `clubRepService.js`, `adminService.js`, `campusService.js`, `categoryService.js`, `clubService.js`, `postService.js`, `albumService.js`, `statsService.js`, `sitemapService.js`, `savedEventService.js`)
+- `server/src/controllers/` — Express request/response handlers (`authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
+- `server/src/routes/` — resource-mounted Express routers (`authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`)
 - `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), auth rate limiting (`rateLimitMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), and `express-validator` rules (`validators/authValidator.js`, `structureValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`, `userValidator.js`)
 - `server/src/utils/` — server utilities (`slugify.js` with Turkish-safe auto-slug generation for categories, clubs, posts, and albums, `dbErrors.js`)
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
 - `client/src/i18n/` — bilingual Turkish-default localization (`translations.js` dictionary, `LanguageContext.jsx` persisted `TR` / `EN` short-code context)
 - `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
-- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/CategoryManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)
-- `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `campusBadge.js` shared campus badge mapping)
+- `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `format.js` shared date/text/status helpers, `campusBadge.js` shared campus badge mapping, `useSiteStats.js` visitor ping)
 - `docs/` — per-feature documentation (`docs/README.md` and `docs/01`–`11` feature guides covering architecture, auth, CSRF, slugify, approval workflow, gallery uploads, saved events, analytics/sitemap, and Admin/UI)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
-- `PLAN.md`, `NOTES.md`, `QA_PREP.md`, `PARKING_LOT.md` — 20-day plan and oral-exam quick reference
+- `QA_PREP.md` — oral-exam quick reference

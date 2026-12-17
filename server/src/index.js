@@ -12,7 +12,6 @@ import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { me } from './controllers/authController.js';
 import { sequelize } from './models/index.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
-import healthRoutes from './routes/healthRoutes.js';
 import csrfRoutes from './routes/csrfRoutes.js';
 import visitRoutes from './routes/visitRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -54,7 +53,6 @@ app.use(
 
 // Public read / sitemap / CSRF bootstrap endpoints
 app.use(sitemapRoutes); // /api/sitemap (data for the HTML page at /sitemap)
-app.use('/api/health', healthRoutes);
 app.use('/api/csrf-token', csrfRoutes);
 app.use('/api/visits', visitRoutes);
 

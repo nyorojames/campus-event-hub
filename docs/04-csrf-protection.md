@@ -13,9 +13,9 @@ We prevent CSRF using **`csrf-csrf`** (`doubleCsrf` signed double-submit cookie 
    - If `cachedCsrfToken` in RAM is empty, `apiFetch` first calls `GET /api/csrf-token` with `credentials: 'include'`.
 2. **Token generation (`server/src/controllers/csrfController.js`):**
    - `generateCsrfToken(req, res)` creates a random token bound to an HMAC signature with `CSRF_SECRET` and the caller's session identifier (`req.session?.userId ? req.session.id : 'anonymous'`).
-   - It stores the signed cookie in an **`HttpOnly`, `SameSite=Lax`** cookie (`campus-hub.x-csrf-token` in dev, `__Host-campus-hub.x-csrf-token` in production) and returns the token string in JSON (`{ csrfToken }`).
+   - It stores the signed cookie in an **`HttpOnly`, `SameSite=Lax`** cookie (`campus-hub.x-csrf-token`) and returns the token string in JSON (`{ csrfToken }`).
 3. **Request verification (`server/src/index.js` → `doubleCsrfProtection`):**
-   - Mounted on `/api` *after* `sessionMiddleware` and public read-only `/api/csrf-token`, `/api/health`, and `/api/visits`.
+   - Mounted on `/api` *after* `sessionMiddleware` and public read-only `/api/csrf-token` and `/api/visits`.
    - `GET`, `HEAD`, and `OPTIONS` are ignored; all write methods must provide matching `X-CSRF-Token` header + signed cookie.
    - Missing or forged tokens trigger `csrfErrorHandler`, returning **`403 Invalid or missing CSRF token`** as clean JSON.
 4. **Stale token retry:** if a write comes back `403` with `code: 'EBADCSRFTOKEN'` (for example the server session expired, or the user logged in or out in another tab), `apiFetch` clears the cached token, fetches a fresh one and retries the request once.

@@ -11,13 +11,7 @@ import {
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
-
-function formatAlbumDate(value, locale, fallback) {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleDateString(locale, { dateStyle: 'long' });
-}
+import { formatDate } from '../utils/format.js';
 
 export default function AlbumDetailView() {
   const { slug } = useParams();
@@ -143,10 +137,11 @@ export default function AlbumDetailView() {
                 <span>
                   &middot;{' '}
                   <time dateTime={album.created_at}>
-                    {formatAlbumDate(
+                    {formatDate(
                       album.created_at,
                       locale,
-                      t('common.dateUnavailable')
+                      t('common.dateUnavailable'),
+                      'long'
                     )}
                   </time>
                 </span>

@@ -15,15 +15,13 @@ import {
   detectImageExtension,
   saveVerifiedImage,
 } from '../middleware/uploadMiddleware.js';
-import { generateUniqueSlug } from '../utils/slugify.js';
+import { cleanSlug, generateUniqueSlug } from '../utils/slugify.js';
 import {
-  isUniqueViolation,
   isForeignKeyViolation,
   isValidationError,
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
-const MAX_SLUG_ATTEMPTS = 3;
 const MAX_CAPTION_LENGTH = 200;
 
 /** List albums managed by the authenticated club rep or admin (with embedded photos). */
@@ -52,23 +50,11 @@ export async function addAlbum(req, res) {
       }
     }
 
-    for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
-      const slug = await generateUniqueSlug(title, albumSlugExists, {
-        fallback: 'album',
-      });
-
-      try {
-        const album = await createAlbum({ clubId, postId, title, slug });
-        return res.status(201).json({ album: { ...album, photos: [] } });
-      } catch (err) {
-        if (isUniqueViolation(err) && attempt < MAX_SLUG_ATTEMPTS - 1) {
-          continue;
-        }
-        throw err;
-      }
-    }
-
-    return res.status(409).json({ error: 'Could not reserve a unique slug' });
+    const slug = await generateUniqueSlug(title, albumSlugExists, {
+      fallback: 'album',
+    });
+    const album = await createAlbum({ clubId, postId, title, slug });
+    return res.status(201).json({ album: { ...album, photos: [] } });
   } catch (err) {
     if (isValidationError(err)) {
       return res.status(400).json({ error: getValidationErrorMessage(err) });
@@ -201,10 +187,7 @@ export async function removePhoto(req, res) {
 
 /** Public album detail endpoint returning an active club's album and ordered photos. */
 export async function getPublicAlbumBySlug(req, res) {
-  const slug =
-    typeof req.params.slug === 'string'
-      ? req.params.slug.trim().toLowerCase()
-      : '';
+  const slug = cleanSlug(req.params.slug);
 
   if (!slug) {
     return res.status(404).json({ error: 'Album not found' });

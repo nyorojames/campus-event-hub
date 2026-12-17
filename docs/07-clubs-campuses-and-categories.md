@@ -21,7 +21,7 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 
 - **Why soft deactivation (`is_active = false`) instead of deleting clubs?** Because `posts` and `albums` reference `clubs(id)` with `ON DELETE RESTRICT`. Deactivating hides a club and its events from public feeds without erasing historical events or photo albums.
 - **Why a `club_reps` junction table?** A student can represent more than one club, and one club can have multiple reps. Composite PK `(user_id, club_id)` blocks duplicate links.
-- **Auto role promotion:** Assigning a `student` to any club via `POST /api/admin/clubs/:clubId/reps` runs inside a Sequelize transaction that inserts the `ClubRep` row and automatically promotes the user from `'student'` to `'club_rep'`.
+- **Auto role promotion:** Assigning a `student` to any club via `POST /api/admin/clubs/:clubId/reps` inserts the `ClubRep` row and automatically promotes the user from `'student'` to `'club_rep'`.
 
 ---
 
@@ -42,22 +42,22 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 
 ## 4. Files & Responsibilities
 - `server/src/models/{Campus,Category,Club,ClubRep}.js` — Schemas, URL validators (`instagram_url`, `whatsapp_url`), and associations
-- `server/src/services/{campus,category,club,clubRep}Service.js` — Read-only campus queries, category CRUD, club queries + atomic rep assignment/removal transactions
+- `server/src/services/{campus,category,club,clubRep}Service.js` — Read-only campus queries, category CRUD, club queries + rep assignment/removal
 - `server/src/controllers/{campus,category,club}Controller.js` — HTTP handlers + automatic slug generation for categories and clubs
 - `server/src/routes/{campus,category,club,admin}Routes.js` — Public read endpoints + Admin CRUD routes
 - `client/src/views/{ClubsView,ClubDetailView}.jsx` — Public club directory (campus filter kept in the URL via `useSearchParams`, e.g. `/clubs?campus=canik`) and club profile page (with Instagram/WhatsApp handoff links)
-- `client/src/components/admin/{StructureManager,ClubsManager}.jsx` — Admin Categories CRUD + collapsible Club form (campus pill buttons, club search, rep dropdown)
+- `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Admin Categories CRUD + collapsible Club form (campus pill buttons, rep dropdown)
 - `client/src/views/AdminView.jsx` — Read-only `Kampüsler` tab showing static campuses & club counts
 
 ---
 
 ## 5. Edge Cases & Validation
 - **Instagram/WhatsApp URLs:** Validated (`https?://` URL) at both `clubValidator.js` and `Club.js` so broken/JavaScript `javascript:` links cannot be stored.
-- **Last club removed from a `club_rep`:** Removing a rep's last club assignment cleanly drops the row from `club_reps` inside a transaction without leaving orphan privileges.
+- **Last club removed from a `club_rep`:** Removing a rep's last club assignment drops the row from `club_reps` and, if it was their last club, sets the user back to `student` so no rep rights are left behind.
 
 ---
 
 ## 6. 60-Second Oral-Exam Summary
 - **Campuses are predefined and read-only (`Ballıca`, `Canik`, `Kavak`);** Categories and Clubs are managed in `/admin` with server-generated Turkish-safe slugs.
-- **`club_reps` models a many-to-many relationship** (`PRIMARY KEY (user_id, club_id)`), and assigning a student promotes their role to `club_rep` atomically.
+- **`club_reps` models a many-to-many relationship** (`PRIMARY KEY (user_id, club_id)`), and assigning a student promotes their role to `club_rep` in the same request.
 - **Clubs use `is_active` soft deactivation** paired with `ON DELETE RESTRICT` so historical events and albums are never accidentally lost.

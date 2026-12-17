@@ -2,7 +2,6 @@ import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { QueryTypes } from 'sequelize';
 import {
   sequelize,
   Campus,
@@ -660,8 +659,6 @@ const seedSavedPairs = [
   { email: 'derya.koc@samsun.edu.tr', postSlug: 'kavak-fidan-dikimi-ve-sifir-atik' },
 ];
 
-const visitCountsNewestFirst = [28, 41, 35, 52, 47, 63, 39, 58, 74, 66];
-
 async function seed() {
   // Ensure database connection & auto-create tables when run against a fresh DB
   await sequelize.authenticate();
@@ -826,17 +823,7 @@ async function seed() {
     }
   }
 
-  // 10. Visit counts aligned with PostgreSQL CURRENT_DATE
-  for (let offset = 0; offset < visitCountsNewestFirst.length; offset += 1) {
-    const [{ day }] = await sequelize.query(
-      'SELECT (CURRENT_DATE - $1::int)::text AS day',
-      { bind: [offset], type: QueryTypes.SELECT }
-    );
-    await Visit.findOrCreate({
-      where: { day },
-      defaults: { day, count: visitCountsNewestFirst[offset] },
-    });
-  }
+  // 10. No visit counts are seeded: the visitor counter only shows real visits.
 
   // 11. Print all 10 table counts
   const counts = {

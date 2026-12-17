@@ -11,7 +11,7 @@ import {
 } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
-import StructureManager from '../components/admin/StructureManager.jsx';
+import CategoryManager from '../components/admin/CategoryManager.jsx';
 import ClubsManager from '../components/admin/ClubsManager.jsx';
 import ApprovalQueue from '../components/admin/ApprovalQueue.jsx';
 import UsersManager from '../components/admin/UsersManager.jsx';
@@ -448,9 +448,7 @@ export default function AdminView({ user, onLogout }) {
               )}
 
               {activeSection === 'categories' && (
-                <StructureManager
-                  entityKey="category"
-                  endpoint="/api/admin/categories"
+                <CategoryManager
                   items={categories}
                   onChanged={loadAdminData}
                 />

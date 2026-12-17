@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slugify, generateUniqueSlug } from '../src/utils/slugify.js';
+import { cleanSlug, slugify, generateUniqueSlug } from '../src/utils/slugify.js';
 
-test('slugify handles the exact PLAN.md Turkish oral-exam title', () => {
+test('slugify handles a Turkish oral-exam title', () => {
   assert.equal(
     slugify('Yapay Zeka Çalıştayı: Işık & Gölge!'),
     'yapay-zeka-calistayi-isik-golge'
@@ -71,4 +71,11 @@ test('generateUniqueSlug passes the fallback through and still adds suffixes', a
     { fallback: 'album' }
   );
   assert.equal(slug, 'album-2');
+});
+
+test('cleanSlug trims and lower-cases URL slugs, and turns empty input into null', () => {
+  assert.equal(cleanSlug('  Canik '), 'canik');
+  assert.equal(cleanSlug('   '), null);
+  assert.equal(cleanSlug(undefined), null);
+  assert.equal(cleanSlug(['a', 'b']), null); // ?campus=a&campus=b arrives as an array
 });

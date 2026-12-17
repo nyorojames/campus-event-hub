@@ -13,30 +13,7 @@ import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import SaveEventButton from '../components/SaveEventButton.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
-
-function truncateText(text, maxLength = 140) {
-  if (!text) return '';
-  const normalized = text.trim();
-  if (normalized.length <= maxLength) return normalized;
-  return `${normalized.slice(0, maxLength).trimEnd()}...`;
-}
-
-function formatEventDate(value, locale, fallback) {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleString(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
-
-function formatShortDate(value, locale, fallback) {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
-}
+import { formatDate, formatDateTime, truncateText } from '../utils/format.js';
 
 export default function ClubDetailView({
   user = null,
@@ -252,7 +229,7 @@ export default function ClubDetailView({
                               <strong>{t('home.when')}</strong>{' '}
                               {event.starts_at ? (
                                 <time dateTime={event.starts_at}>
-                                  {formatEventDate(
+                                  {formatDateTime(
                                     event.starts_at,
                                     locale,
                                     t('common.dateTba')
@@ -336,7 +313,7 @@ export default function ClubDetailView({
                         </Link>
                         <div className="small text-muted">
                           <time dateTime={event.starts_at}>
-                            {formatEventDate(
+                            {formatDateTime(
                               event.starts_at,
                               locale,
                               t('common.dateTba')
@@ -420,7 +397,7 @@ export default function ClubDetailView({
                           <div className="small text-muted mb-2">
                             <strong>{t('announcements.posted')}</strong>{' '}
                             <time dateTime={item.created_at}>
-                              {formatShortDate(
+                              {formatDate(
                                 item.created_at,
                                 locale,
                                 t('common.recently')

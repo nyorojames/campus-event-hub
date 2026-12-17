@@ -5,23 +5,7 @@ import SaveEventButton from '../components/SaveEventButton.jsx';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
-
-function truncateText(text, maxLength = 140) {
-  if (!text) return '';
-  const normalized = text.trim();
-  if (normalized.length <= maxLength) return normalized;
-  return `${normalized.slice(0, maxLength).trimEnd()}...`;
-}
-
-function formatEventDate(value, locale, fallback) {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleString(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
+import { formatDateTime, truncateText } from '../utils/format.js';
 
 export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
   const { locale, t } = useLanguage();
@@ -158,7 +142,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
                         <strong>{t('home.when')}</strong>{' '}
                         {event.starts_at ? (
                           <time dateTime={event.starts_at}>
-                            {formatEventDate(
+                            {formatDateTime(
                               event.starts_at,
                               locale,
                               t('common.dateTba')

@@ -4,25 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
-
-function formatPublishedDate(value, locale, fallback) {
-  if (!value) return fallback;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleString(locale, {
-    dateStyle: 'full',
-    timeStyle: 'short',
-  });
-}
-
-function splitParagraphs(text) {
-  if (!text) return [];
-  return text
-    .trim()
-    .split(/\r?\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
+import { formatDateTime, splitParagraphs } from '../utils/format.js';
 
 export default function AnnouncementDetailView() {
   const { slug } = useParams();
@@ -138,10 +120,11 @@ export default function AnnouncementDetailView() {
                     <dd className="col-sm-9">
                       {announcement.created_at ? (
                         <time dateTime={announcement.created_at}>
-                          {formatPublishedDate(
+                          {formatDateTime(
                             announcement.created_at,
                             locale,
-                            t('common.dateUnavailable')
+                            t('common.dateUnavailable'),
+                            'full'
                           )}
                         </time>
                       ) : (

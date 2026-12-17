@@ -1,5 +1,4 @@
-import { sequelize, Club, Campus, User, ClubRep } from '../models/index.js';
-import { isUniqueViolation } from '../utils/dbErrors.js';
+import { Club, Campus, User, ClubRep } from '../models/index.js';
 
 function formatClub(clubInstance, { includeReps = false } = {}) {
   const plain = clubInstance.get({ plain: true });
@@ -194,82 +193,55 @@ export async function deleteClub(id) {
   return summary;
 }
 
-/** Assign a user as a club rep and promote student -> club_rep atomically. */
+/** Assign a user as a club rep; a student is promoted to club_rep at the same time. */
 export async function assignRepToClub({ clubId, userId }) {
-  try {
-    return await sequelize.transaction(async (transaction) => {
-      const club = await Club.findByPk(clubId, {
-        attributes: ['id'],
-        transaction,
-      });
-      if (!club) {
-        return { status: 404, error: 'Club not found' };
-      }
-
-      const user = await User.findByPk(userId, {
-        attributes: ['id', 'name', 'email', 'role'],
-        transaction,
-      });
-      if (!user) {
-        return { status: 404, error: 'User not found' };
-      }
-
-      const existing = await ClubRep.findOne({
-        where: { user_id: userId, club_id: clubId },
-        transaction,
-      });
-      if (existing) {
-        return { status: 409, error: 'User is already assigned to this club' };
-      }
-
-      await ClubRep.create({ user_id: userId, club_id: clubId }, { transaction });
-
-      // Never downgrade an admin; promote students so /rep becomes accessible immediately
-      if (user.role === 'student') {
-        user.role = 'club_rep';
-        await user.save({ transaction });
-      }
-
-      return {
-        rep: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        },
-      };
-    });
-  } catch (err) {
-    if (isUniqueViolation(err)) {
-      return { status: 409, error: 'User is already assigned to this club' };
-    }
-    throw err;
+  const club = await Club.findByPk(clubId);
+  if (!club) {
+    return { status: 404, error: 'Club not found' };
   }
+
+  const user = await User.findByPk(userId);
+  if (!user) {
+    return { status: 404, error: 'User not found' };
+  }
+
+  const existing = await ClubRep.findOne({
+    where: { user_id: userId, club_id: clubId },
+  });
+  if (existing) {
+    return { status: 409, error: 'User is already assigned to this club' };
+  }
+
+  await ClubRep.create({ user_id: userId, club_id: clubId });
+
+  // Promote students so /rep opens for them right away (an admin keeps the admin role)
+  if (user.role === 'student') {
+    user.role = 'club_rep';
+    await user.save();
+  }
+
+  return {
+    rep: { id: user.id, name: user.name, email: user.email, role: user.role },
+  };
 }
 
-/** Remove a user from a club and demote club_rep -> student if they have no clubs left. */
+/** Remove a user from a club; a club_rep with no clubs left goes back to student. */
 export async function removeRepFromClub({ clubId, userId }) {
-  return sequelize.transaction(async (transaction) => {
-    const deletedCount = await ClubRep.destroy({
-      where: { user_id: userId, club_id: clubId },
-      transaction,
-    });
-    if (deletedCount === 0) {
-      return { status: 404, error: 'Rep assignment not found' };
-    }
-
-    const remaining = await ClubRep.count({
-      where: { user_id: userId },
-      transaction,
-    });
-    if (remaining === 0) {
-      // Only demote club_rep back to student; never change admin roles
-      await User.update(
-        { role: 'student' },
-        { where: { id: userId, role: 'club_rep' }, transaction }
-      );
-    }
-
-    return { ok: true };
+  const deletedCount = await ClubRep.destroy({
+    where: { user_id: userId, club_id: clubId },
   });
+  if (deletedCount === 0) {
+    return { status: 404, error: 'Rep assignment not found' };
+  }
+
+  const remaining = await ClubRep.count({ where: { user_id: userId } });
+  if (remaining === 0) {
+    // Only a club_rep is demoted; an admin keeps the admin role
+    await User.update(
+      { role: 'student' },
+      { where: { id: userId, role: 'club_rep' } }
+    );
+  }
+
+  return { ok: true };
 }

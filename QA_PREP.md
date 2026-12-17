@@ -1,14 +1,14 @@
 # Oral Exam Quick-Reference (`QA_PREP.md`)
 
-Concise **Soru-Cevap** study sheet for all **13 Section 9 oral-exam questions** in `PLAN.md`.
+Concise **Soru-Cevap** study sheet for 13 likely oral-exam questions.
 For deep feature-by-feature walkthroughs, file lists, and database tables, see **[`docs/README.md`](docs/README.md)**.
 
 ---
 
-## Section 9 Questions & Crisp Answers
+## Questions & Crisp Answers
 
 ### 1. How does a login session work, and where is it stored?
-- **Where stored:** In PostgreSQL's `session` table (`sid`, `sess`, `expire`) managed by `connect-pg-simple` (`server/src/middleware/session.js` + `server/src/db/pool.js`).
+- **Where stored:** In PostgreSQL's `session` table (`sid`, `sess`, `expire`) managed by `connect-pg-simple` (`server/src/middleware/session.js`, connecting with `DATABASE_URL`).
 - **How it works:** On login/register (`authController.js`), Express verifies credentials, regenerates the session ID (`req.session.regenerate` to prevent session fixation), saves `req.session.userId`, and sends a signed `HttpOnly`, `SameSite=Lax` cookie (`connect.sid`) containing only the session ID. Later requests load the session from PostgreSQL and `GET /api/me` returns fresh `{ id, name, email, role }`. Logout destroys the DB row and clears the cookie.
 - **Deep dive:** [`docs/02-authentication-and-sessions.md`](docs/02-authentication-and-sessions.md)
 
@@ -30,7 +30,7 @@ For deep feature-by-feature walkthroughs, file lists, and database tables, see *
 ### 5. How does your slug function handle `ı`, `ş` or duplicate titles?
 - **Turkish order matters:** `slugify()` (`server/src/utils/slugify.js`) maps `ç Ç ğ Ğ ı I İ i ö Ö ş Ş ü Ü` to ASCII (`c`, `g`, `i`, `o`, `s`, `u`) **before** `.toLowerCase()`, preventing JS from turning `İ` into `'i\u0307'`. Then it strips accents (`NFKD`), replaces non-`[a-z0-9]` with `-`, trims/caps at 80 chars, and falls back to `'post'`.
 - Example: `"Yapay Zeka Çalıştayı: Işık & Gölge!"` → **`"yapay-zeka-calistayi-isik-golge"`**.
-- **Duplicates:** `generateUniqueSlug(title, slugExists)` queries PostgreSQL and appends `-2`, `-3`, ... if taken (controllers also retry on `23505` races).
+- **Duplicates:** `generateUniqueSlug(title, slugExists)` queries PostgreSQL and appends `-2`, `-3`, ... if taken (and `UNIQUE (slug)` in the database is the final guarantee).
 - **Deep dive:** [`docs/05-slugify-and-urls.md`](docs/05-slugify-and-urls.md)
 
 ### 6. How do you stop a rep from editing another club's posts?

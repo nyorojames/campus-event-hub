@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
@@ -16,8 +16,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const [whatsappUrl, setWhatsappUrl] = useState('');
   const [isActive, setIsActive] = useState(true);
 
-  const [clubQuery, setClubQuery] = useState('');
-  const [campusFilter, setCampusFilter] = useState('all');
 
   const [submitting, setSubmitting] = useState(false);
   const [busyClubId, setBusyClubId] = useState(null);
@@ -26,18 +24,11 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Keep a valid default campus selected for new clubs when campuses load or change
-  useEffect(() => {
-    if (editingId !== null) return;
-    if (campuses.length === 0) {
-      setCampusId('');
-      return;
-    }
-    const stillValid = campuses.some((c) => String(c.id) === campusId);
-    if (!stillValid) {
-      setCampusId(String(campuses[0].id));
-    }
-  }, [campuses, campusId, editingId]);
+  function openNewClubForm() {
+    resetForm();
+    setShowForm(true);
+    setTimeout(() => nameInputRef.current?.focus(), 0); // put the cursor in the name field
+  }
 
   function resetForm() {
     setEditingId(null);
@@ -235,19 +226,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     }
   }
 
-  const normalizedClubQuery = clubQuery.trim().toLocaleLowerCase('tr-TR');
-  const filteredClubs = clubs.filter((club) => {
-    if (
-      campusFilter !== 'all' &&
-      String(club.campus_id) !== String(campusFilter)
-    ) {
-      return false;
-    }
-    if (!normalizedClubQuery) return true;
-    const haystack = `${club.name || ''} ${club.campus_name || ''} ${club.description || ''}`.toLocaleLowerCase('tr-TR');
-    return haystack.includes(normalizedClubQuery);
-  });
-
   return (
     <div>
       {error && (
@@ -261,70 +239,16 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
         </Alert>
       )}
 
-      <Card className="mb-3 shadow-sm">
-        <Card.Body className="py-3">
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div className="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
-              <Form.Control
-                type="search"
-                size="sm"
-                style={{ maxWidth: '280px' }}
-                placeholder={t('admin.clubs.searchPlaceholder')}
-                aria-label={t('admin.clubs.searchPlaceholder')}
-                value={clubQuery}
-                onChange={(e) => setClubQuery(e.target.value)}
-              />
-
-              <div
-                className="d-flex flex-wrap gap-1"
-                role="group"
-                aria-label={t('home.campusAria')}
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={campusFilter === 'all' ? 'dark' : 'outline-secondary'}
-                  aria-pressed={campusFilter === 'all'}
-                  onClick={() => setCampusFilter('all')}
-                >
-                  {t('common.allCampuses')}
-                </Button>
-                {campuses.map((campus) => {
-                  const selected = campusFilter === String(campus.id);
-                  return (
-                    <Button
-                      key={campus.id}
-                      type="button"
-                      size="sm"
-                      variant={selected ? 'dark' : 'outline-secondary'}
-                      aria-pressed={selected}
-                      onClick={() => setCampusFilter(String(campus.id))}
-                    >
-                      {campus.name}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              size="sm"
-              variant={showForm ? 'outline-secondary' : 'primary'}
-              onClick={() => {
-                if (showForm) {
-                  resetForm();
-                } else {
-                  setShowForm(true);
-                  setTimeout(() => nameInputRef.current?.focus(), 0);
-                }
-              }}
-            >
-              {showForm ? t('admin.clubs.hideForm') : t('admin.clubs.toggleAdd')}
-            </Button>
-          </div>
-        </Card.Body>
-      </Card>
+      <div className="mb-3">
+        <Button
+          type="button"
+          size="sm"
+          variant={showForm ? 'outline-secondary' : 'primary'}
+          onClick={showForm ? resetForm : openNewClubForm}
+        >
+          {showForm ? t('admin.clubs.hideForm') : t('admin.clubs.toggleAdd')}
+        </Button>
+      </div>
 
       {showForm && (
         <Card className="mb-4 shadow-sm border-primary-subtle">
@@ -480,13 +404,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
           <Alert variant="info">{t('admin.clubs.empty')}</Alert>
         )}
 
-        {clubs.length > 0 && filteredClubs.length === 0 && (
-          <Alert variant="light" className="border">
-            {t('admin.clubs.noMatches')}
-          </Alert>
-        )}
-
-        {filteredClubs.map((club) => {
+        {clubs.map((club) => {
           const reps = club.reps || [];
           const assignedIds = new Set(reps.map((r) => r.id));
           const availableUsers = users.filter((u) => !assignedIds.has(u.id));

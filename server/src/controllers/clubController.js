@@ -17,20 +17,16 @@ import {
   findPastPublishedEventsByClubId,
 } from '../services/postService.js';
 import { findPublicAlbumsByClubId } from '../services/albumService.js';
-import { generateUniqueSlug } from '../utils/slugify.js';
+import { cleanSlug, generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,
   isForeignKeyViolation,
-  isRestrictViolation,
   isValidationError,
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
 export async function listPublicClubs(req, res) {
-  const campusSlug =
-    typeof req.query.campus === 'string' && req.query.campus.trim()
-      ? req.query.campus.trim().toLowerCase()
-      : null;
+  const campusSlug = cleanSlug(req.query.campus);
 
   try {
     const clubs = await findPublicClubs({ campusSlug });
@@ -43,10 +39,7 @@ export async function listPublicClubs(req, res) {
 
 /** Public detail endpoint returning an active club with its upcoming and past events, announcements and albums. */
 export async function getPublicClubBySlug(req, res) {
-  const slug =
-    typeof req.params.slug === 'string'
-      ? req.params.slug.trim().toLowerCase()
-      : '';
+  const slug = cleanSlug(req.params.slug);
 
   if (!slug) {
     return res.status(404).json({ error: 'Club not found' });
@@ -185,7 +178,7 @@ export async function removeClub(req, res) {
     }
     return res.json({ ok: true, deleted: club });
   } catch (err) {
-    if (isRestrictViolation(err)) {
+    if (isForeignKeyViolation(err)) {
       return res.status(409).json({
         error:
           'Cannot delete a club that has posts or photo albums. Deactivate it instead.',

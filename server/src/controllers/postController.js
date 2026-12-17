@@ -13,15 +13,12 @@ import {
   submitPost,
   updatePost,
 } from '../services/postService.js';
-import { generateUniqueSlug } from '../utils/slugify.js';
+import { cleanSlug, generateUniqueSlug } from '../utils/slugify.js';
 import {
-  isUniqueViolation,
   isForeignKeyViolation,
   isValidationError,
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
-
-const MAX_SLUG_ATTEMPTS = 3;
 
 /** Create an event or announcement post for the verified club with a unique Turkish-safe slug. */
 export async function addPost(req, res) {
@@ -31,43 +28,36 @@ export async function addPost(req, res) {
   const startsAt = type === 'event' ? req.body.startsAt : null;
   const venue = type === 'event' ? req.body.venue : null;
 
-  for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt += 1) {
-    try {
-      const slug = await generateUniqueSlug(title, postSlugExists);
-      const post = await createPost({
-        type,
-        clubId: req.clubId,
-        authorId: req.user.id,
-        categoryId,
-        campusId,
-        title,
-        slug,
-        body,
-        startsAt,
-        venue,
-        openToNonMembers,
-        status,
-      });
-      return res.status(201).json({ post });
-    } catch (err) {
-      if (isValidationError(err)) {
-        return res.status(400).json({ error: getValidationErrorMessage(err) });
-      }
-      // Retry if another request claimed the exact same slug concurrently
-      if (isUniqueViolation(err) && attempt < MAX_SLUG_ATTEMPTS) {
-        continue;
-      }
-      if (isForeignKeyViolation(err)) {
-        return res
-          .status(400)
-          .json({ error: 'Selected club, campus, or category does not exist' });
-      }
-      console.error('Create post failed:', err.message);
-      return res.status(500).json({ error: 'Failed to create post' });
+  try {
+    // "Kış Futsal Turnuvası" → "kis-futsal-turnuvasi" (or "-2", "-3" if already taken)
+    const slug = await generateUniqueSlug(title, postSlugExists);
+    const post = await createPost({
+      type,
+      clubId: req.clubId,
+      authorId: req.user.id,
+      categoryId,
+      campusId,
+      title,
+      slug,
+      body,
+      startsAt,
+      venue,
+      openToNonMembers,
+      status,
+    });
+    return res.status(201).json({ post });
+  } catch (err) {
+    if (isValidationError(err)) {
+      return res.status(400).json({ error: getValidationErrorMessage(err) });
     }
+    if (isForeignKeyViolation(err)) {
+      return res
+        .status(400)
+        .json({ error: 'Selected club, campus, or category does not exist' });
+    }
+    console.error('Create post failed:', err.message);
+    return res.status(500).json({ error: 'Failed to create post' });
   }
-
-  return res.status(500).json({ error: 'Failed to generate unique slug' });
 }
 
 /** List posts belonging to clubs managed by the logged-in rep (or all posts for an admin). */
@@ -225,14 +215,8 @@ export async function rejectPostHandler(req, res) {
 
 /** Public list of upcoming published events (filterable by campus & category slug). */
 export async function listPublicEvents(req, res) {
-  const campusSlug =
-    typeof req.query.campus === "string" && req.query.campus.trim()
-      ? req.query.campus.trim().toLowerCase()
-      : null;
-  const categorySlug =
-    typeof req.query.category === "string" && req.query.category.trim() // a non-empty string?
-      ? req.query.category.trim().toLowerCase() // yes → clean it
-      : null; // no → no filter
+  const campusSlug = cleanSlug(req.query.campus);
+  const categorySlug = cleanSlug(req.query.category);
 
   try {
     const events = await findUpcomingPublishedEvents({
@@ -248,10 +232,7 @@ export async function listPublicEvents(req, res) {
 
 /** Public detail endpoint for a published event fetched by its URL slug. */
 export async function getPublicEventBySlug(req, res) {
-  const slug =
-    typeof req.params.slug === 'string'
-      ? req.params.slug.trim().toLowerCase()
-      : '';
+  const slug = cleanSlug(req.params.slug);
 
   if (!slug) {
     return res.status(404).json({ error: 'Event not found' });
@@ -271,22 +252,12 @@ export async function getPublicEventBySlug(req, res) {
 
 /** Public list of published announcements (filterable by campus, category, and optional limit). */
 export async function listPublicAnnouncements(req, res) {
-  const campusSlug =
-    typeof req.query.campus === 'string' && req.query.campus.trim()
-      ? req.query.campus.trim().toLowerCase()
-      : null;
-  const categorySlug =
-    typeof req.query.category === 'string' && req.query.category.trim()
-      ? req.query.category.trim().toLowerCase()
-      : null;
+  const campusSlug = cleanSlug(req.query.campus);
+  const categorySlug = cleanSlug(req.query.category);
 
-  let limit = null;
-  if (req.query.limit !== undefined && String(req.query.limit).trim() !== '') {
-    const parsed = Number(String(req.query.limit).trim());
-    if (Number.isInteger(parsed) && parsed >= 1) {
-      limit = Math.min(parsed, 50);
-    }
-  }
+  // ?limit=3 → at most 3 (never more than 50); missing or invalid → no limit
+  const requested = parseInt(req.query.limit, 10);
+  const limit = requested > 0 ? Math.min(requested, 50) : null;
 
   try {
     const announcements = await findPublishedAnnouncements({
@@ -303,10 +274,7 @@ export async function listPublicAnnouncements(req, res) {
 
 /** Public detail endpoint for a published announcement fetched by its URL slug. */
 export async function getPublicAnnouncementBySlug(req, res) {
-  const slug =
-    typeof req.params.slug === 'string'
-      ? req.params.slug.trim().toLowerCase()
-      : '';
+  const slug = cleanSlug(req.params.slug);
 
   if (!slug) {
     return res.status(404).json({ error: 'Announcement not found' });

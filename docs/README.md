@@ -20,7 +20,7 @@ For a short oral-exam quick-reference sheet (`Soru-Cevap`), see [`../QA_PREP.md`
 | 08 | [Image Gallery & File Uploads](08-image-gallery-and-uploads.md) | Photo albums, 4-layer `multer` + magic-byte upload security, UUID filenames, `/uploads/*` caching |
 | 09 | [Saved Events (Bookmarks)](09-saved-events.md) | Composite PK `(user_id, post_id)`, save/unsave API, login return redirect, `/saved` page |
 | 10 | [Visitor Counter, Online Users & Sitemap](10-visitor-counter-online-users-and-sitemap.md) | IP-based visitor counter (2-hour rule), live online count, footer counters, HTML `/sitemap` page |
-| 11 | [Admin Console, Localization & UI](11-admin-console-localization-and-ui.md) | Dedicated `/admin` layout, last-admin rule, Turkish-first `TR`/`EN` toggle, lazy chunks |
+| 11 | [Admin Console, Localization & UI](11-admin-console-localization-and-ui.md) | Dedicated `/admin` layout, last-admin rule, Turkish-first `TR`/`EN` toggle |
 
 ---
 
@@ -38,7 +38,7 @@ Express 5 Server (http://localhost:3000 — server/src/index.js)
   │  helmet → express.json → cookieParser → sessionMiddleware → doubleCsrfProtection
   ├─ routes/*.js        (resource prefixes + auth/role/ownership/validation middleware)
   ├─ controllers/*.js   (HTTP status, JSON responses, bcrypt/session handling, dbErrors mapping)
-  ├─ services/*.js      (Sequelize ORM queries and transactions)
+  ├─ services/*.js      (Sequelize ORM queries)
   └─ models/*.js        (10 PostgreSQL table schemas, validations, and associations)
   ▼
 PostgreSQL (campus_hub)

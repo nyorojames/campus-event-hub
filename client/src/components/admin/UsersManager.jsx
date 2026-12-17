@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { formatDate } from '../../utils/format.js';
 
 const ROLE_BADGE_PROPS = {
   student: { bg: 'secondary' },
@@ -10,13 +11,6 @@ const ROLE_BADGE_PROPS = {
 };
 
 const ROLE_FILTERS = ['all', 'student', 'club_rep', 'admin'];
-
-function formatJoinedDate(value, locale) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
-}
 
 export default function UsersManager({
   users,
@@ -214,7 +208,7 @@ export default function UsersManager({
                     (club) => !assignedIds.has(club.id)
                   );
                   const selectedClubId = clubSelections[u.id] || '';
-                  const joinedLabel = formatJoinedDate(u.created_at, locale);
+                  const joinedLabel = formatDate(u.created_at, locale);
 
                   return (
                     <tr key={u.id}>

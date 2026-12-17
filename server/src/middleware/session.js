@@ -1,6 +1,5 @@
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
-import pool from '../db/pool.js';
 
 if (!process.env.SESSION_SECRET) {
   throw new Error('SESSION_SECRET is missing from server/.env');
@@ -11,7 +10,7 @@ const PgSession = connectPgSimple(session);
 // Store sessions in PostgreSQL (`session` table) instead of server RAM
 const sessionMiddleware = session({
   store: new PgSession({
-    pool,
+    conString: process.env.DATABASE_URL, // same database as Sequelize
     tableName: 'session',
     // Automatically create the `session` table and expire index on first startup
     createTableIfMissing: true,

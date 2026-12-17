@@ -3,12 +3,10 @@ import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-export default function StructureManager({
-  entityKey,
-  endpoint,
-  items,
-  onChanged,
-}) {
+// Admin "Kategoriler" tab: add, rename and delete event categories
+const ENDPOINT = '/api/admin/categories';
+
+export default function CategoryManager({ items, onChanged }) {
   const { t } = useLanguage();
   const nameInputRef = useRef(null);
 
@@ -18,8 +16,6 @@ export default function StructureManager({
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-
-  const keyPrefix = `admin.structure.${entityKey}`;
 
   function resetForm() {
     setEditingId(null);
@@ -41,7 +37,7 @@ export default function StructureManager({
     setSubmitting(true);
 
     const isEditing = editingId !== null;
-    const url = isEditing ? `${endpoint}/${editingId}` : endpoint;
+    const url = isEditing ? `${ENDPOINT}/${editingId}` : ENDPOINT;
     const method = isEditing ? 'PUT' : 'POST';
 
     try {
@@ -57,10 +53,10 @@ export default function StructureManager({
         return;
       }
 
-      const savedName = data[entityKey]?.name || name;
+      const savedName = data.category?.name || name;
       resetForm();
       setSuccess(
-        t(isEditing ? `${keyPrefix}.updated` : `${keyPrefix}.created`, {
+        t(isEditing ? 'admin.structure.category.updated' : 'admin.structure.category.created', {
           name: savedName,
         })
       );
@@ -78,7 +74,7 @@ export default function StructureManager({
     setBusyId(item.id);
 
     try {
-      const res = await apiFetch(`${endpoint}/${item.id}`, {
+      const res = await apiFetch(`${ENDPOINT}/${item.id}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -91,7 +87,7 @@ export default function StructureManager({
       if (editingId === item.id) {
         resetForm();
       }
-      setSuccess(t(`${keyPrefix}.deleted`, { name: item.name }));
+      setSuccess(t('admin.structure.category.deleted', { name: item.name }));
       await onChanged();
     } catch {
       setError(t('app.serverError'));
@@ -100,8 +96,8 @@ export default function StructureManager({
     }
   }
 
-  const headingId = `${entityKey}-form-heading`;
-  const captionId = `${entityKey}-table-caption`;
+  const headingId = 'category-form-heading';
+  const captionId = 'category-table-caption';
 
   return (
     <div>
@@ -120,8 +116,8 @@ export default function StructureManager({
         <Card.Body>
           <h2 id={headingId} className="h5 mb-3">
             {editingId !== null
-              ? t(`${keyPrefix}.editTitle`)
-              : t(`${keyPrefix}.addTitle`)}
+              ? t('admin.structure.category.editTitle')
+              : t('admin.structure.category.addTitle')}
           </h2>
 
           <Form
@@ -131,7 +127,7 @@ export default function StructureManager({
           >
             <Row className="g-3 align-items-end">
               <Col md={8}>
-                <Form.Group controlId={`${entityKey}-name`}>
+                <Form.Group controlId="category-name">
                   <Form.Label>{t('common.name')}</Form.Label>
                   <Form.Control
                     ref={nameInputRef}
@@ -153,7 +149,7 @@ export default function StructureManager({
                     ? t('common.saving')
                     : editingId !== null
                       ? t('admin.structure.saveChanges')
-                      : t(`${keyPrefix}.addBtn`)}
+                      : t('admin.structure.category.addBtn')}
                 </Button>
                 {editingId !== null && (
                   <Button
@@ -179,7 +175,7 @@ export default function StructureManager({
       >
         <Table bordered hover size="sm" className="align-middle mb-0">
           <caption id={captionId} className="visually-hidden">
-            {t(`${keyPrefix}.title`)}
+            {t('admin.structure.category.title')}
           </caption>
           <thead className="table-light">
             <tr>
@@ -194,7 +190,7 @@ export default function StructureManager({
             {items.length === 0 && (
               <tr>
                 <td colSpan={3} className="text-center text-muted py-3">
-                  {t(`${keyPrefix}.empty`)}
+                  {t('admin.structure.category.empty')}
                 </td>
               </tr>
             )}

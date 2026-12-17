@@ -15,7 +15,7 @@ export default function Navbar({
   savedCount = 0,
   onLogout,
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false); // is the mobile menu open?
   const { lang, toggleLang, t } = useLanguage();
 
   function closeMenu() {
@@ -28,7 +28,7 @@ export default function Navbar({
         href="#main-content"
         className="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-dark text-white rounded text-decoration-none z-3"
       >
-        {t('app.skipToMain')}
+        {t("app.skipToMain")}
       </a>
 
       <BootstrapNavbar
@@ -43,31 +43,40 @@ export default function Navbar({
           <BootstrapNavbar.Brand as={Link} to="/" onClick={closeMenu}>
             {/* Calendar icon drawn with SVG, so no image file is needed */}
             <span className="brand-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <rect x="3" y="5" width="18" height="16" rx="2" />
                 <path d="M16 3v4M8 3v4M3 11h18" />
               </svg>
             </span>
-            {t('app.brand')}
+            {t("app.brand")}
           </BootstrapNavbar.Brand>
           <BootstrapNavbar.Toggle
             aria-controls="main-nav"
-            aria-label={t('app.toggleNav')}
+            aria-label={t("app.toggleNav")}
           />
           <BootstrapNavbar.Collapse id="main-nav">
             <Nav className="me-auto">
               <Nav.Link as={NavLink} to="/" end onClick={closeMenu}>
-                {t('nav.events')}
+                {t("nav.events")}
               </Nav.Link>
               <Nav.Link as={NavLink} to="/announcements" onClick={closeMenu}>
-                {t('nav.announcements')}
+                {t("nav.announcements")}
               </Nav.Link>
               <Nav.Link as={NavLink} to="/clubs" onClick={closeMenu}>
-                {t('nav.clubs')}
+                {t("nav.clubs")}
               </Nav.Link>
               {user && (
                 <Nav.Link as={NavLink} to="/saved" onClick={closeMenu}>
-                  {t('nav.saved')}
+                  {t("nav.saved")}
                   {savedCount > 0 && (
                     <Badge bg="light" text="dark" className="ms-1">
                       {savedCount}
@@ -75,14 +84,14 @@ export default function Navbar({
                   )}
                 </Nav.Link>
               )}
-              {user && (user.role === 'club_rep' || user.role === 'admin') && (
+              {user && (user.role === "club_rep" || user.role === "admin") && (
                 <Nav.Link as={NavLink} to="/rep" onClick={closeMenu}>
-                  {t('nav.rep')}
+                  {t("nav.rep")}
                 </Nav.Link>
               )}
-              {user && user.role === 'admin' && (
+              {user && user.role === "admin" && (
                 <Nav.Link as={NavLink} to="/admin" onClick={closeMenu}>
-                  {t('nav.admin')}
+                  {t("nav.admin")}
                 </Nav.Link>
               )}
             </Nav>
@@ -95,10 +104,10 @@ export default function Navbar({
                 className="fw-semibold"
                 onClick={toggleLang}
                 title={
-                  lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
+                  lang === "tr" ? t("nav.switchToEn") : t("nav.switchToTr")
                 }
                 aria-label={
-                  lang === 'tr' ? t('nav.switchToEn') : t('nav.switchToTr')
+                  lang === "tr" ? t("nav.switchToEn") : t("nav.switchToTr")
                 }
               >
                 {lang.toUpperCase()}
@@ -108,7 +117,7 @@ export default function Navbar({
                 (user ? (
                   <>
                     <span className="navbar-text text-light">
-                      {user.name}{' '}
+                      {user.name}{" "}
                       <Badge bg="secondary">{t(`roles.${user.role}`)}</Badge>
                     </span>
                     <Button
@@ -120,13 +129,13 @@ export default function Navbar({
                         onLogout();
                       }}
                     >
-                      {t('nav.logout')}
+                      {t("nav.logout")}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Nav.Link as={NavLink} to="/login" onClick={closeMenu}>
-                      {t('nav.signIn')}
+                      {t("nav.signIn")}
                     </Nav.Link>
                     <Button
                       as={Link}
@@ -135,7 +144,7 @@ export default function Navbar({
                       size="sm"
                       onClick={closeMenu}
                     >
-                      {t('nav.register')}
+                      {t("nav.register")}
                     </Button>
                   </>
                 ))}
