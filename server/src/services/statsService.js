@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
-import { QueryTypes } from 'sequelize';
-import { sequelize } from '../models/index.js';
+import { Visit, VisitorIp } from '../models/index.js';
 
 // The same IP is counted again only after this many hours (refreshing never counts)
 const VISIT_WINDOW_HOURS = 2;
@@ -17,46 +16,46 @@ function hashIp(ip) {
   return crypto.createHash('sha256').update(String(ip)).digest('hex');
 }
 
+// Today's date as 'YYYY-MM-DD' in the server's local time (the key of the visits table)
+function todayString() {
+  return new Date().toLocaleDateString('en-CA');
+}
+
 /**
  * Count a visit for this IP unless it was already counted in the last VISIT_WINDOW_HOURS.
  * Returns true when the counter went up.
  */
 export async function recordVisit(ip) {
-  return sequelize.transaction(async (transaction) => {
-    // Insert the IP the first time we see it. If it exists, update it only when its
-    // last count is older than the window. RETURNING gives a row only if one of those happened.
-    const counted = await sequelize.query(
-      `INSERT INTO visitor_ips (ip_hash, last_counted_at)
-       VALUES ($1, NOW())
-       ON CONFLICT (ip_hash) DO UPDATE SET last_counted_at = NOW()
-       WHERE visitor_ips.last_counted_at < NOW() - make_interval(hours => $2::int)
-       RETURNING ip_hash`,
-      { bind: [hashIp(ip), VISIT_WINDOW_HOURS], type: QueryTypes.SELECT, transaction }
-    );
+  const ipHash = hashIp(ip);
+  const windowStart = new Date(Date.now() - VISIT_WINDOW_HOURS * 60 * 60 * 1000);
 
-    if (counted.length === 0) {
-      return false; // same IP inside the window: refresh, new tab, etc.
-    }
+  // 1. Counted recently? Then this is a refresh or a new tab: do not count it again.
+  const visitor = await VisitorIp.findByPk(ipHash);
+  if (visitor && visitor.last_counted_at > windowStart) {
+    return false;
+  }
 
-    await sequelize.query(
-      `INSERT INTO visits (day, count)
-       VALUES (CURRENT_DATE, 1)
-       ON CONFLICT (day) DO UPDATE SET count = visits.count + 1`,
-      { transaction }
-    );
-    return true;
+  // 2. Remember when this IP was counted (creates the row the first time).
+  await VisitorIp.upsert({ ip_hash: ipHash, last_counted_at: new Date() });
+
+  // 3. Add one to today's row in `visits` (creates the row on the first visit of the day).
+  const today = todayString();
+  const [visit] = await Visit.findOrCreate({
+    where: { day: today },
+    defaults: { day: today, count: 0 },
   });
+  await visit.increment('count'); // UPDATE visits SET count = count + 1
+  return true;
 }
 
-/** Return total all-time visits and today's visit count from PostgreSQL. */
+/** Return total all-time visits and today's visit count. */
 export async function getVisitTotals() {
-  const rows = await sequelize.query(
-    `SELECT COALESCE(SUM(count), 0)::int AS total_visits,
-            COALESCE(SUM(CASE WHEN day = CURRENT_DATE THEN count ELSE 0 END), 0)::int AS today_visits
-     FROM visits`,
-    { type: QueryTypes.SELECT }
-  );
-  return rows[0] || { total_visits: 0, today_visits: 0 };
+  const total = await Visit.sum('count');
+  const todayRow = await Visit.findByPk(todayString());
+  return {
+    total_visits: total || 0,
+    today_visits: todayRow ? todayRow.count : 0,
+  };
 }
 
 /** Remember that this browser is on the site right now. */

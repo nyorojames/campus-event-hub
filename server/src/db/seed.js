@@ -17,7 +17,6 @@ import {
   Visit,
 } from '../models/index.js';
 import { UPLOADS_DIR } from '../middleware/uploadMiddleware.js';
-import { ensureCheckConstraints } from './constraints.js';
 
 // Real gallery photos committed with the project (server/uploads/ itself is git-ignored)
 const SEED_IMAGES_DIR = fileURLToPath(new URL('./seed-images', import.meta.url));
@@ -667,7 +666,6 @@ async function seed() {
   // Ensure database connection & auto-create tables when run against a fresh DB
   await sequelize.authenticate();
   await sequelize.sync();
-  await ensureCheckConstraints(sequelize);
 
   const campusBySlug = new Map();
   const categoryBySlug = new Map();

@@ -19,8 +19,8 @@ For a short oral-exam quick-reference sheet (`Soru-Cevap`), see [`../QA_PREP.md`
 | 07 | [Clubs, Campuses & Categories](07-clubs-campuses-and-categories.md) | Static predefined campuses, Categories CRUD, Clubs CRUD, soft deactivation (`is_active`), club reps |
 | 08 | [Image Gallery & File Uploads](08-image-gallery-and-uploads.md) | Photo albums, 4-layer `multer` + magic-byte upload security, UUID filenames, `/uploads/*` caching |
 | 09 | [Saved Events (Bookmarks)](09-saved-events.md) | Composite PK `(user_id, post_id)`, save/unsave API, login return redirect, `/saved` page |
-| 10 | [Visitor Counter, Online Users & Sitemap](10-visitor-counter-online-users-and-sitemap.md) | IP-based visitor counter (2-hour rule), live online count, footer counters, HTML `/sitemap` page + `/sitemap.xml` |
-| 11 | [Admin Console, Localization & UI](11-admin-console-localization-and-ui.md) | Dedicated `/admin` layout, last-admin lock, `SearchableSelect`, Turkish-first `TR`/`EN` toggle, lazy chunks |
+| 10 | [Visitor Counter, Online Users & Sitemap](10-visitor-counter-online-users-and-sitemap.md) | IP-based visitor counter (2-hour rule), live online count, footer counters, HTML `/sitemap` page |
+| 11 | [Admin Console, Localization & UI](11-admin-console-localization-and-ui.md) | Dedicated `/admin` layout, last-admin rule, Turkish-first `TR`/`EN` toggle, lazy chunks |
 
 ---
 
@@ -32,7 +32,7 @@ Browser (http://localhost:5173)
   │  apiFetch() adds credentials: 'include' + X-CSRF-Token on writes
   ▼
 Vite Dev Proxy (client/vite.config.js)
-  │  Forwards /api/*, /uploads/*, and /sitemap.xml
+  │  Forwards /api/* and /uploads/*
   ▼
 Express 5 Server (http://localhost:3000 — server/src/index.js)
   │  helmet → express.json → cookieParser → sessionMiddleware → doubleCsrfProtection

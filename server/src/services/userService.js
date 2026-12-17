@@ -1,4 +1,4 @@
-import { sequelize, User, Club, ClubRep } from '../models/index.js';
+import { User, Club, ClubRep } from '../models/index.js';
 
 // Always force role = 'student' on self-registration; never return password_hash
 export async function createUser({ name, email, password }) {
@@ -68,8 +68,8 @@ export async function findAllUsers() {
 }
 
 /**
- * Atomically update a user's role while blocking self-demotion and protecting
- * the last remaining administrator using row locks (SELECT ... FOR UPDATE).
+ * Change a user's role from the admin panel. Two safety rules: an admin cannot
+ * demote themself, and the last remaining admin cannot be demoted.
  */
 export async function updateUserRoleByAdmin({
   targetUserId,
@@ -80,81 +80,43 @@ export async function updateUserRoleByAdmin({
     return { status: 400, error: 'You cannot remove your own admin role' };
   }
 
-  const outcome = await sequelize.transaction(async (transaction) => {
-    // Serialize concurrent admin demotions and verify how many admins exist
-    const admins = await User.findAll({
-      where: { role: 'admin' },
-      attributes: ['id'],
-      lock: transaction.LOCK.UPDATE,
-      transaction,
-    });
+  const target = await User.findByPk(targetUserId);
+  if (!target) {
+    return { status: 404, error: 'User not found' };
+  }
 
-    const target = await User.findByPk(targetUserId, {
-      attributes: ['id', 'name', 'email', 'role', 'created_at'],
-      lock: transaction.LOCK.UPDATE,
-      transaction,
-    });
-    if (!target) {
-      return { status: 404, error: 'User not found' };
-    }
-
-    if (
-      target.role === 'admin' &&
-      nextRole !== 'admin' &&
-      admins.length <= 1
-    ) {
+  if (target.role === 'admin' && nextRole !== 'admin') {
+    const adminCount = await User.count({ where: { role: 'admin' } });
+    if (adminCount <= 1) {
       return {
         status: 409,
         error: 'Cannot demote the last remaining administrator',
       };
     }
-
-    target.role = nextRole;
-    await target.save({ transaction });
-
-    if (nextRole === 'student') {
-      await ClubRep.destroy({
-        where: { user_id: targetUserId },
-        transaction,
-      });
-    }
-
-    return {
-      user: {
-        id: target.id,
-        name: target.name,
-        email: target.email,
-        role: target.role,
-        created_at: target.created_at,
-      },
-    };
-  });
-
-  if (outcome.error) {
-    return outcome;
   }
 
-  const userWithClubs = await User.findByPk(targetUserId, {
-    attributes: ['id'],
-    include: [
-      {
-        model: Club,
-        as: 'clubs',
-        attributes: ['id', 'name', 'slug'],
-        through: { attributes: [] },
-      },
-    ],
-    order: [[{ model: Club, as: 'clubs' }, 'name', 'ASC']],
+  target.role = nextRole;
+  await target.save();
+
+  // A student manages no clubs, so remove their club_reps links
+  if (nextRole === 'student') {
+    await ClubRep.destroy({ where: { user_id: target.id } });
+  }
+
+  // Return the user in the same shape as the admin users list (with their clubs)
+  const clubs = await target.getClubs({
+    attributes: ['id', 'name', 'slug'],
+    joinTableAttributes: [],
+    order: [['name', 'ASC']],
   });
-
-  const clubs = userWithClubs
-    ? userWithClubs.get({ plain: true }).clubs || []
-    : [];
-
   return {
     user: {
-      ...outcome.user,
-      clubs,
+      id: target.id,
+      name: target.name,
+      email: target.email,
+      role: target.role,
+      created_at: target.created_at,
+      clubs: clubs.map((club) => ({ id: club.id, name: club.name, slug: club.slug })),
     },
   };
 }

@@ -4,27 +4,25 @@
 The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish focused on clarity, mobile responsiveness, and Turkish-first usability:
 - **Separate Admin Console (`/admin`):** Switches out of the public `Navbar`/`Footer` shell into a dedicated dark-sidebar workspace (`AdminView.jsx` + `AdminView.css`), lazy-loaded via `React.lazy()`.
 - **Turkish-First Bilingual UI (`TR` / `EN`):** Plain React Context (`LanguageContext.jsx`) + `{ tr, en }` dictionary (`translations.js`)—no heavy external i18n dependency.
-- **Admin UX Overhaul:** Searchable pickers (`SearchableSelect.jsx`) without native `<select>` arrows, contextual role action buttons, collapsible forms, and read-only predefined campuses.
+- **Admin UX:** Plain dropdowns (`<Form.Select>`) for assigning clubs and reps, contextual role action buttons, collapsible forms, and read-only predefined campuses.
 
 ---
 
 ## 2. Admin Console Features & Safeguards
 
 ### Last-Admin & Self-Demotion Protection (`userService.updateUserRoleByAdmin`)
-`PATCH /api/admin/users/:userId/role` protects admin integrity inside a PostgreSQL transaction:
+`PATCH /api/admin/users/:userId/role` checks three things in order:
 1. Blocks self-demotion (`Number(targetUserId) === Number(actorUserId) && nextRole !== 'admin'` → `400`).
-2. Acquires row locks (`lock: transaction.LOCK.UPDATE` → `SELECT ... FOR UPDATE`) on all `'admin'` rows and the target user so two concurrent requests cannot demote the last remaining administrator simultaneously (`409`).
-3. When demoting a user to `'student'`, automatically removes all their `ClubRep` entries (`ClubRep.destroy`).
+2. Loads the target with `User.findByPk` (`404` if missing). If the target is an admin being demoted, `User.count({ where: { role: 'admin' } })` must be more than 1, otherwise `409` (the last admin cannot be removed).
+3. Saves the new role; when it is `'student'`, removes all their `ClubRep` rows (`ClubRep.destroy`), then returns the user with their clubs (`target.getClubs()`).
 
-### Contextual Role Buttons & Searchable Pickers (Zero `<Form.Select>` Arrows)
+### Contextual Role Buttons & Dropdowns
 - **`UsersManager.jsx` (`Kullanıcılar & Roller`):**
   - New accounts always register as `'student'`, so student rows never show a redundant "Assign Student" selector—they display an `Öğrenci` badge and **`Yönetici Yap`** (`Make Admin`), while assigning any club automatically promotes them to `club_rep`.
   - `club_rep` rows show **`Yönetici Yap`** and **`Öğrenciye Döndür`** (`Return to Student`); non-self `admin` rows show **`Öğrenciye Döndür`**.
-  - Includes live user search (name/email), role filter pills, and **`SearchableSelect`** for searching/assigning clubs.
+  - Includes live user search (name/email), role filter pills, and a **`<Form.Select>`** dropdown listing the clubs to assign.
 - **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):**
-  - Club search box + campus filter pills, collapsible **Yeni Kulüp Ekle** form, 1-click campus pill selector (no dropdown arrow), and **`SearchableSelect`** for searching users by name or email when assigning reps.
-- **`SearchableSelect.jsx`:**
-  - Uses `<Form.Control type="search">` + `.toLocaleLowerCase('tr-TR')` filtering + inline `<ListGroup>` rendered in normal flow (avoiding clipping inside `.table-responsive` and eliminating native `<select>` arrows).
+  - Club search box + campus filter pills, collapsible **Yeni Kulüp Ekle** form, 1-click campus pill selector, and a **`<Form.Select>`** dropdown listing users (name, email, role) when assigning reps.
 
 ---
 
@@ -46,14 +44,14 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 ## 5. Files & Responsibilities
 - `client/src/i18n/{translations.js,LanguageContext.jsx}` — Turkish-first `{ tr, en }` dictionary and Context hook
 - `client/src/views/{AdminView.jsx,AdminView.css}` — Dedicated Admin layout, Overview cards, read-only `Kampüsler` tab
-- `client/src/components/admin/{SearchableSelect,UsersManager,ClubsManager,ApprovalQueue,StructureManager}.jsx` — Admin management widgets
+- `client/src/components/admin/{UsersManager,ClubsManager,ApprovalQueue,StructureManager}.jsx` — Admin management widgets
 - `client/src/styles/app.css` — Responsive typography, focus rings, active nav indicator, card hover animations
 - `client/src/App.jsx` — Lazy chunks for `AdminView`/`RepPanelView`, `<Route path="*">` 404 fallback
-- `server/src/services/userService.js` & `controllers/userController.js` — Transactional row-locked role updates
+- `server/src/services/userService.js` & `controllers/userController.js` — Role updates with the self-demotion and last-admin checks
 
 ---
 
 ## 6. 60-Second Oral-Exam Summary
-- **Concurrent last-admin demotion is impossible** because `updateUserRoleByAdmin` runs inside a PostgreSQL transaction using `SELECT ... FOR UPDATE` (`LOCK.UPDATE`) and blocks self-demotion.
+- **The last admin cannot be demoted:** `updateUserRoleByAdmin` counts the admins with `User.count` and answers `409` if the target is the only one; admins also cannot demote themselves (`400`).
 - **Turkish-first i18n uses one tiny React Context + dictionary (`TR` / `EN`)** while backend API contracts stay clean English enums.
-- **`AdminView` and `RepPanelView` are code-split via `React.lazy()`**, Bootstrap handles responsive breakpoints (`md` navbar, `lg` admin sidebar), and `SearchableSelect` replaces clunky `<select>` dropdowns in Admin lists.
+- **`AdminView` and `RepPanelView` are code-split via `React.lazy()`**, Bootstrap handles responsive breakpoints (`md` navbar, `lg` admin sidebar).

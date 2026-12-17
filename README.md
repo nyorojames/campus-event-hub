@@ -63,7 +63,7 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/events` (supports `?campus=<slug>&category=<slug>`), `GET /api/events/:slug`
 - `GET /api/announcements` (supports `?campus=<slug>&category=<slug>&limit=<1..50>`), `GET /api/announcements/:slug`
 - `GET /api/albums/:slug`, `GET /api/rep/albums`, `POST /api/albums`, `PATCH`/`DELETE /api/albums/:albumId`, `POST /api/albums/:albumId/photos` (`multipart/form-data`), `PATCH`/`DELETE /api/photos/:photoId`, and read-only `/uploads/*` static image serving
-- `GET /api/visits/ping` (counts the visit once per IP every 2 hours, marks the browser online, returns `{ totalVisits, onlineUsers }` for the footer), `GET /api/sitemap` (JSON for the HTML `/sitemap` page), `GET /sitemap.xml` (XML sitemap for search engines)
+- `GET /api/visits/ping` (counts the visit once per IP every 2 hours, marks the browser online, returns `{ totalVisits, onlineUsers }` for the footer), `GET /api/sitemap` (JSON for the HTML `/sitemap` page)
 - `GET /api/saved-events`, `POST /api/saved-events/:postId`, `DELETE /api/saved-events/:postId` (login + CSRF required)
 - `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
 - `GET /api/admin/overview`, `GET /api/admin/stats`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
@@ -78,7 +78,7 @@ npm install
 npm run dev
 ```
 
-Vite runs at `http://localhost:5173` and proxies `/api/*`, `/uploads/*`, and `/sitemap.xml` requests to `http://localhost:3000`. Open `http://localhost:5173` in your browser to see the app.
+Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` requests to `http://localhost:3000`. Open `http://localhost:5173` in your browser to see the app.
 
 ## Project structure (MVC)
 
@@ -93,7 +93,7 @@ Vite runs at `http://localhost:5173` and proxies `/api/*`, `/uploads/*`, and `/s
 - `client/src/i18n/` — bilingual Turkish-default localization (`translations.js` dictionary, `LanguageContext.jsx` persisted `TR` / `EN` short-code context)
 - `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
-- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/SearchableSelect.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
+- `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `SaveEventButton.jsx`, `admin/StructureManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `campusBadge.js` shared campus badge mapping)
 - `docs/` — per-feature documentation (`docs/README.md` and `docs/01`–`11` feature guides covering architecture, auth, CSRF, slugify, approval workflow, gallery uploads, saved events, analytics/sitemap, and Admin/UI)

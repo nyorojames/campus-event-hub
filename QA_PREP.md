@@ -48,7 +48,7 @@ For deep feature-by-feature walkthroughs, file lists, and database tables, see *
 - **Deep dive:** [`docs/06-events-announcements-and-approval.md`](docs/06-events-announcements-and-approval.md)
 
 ### 9. How do you count visitors and online users, and how accurate is it?
-- **Visitors (IP check):** `useSiteStats()` (called in `App.jsx`, so every page including the Admin Console) calls `GET /api/visits/ping` on open and every 30 s. `statsService.recordVisit(req.ip)` runs `INSERT INTO visitor_ips … ON CONFLICT (ip_hash) DO UPDATE … WHERE last_counted_at < NOW() - 2 hours RETURNING`. A row back means a new visit, so `visits` for today goes up by one. A refresh within 2 hours returns no row, so nothing is added. IPs are stored as SHA-256 hashes.
+- **Visitors (IP check):** `useSiteStats()` (called in `App.jsx`, so every page including the Admin Console) calls `GET /api/visits/ping` on open and every 30 s. `statsService.recordVisit(req.ip)` looks up the hashed IP with `VisitorIp.findByPk`. If it was counted less than 2 hours ago (a refresh), it stops. Otherwise it saves the new time (`upsert`) and adds one to today's row in `visits` (`findOrCreate` + `increment`). IPs are stored as SHA-256 hashes.
 - **Online users:** each browser gets a random `campus_hub_vid` cookie; every ping puts it in a `Map` with the time. `getOnlineCount()` counts entries seen in the last 90 s. A cookie ID, not the IP, because the whole campus Wi-Fi shares one IP.
 - **Where shown:** footer on every page (Total visits, Online now) and the Admin Console.
 - **Limits:** people sharing an IP within 2 hours count as one visit; a closed tab stays "online" up to 90 s; a server restart empties the online list until the next pings.
@@ -67,11 +67,11 @@ Both share club ownership, author/reviewer foreign keys, category/campus filters
 - **Deep dive:** [`docs/06-events-announcements-and-approval.md`](docs/06-events-announcements-and-approval.md)
 
 ### 12. How is the sitemap generated?
-`getSitemapData()` (`server/src/services/sitemapService.js`) queries live PostgreSQL for campuses, categories, active clubs, published posts of active clubs and their albums (no drafts, unapproved posts or deactivated clubs). `buildSitemapGroups()` in `sitemapController.js` turns the rows into link groups used twice: `GET /api/sitemap` feeds the styled HTML page at **`/sitemap`** (`SitemapView.jsx`, linked in the footer), and `GET /sitemap.xml` returns the same links as escaped XML for search engines.
+`getSitemapData()` (`server/src/services/sitemapService.js`) queries live PostgreSQL for campuses, categories, active clubs, published posts of active clubs and their albums (no drafts, unapproved posts or deactivated clubs). `buildSitemapGroups()` in `sitemapController.js` turns the rows into link groups, and `GET /api/sitemap` sends them to the styled HTML page at **`/sitemap`** (`SitemapView.jsx`, linked in the footer).
 - **Deep dive:** [`docs/10-visitor-counter-online-users-and-sitemap.md`](docs/10-visitor-counter-online-users-and-sitemap.md)
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
-- **Database (`schema.sql` + `server/src/models/User.js`):** Update the `role` enum (`CHECK` constraint in `schema.sql` and `server/src/db/constraints.js`, and Sequelize `isIn`).
+- **Database (`schema.sql` + `server/src/models/User.js`):** Update the `role` enum (`CHECK` constraint in `schema.sql`, and Sequelize `isIn`).
 - **Server validation & guards (`server/src/middleware/validators/userValidator.js`, `server/src/middleware/authMiddleware.js`, `server/src/routes/*Routes.js`):** Update `updateUserRoleRules`, `requireRole(...)`, or `requireClubOwnership`.
 - **Frontend UI (`client/src/App.jsx`, `Navbar.jsx`, `client/src/components/admin/UsersManager.jsx`, `client/src/i18n/translations.js`):** Update `<ProtectedRoute allowedRoles={...}>`, role badges/action buttons, and TR/EN labels.
 
@@ -85,7 +85,7 @@ Four layers, each catching what the one before it cannot:
 1. **Browser (HTML):** `required`, `minLength`, `maxLength`, `type="email"`, `accept=` in the React forms. Convenience only: Postman/curl skip it.
 2. **`express-validator`** (`server/src/middleware/validators/*.js`), in the route chain before the controller. The real API check; it also sanitizes (`trim`, `toLowerCase`, `toInt`). Failure → `400` and the controller never runs.
 3. **Sequelize model validators** (`validate: { isEmail, len, isIn }` in `server/src/models/`). Guard every write, from any code path (seed, admin tools). Errors → `400`.
-4. **PostgreSQL constraints:** `NOT NULL`, `UNIQUE` (duplicate email → `409`), foreign keys, `CHECK` (`server/src/db/constraints.js`). The last line of defence if the code has a bug.
+4. **PostgreSQL constraints:** `NOT NULL`, `UNIQUE` (duplicate email → `409`), foreign keys, `CHECK` (in `schema.sql`). The last line of defence if the code has a bug.
 - Uploads add `multer` size/count/type limits plus a magic-byte check.
 
 ---

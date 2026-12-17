@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import SearchableSelect from './SearchableSelect.jsx';
 
 export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const { t } = useLanguage();
@@ -491,11 +490,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
           const reps = club.reps || [];
           const assignedIds = new Set(reps.map((r) => r.id));
           const availableUsers = users.filter((u) => !assignedIds.has(u.id));
-          const userOptions = availableUsers.map((u) => ({
-            value: String(u.id),
-            label: u.name,
-            sublabel: `${u.email} · ${t(`roles.${u.role}`)}`,
-          }));
           const selectedUserId = selectedRepByClub[club.id] || '';
           const clubBusy = busyClubId === club.id;
 
@@ -606,20 +600,26 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
                   <div className="d-flex flex-wrap gap-2 align-items-start">
                     <div style={{ flex: '1 1 280px', maxWidth: '380px' }}>
-                      <SearchableSelect
-                        id={`club-rep-search-${club.id}`}
-                        options={userOptions}
+                      <Form.Select
+                        size="sm"
                         value={selectedUserId}
-                        onChange={(val) =>
+                        onChange={(e) =>
                           setSelectedRepByClub((prev) => ({
                             ...prev,
-                            [club.id]: val,
+                            [club.id]: e.target.value,
                           }))
                         }
-                        placeholder={t('admin.clubs.selectUserPlaceholder')}
-                        ariaLabel={`${t('admin.clubs.selectUserPlaceholder')} — ${club.name}`}
-                        noResultsText={t('common.noSearchResults')}
-                      />
+                        aria-label={`${t('admin.clubs.selectUserPlaceholder')} — ${club.name}`}
+                      >
+                        <option value="">
+                          {t('admin.clubs.selectUserPlaceholder')}
+                        </option>
+                        {availableUsers.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name} ({u.email} · {t(`roles.${u.role}`)})
+                          </option>
+                        ))}
+                      </Form.Select>
                     </div>
 
                     <Button

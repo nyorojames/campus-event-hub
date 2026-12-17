@@ -2,7 +2,7 @@
 
 ## 1. Overview (What & Why)
 **Campus Event Hub** uses a clean two-app architecture:
-- **Backend (`server/`):** Express 5 REST API and static asset host. Owns authentication sessions, authorization, CSRF validation, Turkish-safe slug generation, visitor analytics, uploads, and the sitemap (`/api/sitemap` + `/sitemap.xml`).
+- **Backend (`server/`):** Express 5 REST API and static asset host. Owns authentication sessions, authorization, CSRF validation, Turkish-safe slug generation, visitor analytics, uploads, and the sitemap data (`/api/sitemap`).
 - **Frontend (`client/`):** React 19 + Vite 8 Single-Page Application (View layer). Renders public and authenticated interfaces with `react-bootstrap` and `react-router-dom`. Hiding controls in React is strictly for UX; Express enforces all security.
 
 Backend files follow strict **MVC + Service** separation:
@@ -12,7 +12,7 @@ Backend files follow strict **MVC + Service** separation:
 
 ## 2. End-to-End Request Flow (`GET /api/events`)
 1. The browser requests `/api/events` on `http://localhost:5173`.
-2. `client/vite.config.js` proxies `/api/*`, `/uploads/*`, and `/sitemap.xml` to `http://localhost:3000` (same origin in the browser, avoiding CORS issues for cookies and CSRF).
+2. `client/vite.config.js` proxies `/api/*` and `/uploads/*` to `http://localhost:3000` (same origin in the browser, avoiding CORS issues for cookies and CSRF).
 3. `server/src/index.js` runs core middleware (`helmet`, `express.json({ limit: '100kb' })`, `cookieParser`, `sessionMiddleware`, `doubleCsrfProtection`) and dispatches `/api/events` to `eventRoutes.js`.
 4. `eventValidator.js` validates query parameters (`campus`, `category`) before the controller runs.
 5. `postController.js` calls `postService.js`, which queries Sequelize models (`Post`, `Club`, `Campus`, `Category`, `User`) backed by PostgreSQL.
@@ -62,18 +62,18 @@ Defined in both `schema.sql` and Sequelize models:
 - `server/src/models/*.js` — Model definitions, Sequelize validations, indexes, and `index.js` associations
 - `server/src/services/*.js` — Reusable ORM queries and database transactions (no `req`/`res`)
 - `server/src/utils/dbErrors.js` — Normalizes Sequelize/`pg` errors (`23505` unique → `409`, `23503`/`23001` FK/restrict → `400`/`409`, validation errors → `400`)
-- `client/vite.config.js` — Dev proxy forwarding `/api`, `/uploads`, and `/sitemap.xml` to Express
+- `client/vite.config.js` — Dev proxy forwarding `/api` and `/uploads` to Express
 
 ---
 
 ## 5. Two-Layer Validation & Seed Safety
 1. **Boundary validation (`express-validator`):** `server/src/middleware/validators/*.js` validates shapes, lengths, IDs, URLs, and normalizes optional empty strings (`emptyToNull`) before controllers execute.
 2. **Model validation (Sequelize):** Model validators (`isEmail`, `isIn`, `isUrl`, `len`, `min`, `is`) enforce invariants even when called internally by services or `seed.js`.
-3. **Auto-sync safety:** Both `index.js` and `seed.js` call `await sequelize.sync()` (creates missing tables without `{ force: true }`, preserving existing rows), then `ensureCheckConstraints()` from `server/src/db/constraints.js`. Sequelize's `validate: { isIn }` only runs in JavaScript, so this adds the same `CHECK` constraints as `schema.sql` (`users_role_check`, `posts_type_check`, `posts_status_check`, `visits_count_check`) if they are missing.
+3. **Auto-sync safety:** Both `index.js` and `seed.js` call `await sequelize.sync()` (creates missing tables without `{ force: true }`, preserving existing rows). Allowed values (roles, post types and statuses) are checked by the models' `validate: { isIn }` before anything is saved; `schema.sql` also has the same `CHECK` constraints for a database built from it.
 
 ---
 
 ## 6. 60-Second Oral-Exam Summary
 - **Backend owns truth & security; React is only the View layer** communicating through `/api/*` via Vite's same-origin proxy.
 - **Separation is clean:** Routes handle URLs/middleware → Controllers handle HTTP → Services run Sequelize queries/transactions → Models enforce schemas/relations.
-- **Database integrity is enforced twice** (at HTTP input via `express-validator` and inside PostgreSQL/Sequelize via `CHECK` constraints, `ON DELETE` rules, composite PKs, and `sequelize.sync()`).
+- **Database integrity is enforced twice** (at HTTP input via `express-validator` and inside Sequelize/PostgreSQL via model `validate` rules, `ON DELETE` rules, composite PKs, and `sequelize.sync()`).

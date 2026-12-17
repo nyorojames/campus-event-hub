@@ -85,12 +85,6 @@ export default function SitemapView() {
             </Col>
           ))}
       </Row>
-
-      <p className="small text-muted mt-4 mb-0">
-        <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer">
-          {t('sitemap.xmlLink')}
-        </a>
-      </p>
     </div>
   );
 }

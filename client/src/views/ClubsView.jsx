@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Row, Spinner } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function ClubsView() {
   const { t } = useLanguage();
+  // The campus filter lives in the URL (/clubs?campus=canik), like the events filter on the home page
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCampus = searchParams.get('campus') || '';
   const [campuses, setCampuses] = useState([]);
   const [clubs, setClubs] = useState([]);
-  const [selectedCampus, setSelectedCampus] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -63,6 +65,13 @@ export default function ClubsView() {
     };
   }, [selectedCampus, t]);
 
+  function selectCampus(campusSlug) {
+    const next = new URLSearchParams(searchParams);
+    if (campusSlug) next.set('campus', campusSlug);
+    else next.delete('campus');
+    setSearchParams(next);
+  }
+
   return (
     <div>
       <div className="mb-4">
@@ -85,7 +94,7 @@ export default function ClubsView() {
             size="sm"
             variant={selectedCampus === '' ? 'dark' : 'outline-dark'}
             aria-pressed={selectedCampus === ''}
-            onClick={() => setSelectedCampus('')}
+            onClick={() => selectCampus('')}
           >
             {t('common.allCampuses')}
           </Button>
@@ -98,7 +107,7 @@ export default function ClubsView() {
                 size="sm"
                 variant={isSelected ? 'primary' : 'outline-secondary'}
                 aria-pressed={isSelected}
-                onClick={() => setSelectedCampus(campus.slug)}
+                onClick={() => selectCampus(campus.slug)}
               >
                 {campus.name}
               </Button>

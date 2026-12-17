@@ -150,10 +150,10 @@ export default function HomeView({
   }
 
   function clearFilters() {
-    setSearchParams(new URLSearchParams());
+    setSearchParams(new URLSearchParams()); // an empty set of parameters clears all filters
   }
 
-  const hasActiveFilters = Boolean(selectedCampus || selectedCategory); // an empty set of parameters
+  const hasActiveFilters = Boolean(selectedCampus || selectedCategory); 
 
   return (
     <div>
