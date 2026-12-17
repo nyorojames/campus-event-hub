@@ -310,6 +310,7 @@ const MM = [
   ['App.jsx routes','client/src/App.jsx','Maps each URL (/events/:slug, /admin, ...) to a view, and loads the current user from /api/me.'],
   ['Views (pages)','client/src/views/','One component per page. Each fetches its data in useEffect and renders it.'],
   ['apiFetch','client/src/utils/api.js','Every request goes through it: sends cookies, adds X-CSRF-Token on writes, retries once on a stale token.'],
+  ['EventCard','client/src/components/EventCard.jsx','One event card, reused on the home page, club pages and saved events.'],
   ['ProtectedRoute','client/src/components/ProtectedRoute.jsx','Hides pages from the wrong role. A convenience only: the server is what enforces it.'],
   ['TR/EN text','client/src/i18n/LanguageContext.jsx','t(\'key\') looks up the Turkish or English string in translations.js.']]},
  {n:'Express layers',c:'--c1',l:[

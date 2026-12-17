@@ -12,7 +12,7 @@ export async function isClubRep(userId, clubId) {
 
 // List clubs assigned to a specific club representative
 export async function findClubsByRep(userId) {
-  const clubs = await Club.findAll({
+  return Club.findAll({
     attributes: ['id', 'name', 'slug', 'campus_id', 'is_active'],
     include: [
       {
@@ -25,15 +25,8 @@ export async function findClubsByRep(userId) {
       },
     ],
     order: [['name', 'ASC']],
+    raw: true, // plain objects, like findAllClubs below
   });
-
-  return clubs.map((club) => ({
-    id: club.id,
-    name: club.name,
-    slug: club.slug,
-    campus_id: club.campus_id,
-    is_active: club.is_active,
-  }));
 }
 
 // List all clubs (used when an admin accesses club management routes)

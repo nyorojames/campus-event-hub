@@ -31,9 +31,10 @@ Every route runs `requireLogin` (and writes require a valid `X-CSRF-Token`):
 - `server/src/controllers/savedEventController.js` — Takes `userId` exclusively from `req.user.id` (never `req.body.userId`)
 - `server/src/routes/savedEventRoutes.js` — Mounts routes under `/api/saved-events` behind `requireLogin`
 - `client/src/App.jsx` — Holds shared `savedEventIds` `Set`, passes navbar `savedCount` badge and `handleToggleSaveEvent`
+- `client/src/components/EventCard.jsx` — The event card used on the home page, club pages and saved events (badges, date, venue, the "past event" badge, and the save button)
 - `client/src/components/SaveEventButton.jsx` — Reusable toggle button; redirects logged-out clicks to `/login` with `{ state: { from } }`
 - `client/src/views/LoginView.jsx` — Validates internal `from` path (starting with `/` and not `//`) to redirect back after login
-- `client/src/views/SavedEventsView.jsx` — Displays user's saved event cards, past-event warning badge (`common.pastEvent`), and inline unsave support
+- `client/src/views/SavedEventsView.jsx` — Lists the user's saved events as `EventCard`s and removes a card as soon as it is unsaved
 
 ---
 

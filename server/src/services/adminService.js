@@ -1,6 +1,6 @@
 import { Campus, Category, Club, User, Post } from '../models/index.js';
 
-// Summary counts for the admin dashboard (reused on Day 13)
+// Summary counts for the Admin Console's "Genel Bakış" (overview) cards
 export async function getOverviewCounts() {
   const [campuses, categories, clubs, users, pending_posts] = await Promise.all([
     Campus.count(),

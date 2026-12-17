@@ -56,7 +56,7 @@ export async function register(req, res) {
     if (isValidationError(err)) {
       return res.status(400).json({ error: getValidationErrorMessage(err) });
     }
-    // PostgreSQL error code 23505 = unique_violation (email already registered)
+    // users.email is UNIQUE, so a second account with the same email is refused
     if (isUniqueViolation(err)) {
       return res.status(409).json({ error: 'An account with this email already exists' });
     }

@@ -129,4 +129,4 @@ CREATE INDEX IF NOT EXISTS idx_photos_album ON photos (album_id);
 CREATE INDEX IF NOT EXISTS idx_club_reps_club ON club_reps (club_id);
 
 -- Note: The `session` table is intentionally not defined here;
--- connect-pg-simple creates and manages it on Day 3 (Authentication).
+-- connect-pg-simple creates it on first start (createTableIfMissing in middleware/session.js).

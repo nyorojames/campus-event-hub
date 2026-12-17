@@ -52,7 +52,7 @@ app.use(
 );
 
 // Public read / sitemap / CSRF bootstrap endpoints
-app.use(sitemapRoutes); // /api/sitemap (data for the HTML page at /sitemap)
+app.use('/api/sitemap', sitemapRoutes); // data for the HTML page at /sitemap
 app.use('/api/csrf-token', csrfRoutes);
 app.use('/api/visits', visitRoutes);
 
