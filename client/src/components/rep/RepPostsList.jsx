@@ -29,7 +29,7 @@ export default function RepPostsList({
         return;
       }
 
-      await onSubmitted?.(data.post);
+      await onSubmitted(data.post);
     } catch {
       setError(t('app.serverError'));
     } finally {

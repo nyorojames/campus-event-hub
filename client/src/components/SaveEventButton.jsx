@@ -9,7 +9,6 @@ export default function SaveEventButton({
   user,
   isSaved,
   onToggle,
-  size = 'sm',
   label,
 }) {
   const location = useLocation();
@@ -40,7 +39,7 @@ export default function SaveEventButton({
   return (
     <Button
       type="button"
-      size={size}
+      size="sm"
       variant={active ? "warning" : "outline-secondary"}
       aria-pressed={active}
       disabled={busy}

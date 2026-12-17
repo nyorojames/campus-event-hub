@@ -35,11 +35,9 @@ export default function CreatePostForm({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [createdPost, setCreatedPost] = useState(null);
 
   useEffect(() => {
     setError('');
-    setCreatedPost(null);
 
     if (editingPost) {
       setType(editingPost.type || 'event');
@@ -91,7 +89,6 @@ export default function CreatePostForm({
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    setCreatedPost(null);
     setSubmitting(true);
 
     const submitStatus =
@@ -123,7 +120,7 @@ export default function CreatePostForm({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || t('common.saving'));
+        setError(data.error || t('app.serverError'));
         return;
       }
 
@@ -134,11 +131,8 @@ export default function CreatePostForm({
         setVenue('');
       }
 
-      if (onSaved) {
-        await onSaved(data.post, isEditing);
-      } else {
-        setCreatedPost(data.post);
-      }
+      // RepPanelView shows the "saved" message and reloads the list
+      await onSaved(data.post, isEditing);
     } catch {
       setError(t('app.serverError'));
     } finally {
@@ -170,16 +164,6 @@ export default function CreatePostForm({
           <Alert variant="danger">
             <strong>{t('rep.rejectionReasonLabel')}</strong>{' '}
             {editingPost.rejection_reason}
-          </Alert>
-        )}
-
-        {createdPost && (
-          <Alert variant="success" role="status">
-            {t('rep.postSaved', {
-              title: createdPost.title,
-              status: t(`status.${createdPost.status}`),
-              slug: createdPost.slug,
-            })}
           </Alert>
         )}
 

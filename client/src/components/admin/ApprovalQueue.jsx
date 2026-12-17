@@ -51,7 +51,7 @@ export default function ApprovalQueue({ onChanged }) {
   async function refreshAll() {
     const [loaded] = await Promise.all([
       fetchPosts(statusFilter),
-      onChanged?.(),
+      onChanged(), // AdminView reloads its counts (the queue badge)
     ]);
     setPosts(loaded);
   }
