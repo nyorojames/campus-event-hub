@@ -46,14 +46,14 @@ export default function HomeView({
 }) {
   const { locale, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedCampus = searchParams.get('campus') || '';
-  const selectedCategory = searchParams.get('category') || '';
+  const selectedCampus = searchParams.get("campus") || "";
+  const selectedCategory = searchParams.get("category") || "";
 
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [latestAnnouncements, setLatestAnnouncements] = useState([]);
   const [announcementsLoading, setAnnouncementsLoading] = useState(true);
 
@@ -63,8 +63,8 @@ export default function HomeView({
     async function loadFilterOptions() {
       try {
         const [campusesRes, categoriesRes] = await Promise.all([
-          apiFetch('/api/campuses'),
-          apiFetch('/api/categories'),
+          apiFetch("/api/campuses"),
+          apiFetch("/api/categories"),
         ]);
         if (campusesRes.ok) {
           const campusesData = await campusesRes.json();
@@ -90,7 +90,7 @@ export default function HomeView({
 
     async function loadLatestAnnouncements() {
       try {
-        const res = await apiFetch('/api/announcements?limit=3');
+        const res = await apiFetch("/api/announcements?limit=3");
         if (res.ok) {
           const data = await res.json();
           if (!cancelled) setLatestAnnouncements(data.announcements || []);
@@ -113,16 +113,16 @@ export default function HomeView({
 
     async function loadEvents() {
       setLoading(true);
-      setError('');
+      setError("");
 
       try {
         const query = new URLSearchParams();
-        if (selectedCampus) query.set('campus', selectedCampus);
-        if (selectedCategory) query.set('category', selectedCategory);
+        if (selectedCampus) query.set("campus", selectedCampus);
+        if (selectedCategory) query.set("category", selectedCategory);
 
-        const queryString = query.toString();
+        const queryString = query.toString(); // "campus=canik&category=spor"
         const res = await apiFetch(
-          queryString ? `/api/events?${queryString}` : '/api/events'
+          queryString ? `/api/events?${queryString}` : "/api/events",
         );
         const data = await res.json();
         if (!res.ok) {
@@ -130,7 +130,7 @@ export default function HomeView({
         }
         if (!cancelled) setEvents(data.events || []);
       } catch (err) {
-        if (!cancelled) setError(err.message || t('home.loadError'));
+        if (!cancelled) setError(err.message || t("home.loadError"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -153,38 +153,38 @@ export default function HomeView({
     setSearchParams(new URLSearchParams());
   }
 
-  const hasActiveFilters = Boolean(selectedCampus || selectedCategory);
+  const hasActiveFilters = Boolean(selectedCampus || selectedCategory); // an empty set of parameters
 
   return (
     <div>
       <header className="hero">
-        <span className="hero-eyebrow">{t('home.eyebrow')}</span>
-        <h1>{t('home.title')}</h1>
-        <p>{t('home.subtitle')}</p>
+        <span className="hero-eyebrow">{t("home.eyebrow")}</span>
+        <h1>{t("home.title")}</h1>
+        <p>{t("home.subtitle")}</p>
       </header>
 
       <search
-        aria-label={t('home.filterAria')}
+        aria-label={t("home.filterAria")}
         className="bg-white border rounded p-3 mb-4 shadow-sm"
       >
         <Row className="g-3 align-items-end">
           <Col xs={12} lg={7}>
             <div className="form-label fw-semibold mb-2">
-              {t('common.campus')}
+              {t("common.campus")}
             </div>
             <div
               className="d-flex flex-wrap gap-2"
               role="group"
-              aria-label={t('home.campusAria')}
+              aria-label={t("home.campusAria")}
             >
               <Button
                 type="button"
                 size="sm"
-                variant={selectedCampus === '' ? 'dark' : 'outline-dark'}
-                aria-pressed={selectedCampus === ''}
-                onClick={() => updateFilter('campus', '')}
+                variant={selectedCampus === "" ? "dark" : "outline-dark"}
+                aria-pressed={selectedCampus === ""}
+                onClick={() => updateFilter("campus", "")}
               >
-                {t('common.allCampuses')}
+                {t("common.allCampuses")}
               </Button>
               {campuses.map((campus) => {
                 const isSelected = selectedCampus === campus.slug;
@@ -193,9 +193,9 @@ export default function HomeView({
                     key={campus.id}
                     type="button"
                     size="sm"
-                    variant={isSelected ? 'primary' : 'outline-secondary'}
+                    variant={isSelected ? "primary" : "outline-secondary"}
                     aria-pressed={isSelected}
-                    onClick={() => updateFilter('campus', campus.slug)}
+                    onClick={() => updateFilter("campus", campus.slug)}
                   >
                     {campus.name}
                   </Button>
@@ -207,14 +207,14 @@ export default function HomeView({
           <Col xs={12} sm={8} lg={3}>
             <Form.Group controlId="home-category-filter">
               <Form.Label className="fw-semibold">
-                {t('common.category')}
+                {t("common.category")}
               </Form.Label>
               <Form.Select
                 size="sm"
                 value={selectedCategory}
-                onChange={(e) => updateFilter('category', e.target.value)}
+                onChange={(e) => updateFilter("category", e.target.value)}
               >
-                <option value="">{t('common.allCategories')}</option>
+                <option value="">{t("common.allCategories")}</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.slug}>
                     {category.name}
@@ -232,7 +232,7 @@ export default function HomeView({
                 variant="outline-secondary"
                 onClick={clearFilters}
               >
-                {t('common.clearFilters')}
+                {t("common.clearFilters")}
               </Button>
             )}
           </Col>
@@ -242,7 +242,7 @@ export default function HomeView({
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
-          <span>{t('home.loading')}</span>
+          <span>{t("home.loading")}</span>
         </div>
       )}
 
@@ -254,9 +254,11 @@ export default function HomeView({
 
       {!loading && !error && events.length === 0 && (
         <Alert variant="light" className="border" role="status">
-          <div className="fw-semibold mb-1">{t('home.emptyTitle')}</div>
+          <div className="fw-semibold mb-1">{t("home.emptyTitle")}</div>
           <p className="mb-0 text-muted">
-            {hasActiveFilters ? t('home.emptyFiltered') : t('home.emptyDefault')}
+            {hasActiveFilters
+              ? t("home.emptyFiltered")
+              : t("home.emptyDefault")}
           </p>
         </Alert>
       )}
@@ -282,12 +284,12 @@ export default function HomeView({
                         </Badge>
                       )}
                       <Badge
-                        bg={event.open_to_non_members ? 'info' : 'secondary'}
-                        text={event.open_to_non_members ? 'dark' : undefined}
+                        bg={event.open_to_non_members ? "info" : "secondary"}
+                        text={event.open_to_non_members ? "dark" : undefined}
                       >
                         {event.open_to_non_members
-                          ? t('common.openToAll')
-                          : t('common.membersOnly')}
+                          ? t("common.openToAll")
+                          : t("common.membersOnly")}
                       </Badge>
                     </div>
 
@@ -302,20 +304,20 @@ export default function HomeView({
 
                     <div className="small text-muted mb-2">
                       <div>
-                        <strong>{t('home.when')}</strong>{' '}
+                        <strong>{t("home.when")}</strong>{" "}
                         {formatEventDate(
                           event.starts_at,
                           locale,
-                          t('common.dateTba')
+                          t("common.dateTba"),
                         )}
                       </div>
                       {event.venue && (
                         <div>
-                          <strong>{t('home.where')}</strong> {event.venue}
+                          <strong>{t("home.where")}</strong> {event.venue}
                         </div>
                       )}
                       <div>
-                        <strong>{t('home.hostedBy')}</strong>{' '}
+                        <strong>{t("home.hostedBy")}</strong>{" "}
                         <Link
                           to={`/clubs/${event.club_slug}`}
                           className="text-decoration-none"
@@ -340,7 +342,7 @@ export default function HomeView({
                       to={`/events/${event.slug}`}
                       className="btn btn-outline-primary btn-sm"
                     >
-                      {t('home.viewDetails')}
+                      {t("home.viewDetails")}
                       <span className="visually-hidden"> — {event.title}</span>
                     </Link>
 
@@ -365,15 +367,18 @@ export default function HomeView({
       >
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h2 id="latest-announcements-heading" className="h4 mb-0">
-            {t('home.latestAnnouncements')}
+            {t("home.latestAnnouncements")}
           </h2>
-          <Link to="/announcements" className="btn btn-outline-secondary btn-sm">
-            {t('home.viewAllAnnouncements')}
+          <Link
+            to="/announcements"
+            className="btn btn-outline-secondary btn-sm"
+          >
+            {t("home.viewAllAnnouncements")}
           </Link>
         </div>
 
         {!announcementsLoading && latestAnnouncements.length === 0 && (
-          <p className="text-muted mb-0">{t('home.noAnnouncements')}</p>
+          <p className="text-muted mb-0">{t("home.noAnnouncements")}</p>
         )}
 
         {!announcementsLoading && latestAnnouncements.length > 0 && (
@@ -393,7 +398,7 @@ export default function HomeView({
                           <Badge {...badgeProps}>{item.campus_name}</Badge>
                         ) : (
                           <Badge bg="secondary">
-                            {t('common.allCampuses')}
+                            {t("common.allCampuses")}
                           </Badge>
                         )}
                       </div>
@@ -408,12 +413,12 @@ export default function HomeView({
                       </Card.Title>
 
                       <div className="small text-muted mb-2">
-                        {item.club_name} &middot;{' '}
+                        {item.club_name} &middot;{" "}
                         <time dateTime={item.created_at}>
                           {formatShortDate(
                             item.created_at,
                             locale,
-                            t('common.recently')
+                            t("common.recently"),
                           )}
                         </time>
                       </div>
@@ -433,7 +438,7 @@ export default function HomeView({
                         to={`/announcements/${item.slug}`}
                         className="btn btn-link btn-sm p-0 text-decoration-none"
                       >
-                        {t('home.readMore')}
+                        {t("home.readMore")}
                         <span className="visually-hidden"> — {item.title}</span>
                       </Link>
                     </Card.Footer>

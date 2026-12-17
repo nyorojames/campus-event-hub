@@ -1,6 +1,6 @@
 # Entity-Relationship Diagram — Campus Event Hub
 
-Reference diagram matching `schema.sql` (10 tables; the `session` table is created by `connect-pg-simple` on Day 3).
+Reference diagram matching `schema.sql` (11 tables; the `session` table is created by `connect-pg-simple` on Day 3).
 
 ```mermaid
 erDiagram
@@ -90,6 +90,11 @@ erDiagram
         int count
     }
 
+    visitor_ips {
+        text ip_hash PK
+        timestamptz last_counted_at
+    }
+
     campuses ||--o{ clubs : "hosts (RESTRICT)"
     campuses |o--o{ posts : "located_at (RESTRICT)"
     categories |o--o{ posts : "categorizes (SET NULL)"
@@ -113,8 +118,9 @@ erDiagram
 - **Two user links on `posts`:**
   - `author_id` (required, `ON DELETE RESTRICT`): who created the post.
   - `reviewed_by` (nullable, `ON DELETE SET NULL`): which admin approved or rejected it.
-- **Standalone table:**
-  - `visits (day, count)`: daily anonymous visitor counter (no foreign keys).
+- **Standalone tables:**
+  - `visits (day, count)`: daily visitor counter (no foreign keys).
+  - `visitor_ips (ip_hash, last_counted_at)`: when each visitor IP (SHA-256 hash) was last counted, for the 2-hour rule (no foreign keys).
 - **`ON DELETE` strategy:**
   - `RESTRICT`: blocks deleting parents that own history (`campuses`, `clubs`, `posts.author_id`). Clubs use `is_active = FALSE` for soft deactivation instead.
   - `CASCADE`: automatically removes pure child/link rows (`club_reps`, `saved_events`, `photos`).

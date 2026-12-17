@@ -226,13 +226,13 @@ export async function rejectPostHandler(req, res) {
 /** Public list of upcoming published events (filterable by campus & category slug). */
 export async function listPublicEvents(req, res) {
   const campusSlug =
-    typeof req.query.campus === 'string' && req.query.campus.trim()
+    typeof req.query.campus === "string" && req.query.campus.trim()
       ? req.query.campus.trim().toLowerCase()
       : null;
   const categorySlug =
-    typeof req.query.category === 'string' && req.query.category.trim()
-      ? req.query.category.trim().toLowerCase()
-      : null;
+    typeof req.query.category === "string" && req.query.category.trim() // a non-empty string?
+      ? req.query.category.trim().toLowerCase() // yes → clean it
+      : null; // no → no filter
 
   try {
     const events = await findUpcomingPublishedEvents({
@@ -241,8 +241,8 @@ export async function listPublicEvents(req, res) {
     });
     return res.json({ events });
   } catch (err) {
-    console.error('List public events failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load events' });
+    console.error("List public events failed:", err.message);
+    return res.status(500).json({ error: "Failed to load events" });
   }
 }
 

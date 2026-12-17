@@ -3,6 +3,8 @@
 ## 1. Overview (What & Why)
 Clubs document past events with **photo albums (`albums`)** containing uploaded photos (`photos`). Images are stored on disk in the server folder `server/uploads/gallery/` (git-ignored), while PostgreSQL stores only the path, like `/uploads/gallery/<uuid>.<ext>` (keeping DB backups small and fast). Reps (and admins) can add, **edit** (album title, photo captions) and delete from the Club Panel; visitors click a photo to open a full-size viewer and slide left/right.
 
+Seed albums use real photos kept in `server/src/db/seed-images/`: free Wikimedia Commons images (CC BY-SA 4.0) and Samsun Üniversitesi news photos, each credited in its caption and in `CREDITS.md`. `npm run seed` copies them into `server/uploads/seed/`. One drawn SVG placeholder and three empty albums are left for reps to replace or fill through the normal upload.
+
 ---
 
 ## 2. Four-Layer Upload Security (`albumRoutes.js` + `uploadMiddleware.js` + `albumController.js`)

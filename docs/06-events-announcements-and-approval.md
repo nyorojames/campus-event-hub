@@ -55,7 +55,7 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 ---
 
 ## 5. Edge Cases & Validation
-- **Upcoming vs. past on public feeds:** `/api/events` shows upcoming published events sorted soonest-first and excludes posts belonging to inactive clubs (`clubs.is_active = false`).
+- **Upcoming vs. past on public feeds:** `/api/events` shows upcoming published events (`starts_at >= NOW()`) sorted soonest-first and excludes posts belonging to inactive clubs (`clubs.is_active = false`). Past events (`starts_at < NOW()`) leave the home page but stay reachable: each club page lists them under **Geçmiş Etkinlikler** (`findPastPublishedEventsByClubId` in `postService.js`, newest first), and `/events/:slug` still opens them with a "Geçmiş etkinlik" badge.
 - **Separate tables vs. one `posts` table:** Splitting into separate `events` and `announcements` tables would duplicate foreign keys, approval endpoints, slug tables, and admin queues. One table avoids duplicating moderation logic.
 
 ---

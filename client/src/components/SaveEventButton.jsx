@@ -17,20 +17,21 @@ export default function SaveEventButton({
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
-  const active = Boolean(user && isSaved);
-  const idleLabel = label || t('common.save');
+  const active = Boolean(user && isSaved); // yellow "Kaydedildi" only if logged in AND saved
+  const idleLabel = label || t("common.save");
 
   async function handleClick() {
     if (!user) {
-      navigate('/login', {
+      navigate("/login", {
+        // go to login, remember where you were
         state: { from: `${location.pathname}${location.search}` },
       });
       return;
     }
 
-    setBusy(true);
+    setBusy(true); // disable the button (no double clicks)
     try {
-      await onToggle(eventId);
+      await onToggle(eventId); // ask App to save/unsave
     } finally {
       setBusy(false);
     }
@@ -40,12 +41,12 @@ export default function SaveEventButton({
     <Button
       type="button"
       size={size}
-      variant={active ? 'warning' : 'outline-secondary'}
+      variant={active ? "warning" : "outline-secondary"}
       aria-pressed={active}
       disabled={busy}
       onClick={handleClick}
     >
-      {active ? t('common.saved') : idleLabel}
+      {active ? t("common.saved") : idleLabel}
       <span className="visually-hidden"> {eventTitle}</span>
     </Button>
   );

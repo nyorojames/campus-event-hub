@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { QueryTypes } from 'sequelize';
 import {
   sequelize,
@@ -17,6 +18,9 @@ import {
 } from '../models/index.js';
 import { UPLOADS_DIR } from '../middleware/uploadMiddleware.js';
 import { ensureCheckConstraints } from './constraints.js';
+
+// Real gallery photos committed with the project (server/uploads/ itself is git-ignored)
+const SEED_IMAGES_DIR = fileURLToPath(new URL('./seed-images', import.meta.url));
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || 'Samsun2026!';
 
@@ -170,6 +174,8 @@ const clubRepAssignments = [
   },
 ];
 
+// Dates are relative to the day the seed runs: negative = past event, positive = upcoming.
+// Upcoming published events start 9+ days out, so they are still upcoming a week after seeding.
 const seedPosts = [
   {
     type: 'event',
@@ -180,7 +186,7 @@ const seedPosts = [
     title: 'Ballıca Bahar Hackathonu ve Açık Kaynak Atölyesi',
     slug: 'ballica-bahar-hackathonu-2026',
     body: 'Takımını kur, 24 saat boyunca sürdürülebilir kampüs çözümleri geliştir. Başlangıçta Git/GitHub ve PostgreSQL mini eğitimi verilecektir.',
-    startsAt: daysFromNow(4, 10, 0),
+    startsAt: daysFromNow(-11, 10, 0),
     venue: 'Ballıca Kampüsü Mühendislik Amfisi',
     openToNonMembers: true,
     status: 'published',
@@ -195,7 +201,7 @@ const seedPosts = [
     title: 'İHA Hangar Turu ve Otonom Uçuş Semineri',
     slug: 'iha-hangar-turu-ve-otonom-ucus',
     body: 'Sabit kanat ve döner kanat İHA takımlarımızın atölye çalışmalarını yerinde inceleyin; telemetri ve uçuş kontrol sistemleri üzerine söyleşiye katılın.',
-    startsAt: daysFromNow(7, 14, 30),
+    startsAt: daysFromNow(-8, 14, 30),
     venue: 'Ballıca Hangar Binası',
     openToNonMembers: true,
     status: 'published',
@@ -210,7 +216,7 @@ const seedPosts = [
     title: 'Mezunlarla Kariyer Buluşması ve CV İnceleme Günü',
     slug: 'mezunlarla-kariyer-bulusmasi-2026',
     body: 'Savunma sanayii ve yazılım sektöründe çalışan Samsun Üniversitesi mezunları deneyimlerini paylaşıyor. Özgeçmişinizi getirerek birebir geri bildirim alabilirsiniz.',
-    startsAt: daysFromNow(10, 13, 30),
+    startsAt: daysFromNow(-5, 13, 30),
     venue: 'Canik Kampüsü Konferans Salonu',
     openToNonMembers: true,
     status: 'published',
@@ -225,7 +231,7 @@ const seedPosts = [
     title: 'Açık Hava Belgesel Gösterimi ve Yönetmen Söyleşisi',
     slug: 'acik-hava-belgesel-gosterimi',
     body: 'Karadeniz kıyı kültürünü konu alan ödüllü kısa belgesel seçkisi gösterilecektir. Gösterim sonrası kamera ve kurgu ekibiyle soru-cevap yapılacaktır.',
-    startsAt: daysFromNow(14, 18, 0),
+    startsAt: daysFromNow(-1, 18, 0),
     venue: 'Canik Kampüsü Kültür Merkezi Salonu',
     openToNonMembers: true,
     status: 'published',
@@ -240,7 +246,7 @@ const seedPosts = [
     title: 'Kavak Kampüsü Fidan Dikimi ve Sıfır Atık Atölyesi',
     slug: 'kavak-fidan-dikimi-ve-sifir-atik',
     body: 'Kavak MYO çevresinde 150 fidan dikimi gerçekleştiriyoruz. Eldiven ve fidanlar topluluk tarafından sağlanacaktır; tüm öğrencilerimiz davetlidir.',
-    startsAt: daysFromNow(17, 11, 0),
+    startsAt: daysFromNow(2, 11, 0),
     venue: 'Kavak Kampüsü Yeşil Alan',
     openToNonMembers: true,
     status: 'published',
@@ -285,7 +291,7 @@ const seedPosts = [
     title: 'Kızılırmak Deltası Doğa Yürüyüşü ve Kuş Gözlemi',
     slug: 'kizilirmak-deltasi-doga-yuruyusu',
     body: 'Sabah Ballıca Kampüsü ana kapısından servis hareket edecektir. Doğa yürüyüşü orta zorluktadır; su ve yürüyüş ayakkabısı önerilir.',
-    startsAt: daysFromNow(21, 9, 0),
+    startsAt: daysFromNow(13, 9, 0),
     venue: 'Ballıca Kampüsü Ana Giriş (Servis Kalkış)',
     openToNonMembers: true,
     status: 'pending',
@@ -315,7 +321,7 @@ const seedPosts = [
     title: 'Fakülteler Arası Masa Tenisi Turnuvası (Taslak)',
     slug: 'fakulteler-arasi-masa-tenisi-taslak',
     body: 'Turnuva fikstürü ve hakem listesi netleştiğinde onaya gönderilecektir.',
-    startsAt: daysFromNow(25, 15, 0),
+    startsAt: daysFromNow(16, 15, 0),
     venue: 'Canik Kapalı Spor Salonu',
     openToNonMembers: true,
     status: 'draft',
@@ -338,8 +344,193 @@ const seedPosts = [
     rejectionReason:
       'Gece saatlerindeki saha gezisi için hangar güvenliği ve gündüz saatine alma düzenlemesi gereklidir.',
   },
+  // Past published events (shown under "Geçmiş Etkinlikler" on club pages)
+  {
+    type: 'event',
+    clubSlug: 'yazilim-ve-teknoloji-toplulugu',
+    authorEmail: 'zeynep.kaya@samsun.edu.tr',
+    categorySlug: 'teknoloji',
+    campusSlug: 'ballica',
+    title: 'Git ve GitHub’a Giriş Atölyesi',
+    slug: 'git-ve-github-giris-atolyesi',
+    body: 'Sürüm kontrolüne yeni başlayanlar için uygulamalı atölye: depo oluşturma, dal açma, pull request ve çakışma çözme adım adım çalışıldı.',
+    startsAt: daysFromNow(-35, 14, 0),
+    venue: 'Ballıca Kampüsü Bilgisayar Laboratuvarı 2',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'fotografcilik-ve-sinema-toplulugu',
+    authorEmail: 'elif.celik@samsun.edu.tr',
+    categorySlug: 'kultur-sanat',
+    campusSlug: 'canik',
+    title: 'Analog Fotoğraf ve Karanlık Oda Atölyesi',
+    slug: 'analog-fotograf-karanlik-oda-atolyesi',
+    body: '35 mm film yükleme, pozlama ve karanlık odada baskı süreçleri uygulamalı olarak gösterildi. Katılımcılar kendi baskılarını alarak ayrıldı.',
+    startsAt: daysFromNow(-27, 15, 0),
+    venue: 'Canik Kampüsü Sanat Atölyesi',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'doga-ve-spor-toplulugu',
+    authorEmail: 'mert.arslan@samsun.edu.tr',
+    categorySlug: 'spor',
+    campusSlug: 'ballica',
+    title: 'Sonbahar Kampüs Koşusu',
+    slug: 'sonbahar-kampus-kosusu',
+    body: 'Ballıca Kampüsü çevresinde 5 km’lik eğlence koşusu düzenlendi. Tüm katılımcılara madalya ve sıcak içecek ikram edildi.',
+    startsAt: daysFromNow(-30, 9, 30),
+    venue: 'Ballıca Kampüsü Spor Alanı',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'girisimcilik-ve-kariyer-toplulugu',
+    authorEmail: 'mert.arslan@samsun.edu.tr',
+    categorySlug: 'kariyer',
+    campusSlug: 'canik',
+    title: 'CV Hazırlama ve Mülakat Simülasyonu',
+    slug: 'cv-hazirlama-ve-mulakat-simulasyonu',
+    body: 'İnsan kaynakları uzmanlarıyla etkili özgeçmiş hazırlama ve birebir mülakat provası yapıldı.',
+    startsAt: daysFromNow(-18, 14, 0),
+    venue: 'Canik Kampüsü Seminer Salonu',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'surdurulebilirlik-ve-gonulluluk-toplulugu',
+    authorEmail: 'selin.ozturk@samsun.edu.tr',
+    categorySlug: 'sosyal-sorumluluk',
+    campusSlug: 'kavak',
+    title: 'Geri Dönüşüm Farkındalık Standı',
+    slug: 'geri-donusum-farkindalik-standi',
+    body: 'Kampüste atık ayrıştırma noktaları tanıtıldı; kâğıt, plastik ve elektronik atık toplama kampanyası başlatıldı.',
+    startsAt: daysFromNow(-24, 12, 0),
+    venue: 'Kavak Kampüsü Kantin Önü',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  // Upcoming published events (9+ days ahead)
+  {
+    type: 'event',
+    clubSlug: 'yazilim-ve-teknoloji-toplulugu',
+    authorEmail: 'zeynep.kaya@samsun.edu.tr',
+    categorySlug: 'teknoloji',
+    campusSlug: 'ballica',
+    title: 'Yapay Zekâ Destekli Web Geliştirme Atölyesi',
+    slug: 'yapay-zeka-destekli-web-gelistirme-atolyesi',
+    body: 'React ve Express ile küçük bir web uygulaması geliştirirken yapay zekâ araçlarını sorumlu şekilde kullanmayı öğreneceğiz. Dizüstü bilgisayarınızı getirmeyi unutmayın.',
+    startsAt: daysFromNow(9, 13, 0),
+    venue: 'Ballıca Kampüsü Mühendislik Amfisi',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'fotografcilik-ve-sinema-toplulugu',
+    authorEmail: 'elif.celik@samsun.edu.tr',
+    categorySlug: 'kultur-sanat',
+    campusSlug: 'canik',
+    title: 'Kış Işığında Sokak Fotoğrafçılığı Yürüyüşü',
+    slug: 'kis-isiginda-sokak-fotografciligi',
+    body: 'Samsun sahil hattında kompozisyon ve doğal ışık üzerine uygulamalı bir yürüyüş. Telefon kamerası ile katılım da mümkündür.',
+    startsAt: daysFromNow(12, 10, 30),
+    venue: 'Canik Kampüsü Ana Giriş (Buluşma Noktası)',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'havacilik-ve-uzay-toplulugu',
+    authorEmail: 'emre.demir@samsun.edu.tr',
+    categorySlug: 'teknoloji',
+    campusSlug: 'ballica',
+    title: 'Model Uçak Tasarım ve Yapım Atölyesi',
+    slug: 'model-ucak-tasarim-ve-yapim-atolyesi',
+    body: 'Balsa ve köpük malzemeyle uçabilen bir model uçak tasarlayıp üretiyoruz. Malzemeler topluluk tarafından sağlanacaktır.',
+    startsAt: daysFromNow(16, 14, 0),
+    venue: 'Ballıca Hangar Binası Atölye',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'doga-ve-spor-toplulugu',
+    authorEmail: 'mert.arslan@samsun.edu.tr',
+    categorySlug: 'spor',
+    campusSlug: 'ballica',
+    title: 'Kampüsler Arası Kış Futsal Turnuvası',
+    slug: 'kampusler-arasi-kis-futsal-turnuvasi',
+    body: 'Her kampüsten takımların katılacağı tek günlük futsal turnuvası. Takım kayıtları turnuvadan iki gün öncesine kadar açıktır.',
+    startsAt: daysFromNow(20, 17, 0),
+    venue: 'Ballıca Kapalı Spor Salonu',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'girisimcilik-ve-kariyer-toplulugu',
+    authorEmail: 'mert.arslan@samsun.edu.tr',
+    categorySlug: 'kariyer',
+    campusSlug: 'canik',
+    title: 'Fikirden Şirkete: Teknopark Girişimcilik Söyleşisi',
+    slug: 'fikirden-sirkete-girisimcilik-soylesisi',
+    body: 'Samsun Teknopark’ta şirket kuran genç girişimciler yatırım, ekip kurma ve ilk müşteri deneyimlerini anlatıyor.',
+    startsAt: daysFromNow(22, 15, 0),
+    venue: 'Canik Kampüsü Konferans Salonu',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'surdurulebilirlik-ve-gonulluluk-toplulugu',
+    authorEmail: 'selin.ozturk@samsun.edu.tr',
+    categorySlug: 'sosyal-sorumluluk',
+    campusSlug: 'kavak',
+    title: 'Atakum Sahil Temizliği ve Atık Ayrıştırma Günü',
+    slug: 'atakum-sahil-temizligi',
+    body: 'Atakum sahilinde gönüllü temizlik ve toplanan atıkların ayrıştırılması. Eldiven ve çuvallar topluluk tarafından sağlanacaktır.',
+    startsAt: daysFromNow(27, 10, 0),
+    venue: 'Atakum Sahili (Kavak Kampüsü’nden servis)',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
+  {
+    type: 'event',
+    clubSlug: 'yazilim-ve-teknoloji-toplulugu',
+    authorEmail: 'zeynep.kaya@samsun.edu.tr',
+    categorySlug: 'teknoloji',
+    campusSlug: 'ballica',
+    title: 'Yarıyıl Kodlama Kampı',
+    slug: 'yariyil-kodlama-kampi',
+    body: 'Yarıyıl tatilinde üç gün sürecek kampta takım halinde bir mobil uygulama geliştireceğiz. Kontenjan 40 kişiyle sınırlıdır.',
+    startsAt: daysFromNow(35, 10, 0),
+    venue: 'Ballıca Kampüsü Bilgisayar Laboratuvarı 1',
+    openToNonMembers: true,
+    status: 'published',
+    reviewedByAdmin: true,
+  },
 ];
 
+// Gallery albums. A photo with `svg` is a drawn placeholder generated below; any other
+// photo is a real image copied from server/src/db/seed-images/ (sources in CREDITS.md there).
+// Albums with an empty `photos` list are left for club reps to fill from the rep panel.
 const seedAlbums = [
   {
     title: 'Ballıca Bahar Hackathonu Hazırlıkları',
@@ -348,26 +539,28 @@ const seedAlbums = [
     postSlug: 'ballica-bahar-hackathonu-2026',
     photos: [
       {
-        filename: 'hackathon-atolye.svg',
-        caption: 'Ballıca Mühendislik Amfisi takım kurulumu ve ekipman testi',
-        svg: {
-          title: 'Bahar Hackathonu 2026',
-          subtitle: 'Ballıca Mühendislik Amfisi — Takım Masaları',
-          campus: 'Ballıca Kampüsü',
-          accent: '#0d6efd',
-          secondary: '#1d3557',
-        },
+        filename: 'hackathon-atolye.jpg',
+        caption: 'Takımlar kod yazarken birlikte hata ayıklıyor. Fotoğraf: Silva.1994 / Wikimedia Commons, CC BY-SA 4.0',
       },
       {
-        filename: 'hackathon-sunum.svg',
-        caption: 'Açık kaynak ve veritabanı mimarisi ön sunum provası',
-        svg: {
-          title: 'Açık Kaynak Atölyesi',
-          subtitle: 'Git Akışı & PostgreSQL Tasarımı',
-          campus: 'Ballıca Kampüsü',
-          accent: '#198754',
-          secondary: '#0f5132',
-        },
+        filename: 'hackathon-sunum.jpg',
+        caption: 'Açılış brifingi ve takım planlaması. Fotoğraf: Startup Goa / Wikimedia Commons, CC BY-SA 4.0',
+      },
+    ],
+  },
+  {
+    title: 'İNOVEST 2027 Teknoloji ve Proje Buluşması',
+    slug: 'inovest-2027-teknoloji-ve-proje-bulusmasi',
+    clubSlug: 'yazilim-ve-teknoloji-toplulugu',
+    postSlug: null,
+    photos: [
+      {
+        filename: 'inovest-2027-katilimcilar.jpg',
+        caption: 'İNOVEST 2027 söyleşisine katılan öğrenciler. Fotoğraf: Samsun Üniversitesi',
+      },
+      {
+        filename: 'inovest-2027-toplu-fotograf.jpg',
+        caption: 'İNOVEST 2027 katılımcılarıyla toplu fotoğraf. Fotoğraf: Samsun Üniversitesi',
       },
     ],
   },
@@ -378,17 +571,15 @@ const seedAlbums = [
     postSlug: 'acik-hava-belgesel-gosterimi',
     photos: [
       {
-        filename: 'canik-sergi-salon.svg',
-        caption: 'Canik Kültür Merkezi fuaye alanında sergilenen öğrenci kareleri',
-        svg: {
-          title: 'Kampüsten Kareler',
-          subtitle: 'Canik Fotoğrafçılık ve Sinema Topluluğu',
-          campus: 'Canik Kampüsü',
-          accent: '#6f42c1',
-          secondary: '#2b1b4d',
-        },
+        filename: 'canik-sergi-salon.jpg',
+        caption: 'Sergi salonunda öğrenci kareleri. Fotoğraf: Jacques Bihin / Wikimedia Commons, CC BY-SA 4.0',
       },
       {
+        filename: 'canik-yerleskesi.jpg',
+        caption: 'Samsun Üniversitesi Canik Yerleşkesi. Fotoğraf: 𐰇𐱅𐰚𐰤 / Wikimedia Commons, CC BY-SA 4.0',
+      },
+      {
+        // Placeholder kept on purpose: replace it with your own photo from the rep panel
         filename: 'canik-belgesel-gecesi.svg',
         caption: 'Kısa belgesel seçkisi ve yönetmen söyleşisi sahne hazırlığı',
         svg: {
@@ -408,28 +599,56 @@ const seedAlbums = [
     postSlug: 'iha-hangar-turu-ve-otonom-ucus',
     photos: [
       {
-        filename: 'ballica-iha-hangar.svg',
-        caption: 'Sabit kanat İHA gövde montajı ve aviyonik kontrol listesi',
-        svg: {
-          title: 'İHA Hangar Atölyesi',
-          subtitle: 'Sabit Kanat & Aviyonik Testi',
-          campus: 'Ballıca Kampüsü',
-          accent: '#dc3545',
-          secondary: '#5c141c',
-        },
+        filename: 'ballica-iha-hangar.jpg',
+        caption: 'Sabit kanatlı bir İHA (TEI Toygar, TEKNOFEST 2021). Fotoğraf: CeeGee / Wikimedia Commons, CC BY-SA 4.0',
       },
       {
-        filename: 'ballica-telemetri-yer.svg',
-        caption: 'Yer istasyonu telemetri bağlantısı ve otonom rota planlaması',
-        svg: {
-          title: 'Otonom Uçuş Testi',
-          subtitle: 'Yer İstasyonu & Telemetri Analizi',
-          campus: 'Ballıca Kampüsü',
-          accent: '#0dcaf0',
-          secondary: '#055160',
-        },
+        filename: 'ballica-telemetri-yer.jpg',
+        caption: 'Taşınabilir İHA yer kontrol istasyonu. Fotoğraf: Samworthington / Wikimedia Commons, CC BY-SA 4.0',
       },
     ],
+  },
+  {
+    title: 'AviFest’26 ve TEKNOFEST Kareleri',
+    slug: 'avifest-26-ve-teknofest-kareleri',
+    clubSlug: 'havacilik-ve-uzay-toplulugu',
+    postSlug: null,
+    photos: [
+      {
+        filename: 'avifest-26-sahne.jpg',
+        caption: 'AviFest’26: havacılık sektöründen konuklarla panel. Fotoğraf: Samsun Üniversitesi',
+      },
+      {
+        filename: 'avifest-26-salon.jpg',
+        caption: 'AviFest’26 söyleşisini dolduran öğrenciler. Fotoğraf: Samsun Üniversitesi',
+      },
+      {
+        filename: 'teknofest-2022-pavyon.jpg',
+        caption: 'TEKNOFEST 2022’de Samsun Üniversitesi pavyonu. Fotoğraf: 𐰇𐱅𐰚𐰤 / Wikimedia Commons, CC BY-SA 4.0',
+      },
+    ],
+  },
+  // Empty albums linked to past events: photos to be uploaded by the club reps
+  {
+    title: 'Sonbahar Kampüs Koşusu',
+    slug: 'sonbahar-kampus-kosusu-fotograflari',
+    clubSlug: 'doga-ve-spor-toplulugu',
+    postSlug: 'sonbahar-kampus-kosusu',
+    photos: [],
+  },
+  {
+    title: 'CV ve Mülakat Atölyesi',
+    slug: 'cv-ve-mulakat-atolyesi-fotograflari',
+    clubSlug: 'girisimcilik-ve-kariyer-toplulugu',
+    postSlug: 'cv-hazirlama-ve-mulakat-simulasyonu',
+    photos: [],
+  },
+  {
+    title: 'Kavak Fidan Dikimi',
+    slug: 'kavak-fidan-dikimi-fotograflari',
+    clubSlug: 'surdurulebilirlik-ve-gonulluluk-toplulugu',
+    postSlug: 'kavak-fidan-dikimi-ve-sifir-atik',
+    photos: [],
   },
 ];
 
@@ -555,7 +774,7 @@ async function seed() {
     postBySlug.set(post.slug, post);
   }
 
-  // 7 & 8. Photo albums + local SVG images in server/uploads/seed/
+  // 7 & 8. Photo albums + their images in server/uploads/seed/
   const seedUploadsDir = path.join(UPLOADS_DIR, 'seed');
   await fs.mkdir(seedUploadsDir, { recursive: true });
 
@@ -577,7 +796,13 @@ async function seed() {
 
     for (const photoData of albumData.photos) {
       const diskPath = path.join(seedUploadsDir, photoData.filename);
-      await fs.writeFile(diskPath, createGallerySvg(photoData.svg), 'utf8');
+      if (photoData.svg) {
+        // Drawn placeholder: generate the SVG file
+        await fs.writeFile(diskPath, createGallerySvg(photoData.svg), 'utf8');
+      } else {
+        // Real photo: copy it from server/src/db/seed-images/
+        await fs.copyFile(path.join(SEED_IMAGES_DIR, photoData.filename), diskPath);
+      }
 
       const publicPath = `/uploads/seed/${photoData.filename}`;
       await Photo.findOrCreate({

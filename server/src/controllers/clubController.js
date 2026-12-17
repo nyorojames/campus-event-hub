@@ -14,6 +14,7 @@ import {
 import {
   findPublishedAnnouncementsByClubId,
   findUpcomingPublishedEventsByClubId,
+  findPastPublishedEventsByClubId,
 } from '../services/postService.js';
 import { findPublicAlbumsByClubId } from '../services/albumService.js';
 import { generateUniqueSlug } from '../utils/slugify.js';
@@ -40,7 +41,7 @@ export async function listPublicClubs(req, res) {
   }
 }
 
-/** Public detail endpoint returning an active club along with its upcoming events and announcements. */
+/** Public detail endpoint returning an active club with its upcoming and past events, announcements and albums. */
 export async function getPublicClubBySlug(req, res) {
   const slug =
     typeof req.params.slug === 'string'
@@ -57,13 +58,15 @@ export async function getPublicClubBySlug(req, res) {
       return res.status(404).json({ error: 'Club not found' });
     }
 
-    const [upcomingEvents, announcements, albums] = await Promise.all([
-      findUpcomingPublishedEventsByClubId(club.id),
-      findPublishedAnnouncementsByClubId(club.id),
-      findPublicAlbumsByClubId(club.id),
-    ]);
+    const [upcomingEvents, pastEvents, announcements, albums] =
+      await Promise.all([
+        findUpcomingPublishedEventsByClubId(club.id),
+        findPastPublishedEventsByClubId(club.id),
+        findPublishedAnnouncementsByClubId(club.id),
+        findPublicAlbumsByClubId(club.id),
+      ]);
 
-    return res.json({ club, upcomingEvents, announcements, albums });
+    return res.json({ club, upcomingEvents, pastEvents, announcements, albums });
   } catch (err) {
     console.error('Get public club failed:', err.message);
     return res.status(500).json({ error: 'Failed to load club details' });

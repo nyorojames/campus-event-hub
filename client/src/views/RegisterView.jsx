@@ -19,28 +19,28 @@ export default function RegisterView({ user, onAuthSuccess }) {
   }
 
   async function handleSubmit(e) {
-    e.preventDefault();
-    setError('');
-    setSubmitting(true);
-
+    e.preventDefault(); // stop the browser's normal form submit (which reloads the page)
+    setError(""); // clear any old error
+    setSubmitting(true); // disable the button so nobody clicks twice
+    // Because this is a POST, apiFetch first gets a CSRF token from /api/csrf-token and adds it in the X-CSRF-Token header
     try {
-      const res = await apiFetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await apiFetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
       });
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || t('auth.registerFailed'));
+        setError(data.error || t("auth.registerFailed"));
         return;
       }
 
       clearCsrfToken();
       onAuthSuccess(data.user);
-      navigate('/');
+      navigate("/");
     } catch {
-      setError(t('app.serverError'));
+      setError(t("app.serverError"));
     } finally {
       setSubmitting(false);
     }

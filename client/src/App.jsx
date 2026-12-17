@@ -96,7 +96,7 @@ export default function App() {
   async function handleToggleSaveEvent(postId) {
     const currentlySaved = savedEventIds.has(postId);
     const res = await apiFetch(`/api/saved-events/${postId}`, {
-      method: currentlySaved ? 'DELETE' : 'POST',
+      method: currentlySaved ? "DELETE" : "POST", // saved → DELETE, not saved → POST
     });
     if (!res.ok) {
       return currentlySaved;

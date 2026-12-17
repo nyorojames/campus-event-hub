@@ -50,7 +50,7 @@ npm test
 npm run dev
 ```
 
-`npm run seed` idempotently populates all 10 tables (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 11 events/announcements, 3 photo albums with 6 local SVG images, 6 saved events, and 10 days of visit counts). Demo login password for seeded accounts (`Samsun2026!`):
+`npm run seed` idempotently populates all 10 tables (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 23 events/announcements (past events plus upcoming ones 9+ days ahead, dated relative to the day you run the seed), 8 photo albums (11 real photos from `server/src/db/seed-images/` and 1 SVG placeholder; 3 albums are left empty for reps to upload into), 6 saved events, and 10 days of visit counts). Demo login password for seeded accounts (`Samsun2026!`):
 - Admin: `admin@samsun.edu.tr`
 - Club Rep: `zeynep.kaya@samsun.edu.tr`
 - Student: `burak.sahin@samsun.edu.tr`

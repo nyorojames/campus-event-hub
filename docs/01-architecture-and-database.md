@@ -58,7 +58,7 @@ Defined in both `schema.sql` and Sequelize models:
 - `server/src/index.js` — Express app entry point, middleware order, `/uploads` static mount, resource routers, JSON 404 & global error fallback
 - `server/src/db/sequelize.js` — Sequelize PostgreSQL connection using `DATABASE_URL`
 - `server/src/db/pool.js` — `pg.Pool` used exclusively by `connect-pg-simple`
-- `server/src/db/seed.js` — Idempotent (`findOrCreate`) seed script populating all 10 tables plus local SVG images in `server/uploads/seed/`
+- `server/src/db/seed.js` — Idempotent (`findOrCreate`) seed script populating all 10 tables plus gallery images in `server/uploads/seed/` (real photos copied from `server/src/db/seed-images/`, credited in `CREDITS.md` there, and one generated SVG placeholder). Event dates are relative to the day the seed runs: past events use negative offsets, and upcoming published events start 9 or more days later
 - `server/src/models/*.js` — Model definitions, Sequelize validations, indexes, and `index.js` associations
 - `server/src/services/*.js` — Reusable ORM queries and database transactions (no `req`/`res`)
 - `server/src/utils/dbErrors.js` — Normalizes Sequelize/`pg` errors (`23505` unique → `409`, `23503`/`23001` FK/restrict → `400`/`409`, validation errors → `400`)

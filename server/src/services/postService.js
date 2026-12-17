@@ -84,30 +84,30 @@ function buildPublicIncludes({ campusSlug = null, categorySlug = null } = {}) {
   return [
     {
       model: Club,
-      as: 'club',
+      as: "club",
       where: { is_active: true },
-      required: true,
+      required: true, // the post MUST have a matching club
       attributes: [
-        'id',
-        'name',
-        'slug',
-        'description',
-        'instagram_url',
-        'whatsapp_url',
+        "id",
+        "name",
+        "slug",
+        "description",
+        "instagram_url",
+        "whatsapp_url",
       ],
     },
     {
       model: Campus,
-      as: 'campus',
-      attributes: ['id', 'name', 'slug'],
+      as: "campus",
+      attributes: ["id", "name", "slug"],
       ...(campusSlug
         ? { where: { slug: campusSlug }, required: true }
         : { required: false }),
     },
     {
       model: Category,
-      as: 'category',
-      attributes: ['id', 'name', 'slug'],
+      as: "category",
+      attributes: ["id", "name", "slug"],
       ...(categorySlug
         ? { where: { slug: categorySlug }, required: true }
         : { required: false }),
@@ -337,7 +337,7 @@ export async function findUpcomingPublishedEvents({
     where: {
       type: 'event',
       status: 'published',
-      starts_at: { [Op.gte]: fn('NOW') },
+      starts_at: { [Op.gte]: fn('NOW') }, // only future events
     },
     include: buildPublicIncludes({ campusSlug, categorySlug }),
     order: [
@@ -352,11 +352,11 @@ export async function findUpcomingPublishedEvents({
 export async function findPublishedEventBySlug(slug) {
   const post = await Post.findOne({
     where: {
-      type: 'event',
-      status: 'published',
+      type: "event",
+      status: "published",
       slug,
     },
-    include: buildPublicIncludes(),
+    include: buildPublicIncludes(), // JOIN club, campus, category
   });
   return post ? formatPublicPost(post) : null;
 }
@@ -413,6 +413,24 @@ export async function findUpcomingPublishedEventsByClubId(clubId) {
     order: [
       ['starts_at', 'ASC'],
       ['id', 'ASC'],
+    ],
+  });
+  return posts.map(formatPublicPost);
+}
+
+/** List past published events of a specific active club, most recent first. */
+export async function findPastPublishedEventsByClubId(clubId) {
+  const posts = await Post.findAll({
+    where: {
+      club_id: clubId,
+      type: 'event',
+      status: 'published',
+      starts_at: { [Op.lt]: fn('NOW') }, // already started: starts_at < NOW()
+    },
+    include: buildPublicIncludes(),
+    order: [
+      ['starts_at', 'DESC'],
+      ['id', 'DESC'],
     ],
   });
   return posts.map(formatPublicPost);

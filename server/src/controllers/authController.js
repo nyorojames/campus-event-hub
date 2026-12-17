@@ -46,10 +46,10 @@ export async function register(req, res) {
     const user = await createUser({ name, email, password });
 
     // Issue a fresh session ID and save userId into the Postgres `session` table
-    await regenerateSession(req);
-    req.session.userId = user.id;
-    await saveSession(req);
-    clearCsrfCookie(res);
+    await regenerateSession(req); // throw away the old session ID, get a brand-new one
+    req.session.userId = user.id; // logs the new user in
+    await saveSession(req); // write the session row to PostgreSQL now
+    clearCsrfCookie(res); // old CSRF token belonged to "anonymous" → delete it
 
     return res.status(201).json({ user });
   } catch (err) {

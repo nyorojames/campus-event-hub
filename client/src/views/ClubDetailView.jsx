@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
+import {
+  Alert,
+  Badge,
+  Card,
+  Col,
+  ListGroup,
+  Row,
+  Spinner,
+} from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
@@ -39,6 +47,7 @@ export default function ClubDetailView({
   const { locale, t } = useLanguage();
   const [club, setClub] = useState(null);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [pastEvents, setPastEvents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [albums, setAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +63,7 @@ export default function ClubDetailView({
       setError('');
       setClub(null);
       setUpcomingEvents([]);
+      setPastEvents([]);
       setAnnouncements([]);
       setAlbums([]);
 
@@ -73,6 +83,7 @@ export default function ClubDetailView({
         if (!cancelled) {
           setClub(data.club || null);
           setUpcomingEvents(data.upcomingEvents || []);
+          setPastEvents(data.pastEvents || []);
           setAnnouncements(data.announcements || []);
           setAlbums(data.albums || []);
         }
@@ -91,6 +102,13 @@ export default function ClubDetailView({
 
   const clubBadgeProps = club ? getCampusBadgeProps(club.campus_slug) : null;
   const hasSocialLinks = Boolean(club?.instagram_url || club?.whatsapp_url);
+
+  // Albums linked to an event (album.post_id) so past events can link to their photos
+  const albumByEventId = new Map(
+    albums
+      .filter((album) => album.post_id)
+      .map((album) => [album.post_id, album])
+  );
 
   return (
     <div>
@@ -286,6 +304,71 @@ export default function ClubDetailView({
                   );
                 })}
               </Row>
+            )}
+          </section>
+
+          <section aria-labelledby="club-past-events-heading" className="mb-5">
+            <h2 id="club-past-events-heading" className="h4 mb-3">
+              {t('club.pastEvents', { count: pastEvents.length })}
+            </h2>
+
+            {pastEvents.length === 0 ? (
+              <Alert variant="light" className="border" role="status">
+                {t('club.noPastEvents')}
+              </Alert>
+            ) : (
+              <ListGroup as="ul" className="shadow-sm">
+                {pastEvents.map((event) => {
+                  const album = albumByEventId.get(event.id);
+
+                  return (
+                    <ListGroup.Item
+                      as="li"
+                      key={event.id}
+                      className="d-flex flex-wrap justify-content-between align-items-center gap-2"
+                    >
+                      <div>
+                        <Link
+                          to={`/events/${event.slug}`}
+                          className="fw-semibold text-decoration-none"
+                        >
+                          {event.title}
+                        </Link>
+                        <div className="small text-muted">
+                          <time dateTime={event.starts_at}>
+                            {formatEventDate(
+                              event.starts_at,
+                              locale,
+                              t('common.dateTba')
+                            )}
+                          </time>
+                          {event.venue && <> · {event.venue}</>}
+                        </div>
+                      </div>
+
+                      <div className="d-flex flex-wrap gap-2 align-items-center">
+                        {event.category_name && (
+                          <Badge bg="light" text="dark" className="border">
+                            {event.category_name}
+                          </Badge>
+                        )}
+                        {album && album.photo_count > 0 && (
+                          <Link
+                            to={`/albums/${album.slug}`}
+                            className="btn btn-outline-secondary btn-sm"
+                          >
+                            {t('club.eventPhotos', { count: album.photo_count })}
+                            <span className="visually-hidden">
+                              {' '}
+                              — {event.title}
+                            </span>
+                          </Link>
+                        )}
+                      </div>
+                    </ListGroup.Item>
+                  );
+                })}
+              </ListGroup>
             )}
           </section>
 

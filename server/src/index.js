@@ -37,10 +37,10 @@ const port = process.env.PORT || 3000;
 app.set('trust proxy', 'loopback');
 
 // Core middleware (order matters: parse cookies & load session before CSRF)
-app.use(helmet());
-app.use(express.json({ limit: '100kb' }));
-app.use(cookieParser());
-app.use(sessionMiddleware);
+app.use(helmet()); // Adds security headers to all responses
+app.use(express.json({ limit: '100kb' })); // Parse JSON request bodies (limit to 100kb)
+app.use(cookieParser()); // Turns the raw Cookie: header into req.cookies
+app.use(sessionMiddleware); // Loads the session from the cookie and attaches it to req.session
 
 // Serve uploaded club gallery images read-only with long browser cache (UUID filenames never mutate)
 app.use(

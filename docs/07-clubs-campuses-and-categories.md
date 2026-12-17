@@ -32,7 +32,7 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 | `/api/campuses` | `GET` | Public | List the 3 predefined campuses (`name`, `slug`) |
 | `/api/categories` | `GET` | Public | List all event/announcement categories |
 | `/api/clubs` | `GET` | Public | List active clubs (`?campus=<slug>`) |
-| `/api/clubs/:slug` | `GET` | Public | Active club profile, upcoming events, announcements, photo albums |
+| `/api/clubs/:slug` | `GET` | Public | Active club profile, upcoming events (soonest first), past events (most recent first, with a link to the event's album when it has photos), announcements, photo albums |
 | `/api/admin/categories` | `POST`, `PUT /:id`, `DELETE /:id` | `admin` | Category CRUD (`ON DELETE SET NULL` on existing posts) |
 | `/api/admin/clubs` | `GET`, `POST`, `PUT /:id`, `DELETE /:id` | `admin` | Club management (`DELETE` blocked by `409` if club has posts/albums) |
 | `/api/admin/clubs/:id/status` | `PATCH` | `admin` | Toggle `isActive` (`true` / `false`) |
