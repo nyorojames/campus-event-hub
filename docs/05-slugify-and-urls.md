@@ -21,7 +21,7 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
 ### Handling Duplicate Titles (`generateUniqueSlug`)
 - `generateUniqueSlug(title, slugExists, { fallback })` checks `slugExists(base)` (queries PostgreSQL via Sequelize: `categorySlugExists`, `clubSlugExists`, `postSlugExists`, `albumSlugExists`).
 - If `base` is taken, it tests `base-2`, `base-3`, ... until finding an unused slug.
-- **Update behavior:** When editing an existing category, club, or post, the existing `slug` stays stable (preserving shared links and bookmarks) unless explicitly overridden.
+- **Update behavior:** A slug is made once, when the item is created, and never changes. Editing a category, club or post only changes its name or title, so shared links and bookmarks keep working. The server never accepts a slug typed by a user.
 
 ---
 
@@ -40,7 +40,7 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
 
 ## 4. Files & Responsibilities
 - `server/src/utils/slugify.js` — `slugify(text, fallback = 'post')` and `generateUniqueSlug(title, slugExists, { fallback })`
-- `server/test/slugify.test.js` — 9 Node built-in unit tests (`node --test`) verifying Turkish letters, punctuation, empty inputs, 80-char truncation, custom fallbacks, and `-2`/`-3` suffix deduplication
+- `server/test/slugify.test.js` — 10 Node built-in unit tests (`node --test`) verifying Turkish letters, punctuation, empty inputs, 80-char truncation, custom fallbacks, `-2`/`-3` suffix deduplication and `cleanSlug`
 - `server/src/services/{category,club,post,album}Service.js` — Provide `*SlugExists(slug)` checks to `generateUniqueSlug`
 - `server/src/controllers/{category,club,post,album}Controller.js` — Call `generateUniqueSlug` on creation; public routes clean the slug from the URL with `cleanSlug()` (trim + lower-case, empty → `null`)
 
@@ -55,4 +55,4 @@ Example input: `"Yapay Zeka Çalıştayı: Işık & Gölge!"`
 ## 6. 60-Second Oral-Exam Summary
 - **`slugify()` maps Turkish characters (`İ`, `ı`, `ş`, `ğ`, `ü`, `ö`, `ç`) *before* `.toLowerCase()`** to avoid Unicode combining-dot bugs.
 - **`generateUniqueSlug()` appends `-2`, `-3`, ...** by checking PostgreSQL; the `UNIQUE (slug)` rule is the final guarantee.
-- **Categories, clubs, posts, and albums auto-generate slugs** on creation and keep slugs stable on edits so existing links don't break.
+- **Categories, clubs, posts, and albums auto-generate slugs** on creation and never change them on edits, so existing links don't break.

@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Col,
-  Form,
-  Row,
-  Spinner,
-} from 'react-bootstrap';
+import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import EventCard from '../components/EventCard.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
+import FilterBar from '../components/FilterBar.jsx';
 import { formatDate, truncateText } from '../utils/format.js';
 
 export default function HomeView({
@@ -22,45 +14,16 @@ export default function HomeView({
   onToggleSave,
 }) {
   const { locale, t } = useLanguage();
-  const [searchParams, setSearchParams] = useSearchParams();
+  // FilterBar writes ?campus= and ?category= into the URL; this page only reads them
+  const [searchParams] = useSearchParams();
   const selectedCampus = searchParams.get("campus") || "";
   const selectedCategory = searchParams.get("category") || "";
 
-  const [campuses, setCampuses] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [latestAnnouncements, setLatestAnnouncements] = useState([]);
   const [announcementsLoading, setAnnouncementsLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadFilterOptions() {
-      try {
-        const [campusesRes, categoriesRes] = await Promise.all([
-          apiFetch("/api/campuses"),
-          apiFetch("/api/categories"),
-        ]);
-        if (campusesRes.ok) {
-          const campusesData = await campusesRes.json();
-          if (!cancelled) setCampuses(campusesData.campuses || []);
-        }
-        if (categoriesRes.ok) {
-          const categoriesData = await categoriesRes.json();
-          if (!cancelled) setCategories(categoriesData.categories || []);
-        }
-      } catch {
-        // Filter metadata failure should not block loading events
-      }
-    }
-
-    loadFilterOptions();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,18 +82,7 @@ export default function HomeView({
     };
   }, [selectedCampus, selectedCategory, t]);
 
-  function updateFilter(key, value) {
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setSearchParams(next);
-  }
-
-  function clearFilters() {
-    setSearchParams(new URLSearchParams()); // an empty set of parameters clears all filters
-  }
-
-  const hasActiveFilters = Boolean(selectedCampus || selectedCategory); 
+  const hasActiveFilters = Boolean(selectedCampus || selectedCategory);
 
   return (
     <div>
@@ -140,81 +92,7 @@ export default function HomeView({
         <p>{t("home.subtitle")}</p>
       </header>
 
-      <search
-        aria-label={t("home.filterAria")}
-        className="bg-white border rounded p-3 mb-4 shadow-sm"
-      >
-        <Row className="g-3 align-items-end">
-          <Col xs={12} lg={7}>
-            <div className="form-label fw-semibold mb-2">
-              {t("common.campus")}
-            </div>
-            <div
-              className="d-flex flex-wrap gap-2"
-              role="group"
-              aria-label={t("home.campusAria")}
-            >
-              <Button
-                type="button"
-                size="sm"
-                variant={selectedCampus === "" ? "dark" : "outline-dark"}
-                aria-pressed={selectedCampus === ""}
-                onClick={() => updateFilter("campus", "")}
-              >
-                {t("common.allCampuses")}
-              </Button>
-              {campuses.map((campus) => {
-                const isSelected = selectedCampus === campus.slug;
-                return (
-                  <Button
-                    key={campus.id}
-                    type="button"
-                    size="sm"
-                    variant={isSelected ? "primary" : "outline-secondary"}
-                    aria-pressed={isSelected}
-                    onClick={() => updateFilter("campus", campus.slug)}
-                  >
-                    {campus.name}
-                  </Button>
-                );
-              })}
-            </div>
-          </Col>
-
-          <Col xs={12} sm={8} lg={3}>
-            <Form.Group controlId="home-category-filter">
-              <Form.Label className="fw-semibold">
-                {t("common.category")}
-              </Form.Label>
-              <Form.Select
-                size="sm"
-                value={selectedCategory}
-                onChange={(e) => updateFilter("category", e.target.value)}
-              >
-                <option value="">{t("common.allCategories")}</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.slug}>
-                    {category.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          </Col>
-
-          <Col xs={12} sm={4} lg={2} className="d-grid">
-            {hasActiveFilters && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline-secondary"
-                onClick={clearFilters}
-              >
-                {t("common.clearFilters")}
-              </Button>
-            )}
-          </Col>
-        </Row>
-      </search>
+      <FilterBar label={t("home.filterAria")} campusLabel={t("home.campusAria")} />
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">

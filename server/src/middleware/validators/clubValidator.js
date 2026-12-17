@@ -1,9 +1,4 @@
 import { body, param } from 'express-validator';
-import { handleValidationErrors } from './authValidator.js';
-import { idParamRule } from './structureValidator.js';
-
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 function emptyToNull(value) {
   if (value === undefined || value === null) return null;
   if (typeof value === 'string' && value.trim() === '') return null;
@@ -31,16 +26,6 @@ export const clubRules = [
     .trim()
     .isLength({ min: 2, max: 120 })
     .withMessage('Club name must be between 2 and 120 characters'),
-  body('slug')
-    .optional({ values: 'falsy' })
-    .isString()
-    .withMessage('Slug must be text')
-    .trim()
-    .toLowerCase()
-    .isLength({ min: 2, max: 80 })
-    .withMessage('Slug must be between 2 and 80 characters')
-    .matches(SLUG_REGEX)
-    .withMessage('Slug may only contain lowercase letters, numbers, and hyphens'),
   body('description')
     .customSanitizer(emptyToNull)
     .optional({ values: 'null' })
@@ -91,4 +76,3 @@ export const removeRepParamRules = [
     .toInt(),
 ];
 
-export { idParamRule, handleValidationErrors };

@@ -4,10 +4,10 @@ import {
   requireClubOwnership,
   getClubIdFromPhotoParam,
 } from '../middleware/authMiddleware.js';
+import { handleValidationErrors } from '../middleware/validators/common.js';
 import {
   photoIdParamRule,
   updatePhotoRules,
-  handleValidationErrors,
 } from '../middleware/validators/albumValidator.js';
 import { editPhoto, removePhoto } from '../controllers/albumController.js';
 

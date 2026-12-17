@@ -109,19 +109,20 @@ export function detectImageExtension(buffer) {
 }
 
 /**
- * Write a magic-byte-verified image buffer to server/uploads/<folder>/ with a random UUID
+ * Write a magic-byte-verified image buffer to server/uploads/gallery/ with a random UUID
  * filename, and return the public path that is saved in the database.
  */
-export async function saveVerifiedImage(buffer, folder = 'gallery') {
+export async function saveVerifiedImage(buffer) {
   const ext = detectImageExtension(buffer);
   if (!ext) {
     throw new Error('Invalid image content');
   }
 
-  await fs.mkdir(path.join(UPLOADS_DIR, folder), { recursive: true });
+  const galleryDir = path.join(UPLOADS_DIR, 'gallery');
+  await fs.mkdir(galleryDir, { recursive: true });
   const filename = `${crypto.randomUUID()}.${ext}`;
-  await fs.writeFile(path.join(UPLOADS_DIR, folder, filename), buffer);
-  return `/uploads/${folder}/${filename}`;
+  await fs.writeFile(path.join(galleryDir, filename), buffer);
+  return `/uploads/gallery/${filename}`;
 }
 
 /** Safely remove an uploaded file by its public /uploads/... path. */

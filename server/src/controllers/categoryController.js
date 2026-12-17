@@ -26,11 +26,10 @@ export async function addCategory(req, res) {
   const { name } = req.body;
 
   try {
-    const slug =
-      req.body.slug ||
-      (await generateUniqueSlug(name, categorySlugExists, {
-        fallback: 'category',
-      }));
+    // "Kültür & Sanat" → "kultur-sanat"; set once here and never changed, so links keep working
+    const slug = await generateUniqueSlug(name, categorySlugExists, {
+      fallback: 'category',
+    });
     const category = await createCategory({ name, slug });
     return res.status(201).json({ category });
   } catch (err) {
@@ -40,7 +39,7 @@ export async function addCategory(req, res) {
     if (isUniqueViolation(err)) {
       return res
         .status(409)
-        .json({ error: 'A category with this name or slug already exists' });
+        .json({ error: 'A category with this name already exists' });
     }
     console.error('Create category failed:', err.message);
     return res.status(500).json({ error: 'Failed to create category' });
@@ -49,10 +48,10 @@ export async function addCategory(req, res) {
 
 export async function editCategory(req, res) {
   const { name } = req.body;
-  const slug = req.body.slug || undefined;
 
   try {
-    const category = await updateCategory(req.params.id, { name, slug });
+    // Only the name changes; the slug stays the same so existing links keep working
+    const category = await updateCategory(req.params.id, { name });
     if (!category) {
       return res.status(404).json({ error: 'Category not found' });
     }
@@ -64,7 +63,7 @@ export async function editCategory(req, res) {
     if (isUniqueViolation(err)) {
       return res
         .status(409)
-        .json({ error: 'A category with this name or slug already exists' });
+        .json({ error: 'A category with this name already exists' });
     }
     console.error('Update category failed:', err.message);
     return res.status(500).json({ error: 'Failed to update category' });

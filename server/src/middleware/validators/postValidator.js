@@ -1,5 +1,4 @@
 import { body, param, query } from 'express-validator';
-import { handleValidationErrors } from './authValidator.js';
 
 function emptyToNull(value) {
   if (value === undefined || value === null) return null;
@@ -139,4 +138,3 @@ export const adminPostListRules = [
     .withMessage('Invalid status filter'),
 ];
 
-export { handleValidationErrors };

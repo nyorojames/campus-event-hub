@@ -3,10 +3,10 @@ import {
   loginLimiter,
   registerLimiter,
 } from '../middleware/rateLimitMiddleware.js';
+import { handleValidationErrors } from '../middleware/validators/common.js';
 import {
   registerRules,
   loginRules,
-  handleValidationErrors,
 } from '../middleware/validators/authValidator.js';
 import {
   register,

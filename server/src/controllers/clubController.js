@@ -90,11 +90,10 @@ export async function addClub(req, res) {
   const { name, description, campusId, instagramUrl, whatsappUrl } = req.body;
 
   try {
-    const slug =
-      req.body.slug ||
-      (await generateUniqueSlug(name, clubSlugExists, {
-        fallback: 'club',
-      }));
+    // Made from the name once; never changed on edit, so /clubs/<slug> links keep working
+    const slug = await generateUniqueSlug(name, clubSlugExists, {
+      fallback: 'club',
+    });
     const club = await createClub({
       name,
       slug,
@@ -111,7 +110,7 @@ export async function addClub(req, res) {
     if (isUniqueViolation(err)) {
       return res
         .status(409)
-        .json({ error: 'A club with this name or slug already exists' });
+        .json({ error: 'A club with this name already exists' });
     }
     if (isForeignKeyViolation(err)) {
       return res.status(400).json({ error: 'Selected campus does not exist' });
@@ -123,13 +122,11 @@ export async function addClub(req, res) {
 
 export async function editClub(req, res) {
   const { name, description, campusId, instagramUrl, whatsappUrl } = req.body;
-  const slug = req.body.slug || undefined;
   const isActive = req.body.isActive ?? true;
 
   try {
     const club = await updateClub(req.params.id, {
       name,
-      slug,
       description,
       campusId,
       instagramUrl,
@@ -147,7 +144,7 @@ export async function editClub(req, res) {
     if (isUniqueViolation(err)) {
       return res
         .status(409)
-        .json({ error: 'A club with this name or slug already exists' });
+        .json({ error: 'A club with this name already exists' });
     }
     if (isForeignKeyViolation(err)) {
       return res.status(400).json({ error: 'Selected campus does not exist' });

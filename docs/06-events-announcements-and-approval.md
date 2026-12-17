@@ -48,7 +48,7 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 - `server/src/controllers/postController.js` — Public handlers, rep create/edit/submit, admin approve/reject
 - `server/src/middleware/validators/postValidator.js` — Validation rules for creating, updating, filtering, and rejecting posts (`reason` 5–500 chars)
 - `server/src/routes/{event,announcement,post,rep,admin}Routes.js` — Mounted resource routers
-- `client/src/views/{HomeView,EventDetailView,AnnouncementsView,AnnouncementDetailView,RepPanelView}.jsx` — Public feeds/details & Club Panel host
+- `client/src/views/{HomeView,EventDetailView,AnnouncementsView,AnnouncementDetailView,RepPanelView}.jsx` — Public feeds/details & Club Panel host (the home and announcements pages use `components/FilterBar.jsx` for the campus/category filter, kept in the URL as `?campus=` and `?category=`)
 - `client/src/components/rep/{CreatePostForm,RepPostsList}.jsx` — Post creation/editing UI with campus pill selector
 - `client/src/components/admin/ApprovalQueue.jsx` — Admin approve/reject queue with required rejection reason input
 

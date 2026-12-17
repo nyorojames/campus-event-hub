@@ -25,17 +25,14 @@ export async function createCategory({ name, slug }) {
   return { id: created.id, name: created.name, slug: created.slug };
 }
 
-/** Update an existing category's name (and optional slug), returning null if missing. */
-export async function updateCategory(id, { name, slug }) {
+/** Rename a category (its slug never changes), returning null if missing. */
+export async function updateCategory(id, { name }) {
   const category = await Category.findByPk(id);
   if (!category) {
     return null;
   }
 
   category.name = name;
-  if (slug) {
-    category.slug = slug;
-  }
   await category.save();
   return { id: category.id, name: category.name, slug: category.slug };
 }

@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/authMiddleware.js';
 import {
-  idParamRule,
-  campusOrCategoryRules,
   handleValidationErrors,
-} from '../middleware/validators/structureValidator.js';
+  idParamRule,
+} from '../middleware/validators/common.js';
+import { categoryRules } from '../middleware/validators/categoryValidator.js';
 import {
   clubRules,
   clubStatusRules,
@@ -52,14 +52,14 @@ router.get('/overview', getAdminOverview);
 // Categories CRUD
 router.post(
   '/categories',
-  campusOrCategoryRules,
+  categoryRules,
   handleValidationErrors,
   addCategory
 );
 router.put(
   '/categories/:id',
   idParamRule,
-  campusOrCategoryRules,
+  categoryRules,
   handleValidationErrors,
   editCategory
 );

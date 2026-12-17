@@ -5,11 +5,11 @@ import {
   getClubIdFromBody,
   getClubIdFromPostParam,
 } from '../middleware/authMiddleware.js';
+import { handleValidationErrors } from '../middleware/validators/common.js';
 import {
   createPostRules,
   updatePostRules,
   postIdParamRule,
-  handleValidationErrors,
 } from '../middleware/validators/postValidator.js';
 import {
   addPost,

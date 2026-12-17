@@ -1,4 +1,4 @@
-import { body, validationResult } from 'express-validator';
+import { body } from 'express-validator';
 
 export const registerRules = [
   body('name')
@@ -39,15 +39,3 @@ export const loginRules = [
     .withMessage('Remember me must be true or false')
     .toBoolean(),
 ];
-
-// Reusable middleware: stops invalid requests with 400 before the controller runs
-export function handleValidationErrors(req, res, next) {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({
-      error: errors.array()[0].msg,
-      errors: errors.array(),
-    });
-  }
-  return next();
-}

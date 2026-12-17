@@ -5,11 +5,11 @@ import {
   getClubIdFromBody,
   getClubIdFromAlbumParam,
 } from '../middleware/authMiddleware.js';
+import { handleValidationErrors } from '../middleware/validators/common.js';
 import {
   createAlbumRules,
   updateAlbumRules,
   albumIdParamRule,
-  handleValidationErrors,
 } from '../middleware/validators/albumValidator.js';
 import { uploadPhotosMiddleware } from '../middleware/uploadMiddleware.js';
 import {

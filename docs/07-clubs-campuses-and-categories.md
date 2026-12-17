@@ -45,7 +45,7 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 - `server/src/services/{campus,category,club,clubRep}Service.js` — Read-only campus queries, category CRUD, club queries + rep assignment/removal
 - `server/src/controllers/{campus,category,club}Controller.js` — HTTP handlers + automatic slug generation for categories and clubs
 - `server/src/routes/{campus,category,club,admin}Routes.js` — Public read endpoints + Admin CRUD routes
-- `client/src/views/{ClubsView,ClubDetailView}.jsx` — Public club directory (campus filter kept in the URL via `useSearchParams`, e.g. `/clubs?campus=canik`) and club profile page (with Instagram/WhatsApp handoff links)
+- `client/src/views/{ClubsView,ClubDetailView}.jsx` — Public club directory (campus filter from `components/FilterBar.jsx` with `showCategory={false}`, kept in the URL, e.g. `/clubs?campus=canik`) and club profile page (with Instagram/WhatsApp handoff links)
 - `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Admin Categories CRUD + collapsible Club form (campus pill buttons, rep dropdown)
 - `client/src/views/AdminView.jsx` — Read-only `Kampüsler` tab showing static campuses & club counts
 

@@ -1,5 +1,4 @@
 import { body, param } from 'express-validator';
-import { handleValidationErrors } from './authValidator.js';
 
 function emptyToNull(value) {
   if (value === undefined || value === null) return null;
@@ -59,4 +58,3 @@ export const photoIdParamRule = [
     .toInt(),
 ];
 
-export { handleValidationErrors };

@@ -1,9 +1,7 @@
 import { Router } from 'express';
 import { requireLogin } from '../middleware/authMiddleware.js';
-import {
-  postIdParamRule,
-  handleValidationErrors,
-} from '../middleware/validators/postValidator.js';
+import { handleValidationErrors } from '../middleware/validators/common.js';
+import { postIdParamRule } from '../middleware/validators/postValidator.js';
 import {
   listSavedEvents,
   saveEventHandler,

@@ -142,10 +142,10 @@ export async function createClub({
   return findClubByIdAdmin(created.id);
 }
 
-/** Update an existing club's details (keeping slug stable unless provided), returning null if not found. */
+/** Update an existing club's details (its slug never changes), returning null if not found. */
 export async function updateClub(
   id,
-  { name, slug, description, campusId, instagramUrl, whatsappUrl, isActive }
+  { name, description, campusId, instagramUrl, whatsappUrl, isActive }
 ) {
   const club = await Club.findByPk(id);
   if (!club) {
@@ -153,9 +153,6 @@ export async function updateClub(
   }
 
   club.name = name;
-  if (slug) {
-    club.slug = slug;
-  }
   club.description = description;
   club.campus_id = campusId;
   club.instagram_url = instagramUrl;

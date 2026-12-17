@@ -1,5 +1,4 @@
 import { body, param } from 'express-validator';
-import { handleValidationErrors } from './authValidator.js';
 
 const userIdParamRule = [
   param('userId')
@@ -17,4 +16,3 @@ export const updateUserRoleRules = [
     .withMessage('Role must be student, club_rep, or admin'),
 ];
 
-export { handleValidationErrors };
