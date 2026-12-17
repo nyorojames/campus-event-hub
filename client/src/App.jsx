@@ -122,7 +122,7 @@ export default function App() {
     location.pathname.startsWith('/admin') && user?.role === 'admin';
 
   if (useAdminLayout) {
-    return <AdminView user={user} onLogout={handleLogout} />;
+    return <AdminView user={user} siteStats={siteStats} onLogout={handleLogout} />;
   }
 
   return (
@@ -202,7 +202,7 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={["club_rep", "admin"]}
               >
-                <RepPanelView />
+                <RepPanelView role={user?.role} />
               </ProtectedRoute>
             }
           />
@@ -214,7 +214,7 @@ export default function App() {
                 authLoading={authLoading}
                 allowedRoles={["admin"]}
               >
-                <AdminView user={user} onLogout={handleLogout} />
+                <AdminView user={user} siteStats={siteStats} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />

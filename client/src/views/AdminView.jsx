@@ -26,11 +26,11 @@ const STAT_KEYS = [
   'pending_posts',
 ];
 
-export default function AdminView({ user, onLogout }) {
+// siteStats comes from App (useSiteStats), which refreshes it every 30 seconds
+export default function AdminView({ user, siteStats, onLogout }) {
   const { lang, toggleLang, t } = useLanguage();
   const [activeSection, setActiveSection] = useState('overview');
   const [counts, setCounts] = useState(null);
-  const [siteStats, setSiteStats] = useState(null);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [clubs, setClubs] = useState([]);
@@ -41,14 +41,12 @@ export default function AdminView({ user, onLogout }) {
   const loadAdminData = useCallback(async () => {
     const [
       overviewRes,
-      statsRes,
       campusesRes,
       categoriesRes,
       clubsRes,
       usersRes,
     ] = await Promise.all([
       apiFetch('/api/admin/overview'),
-      apiFetch('/api/admin/stats'),
       apiFetch('/api/campuses'),
       apiFetch('/api/categories'),
       apiFetch('/api/admin/clubs'),
@@ -57,14 +55,12 @@ export default function AdminView({ user, onLogout }) {
 
     const [
       overviewData,
-      statsData,
       campusesData,
       categoriesData,
       clubsData,
       usersData,
     ] = await Promise.all([
       overviewRes.json(),
-      statsRes.json(),
       campusesRes.json(),
       categoriesRes.json(),
       clubsRes.json(),
@@ -73,7 +69,6 @@ export default function AdminView({ user, onLogout }) {
 
     const failed = [
       [overviewRes, overviewData],
-      [statsRes, statsData],
       [campusesRes, campusesData],
       [categoriesRes, categoriesData],
       [clubsRes, clubsData],
@@ -85,7 +80,6 @@ export default function AdminView({ user, onLogout }) {
     }
 
     setCounts(overviewData.counts);
-    setSiteStats(statsData);
     setCampuses(campusesData.campuses || []);
     setCategories(categoriesData.categories || []);
     setClubs(clubsData.clubs || []);
@@ -107,20 +101,8 @@ export default function AdminView({ user, onLogout }) {
 
     init();
 
-    const timer = setInterval(async () => {
-      try {
-        const res = await apiFetch('/api/admin/stats');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled) setSiteStats(data);
-      } catch {
-        // Keep last visible analytics snapshot on transient error
-      }
-    }, 60_000);
-
     return () => {
       cancelled = true;
-      clearInterval(timer);
     };
   }, [loadAdminData]);
 

@@ -1,7 +1,7 @@
 import { getSitemapData } from '../services/sitemapService.js';
 
 /**
- * Turn the database rows into named groups of { name, path, date } links.
+ * Turn the database rows into named groups of { name, path } links.
  */
 function buildSitemapGroups({ campuses, categories, clubs, posts, albums }) {
   return {
@@ -22,19 +22,16 @@ function buildSitemapGroups({ campuses, categories, clubs, posts, albums }) {
       .map((p) => ({
         name: p.title,
         path: `/events/${encodeURIComponent(p.slug)}`,
-        date: p.starts_at,
       })),
     announcements: posts
       .filter((p) => p.type === 'announcement')
       .map((p) => ({
         name: p.title,
         path: `/announcements/${encodeURIComponent(p.slug)}`,
-        date: p.created_at,
       })),
     albums: albums.map((a) => ({
       name: a.title,
       path: `/albums/${encodeURIComponent(a.slug)}`,
-      date: a.created_at,
     })),
   };
 }

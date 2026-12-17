@@ -37,7 +37,6 @@ CREATE TABLE clubs (
   campus_id INTEGER NOT NULL REFERENCES campuses(id) ON DELETE RESTRICT,
   instagram_url TEXT,
   whatsapp_url TEXT,
-  logo_path TEXT,
   -- Soft deactivation keeps past events and albums intact instead of deleting history
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

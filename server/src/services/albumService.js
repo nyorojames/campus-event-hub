@@ -87,7 +87,7 @@ export async function albumSlugExists(slug) {
 }
 
 /** Look up a single album with club, optional event, photo count, and cover photo. */
-export async function findAlbumById(id) {
+async function findAlbumById(id) {
   const album = await Album.findByPk(id, {
     include: buildAlbumIncludes(),
     order: ALBUM_PHOTO_ORDER,

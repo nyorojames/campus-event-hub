@@ -4,8 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 
-export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
-export const MAX_PHOTOS_PER_UPLOAD = 10;
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTOS_PER_UPLOAD = 10;
 
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);

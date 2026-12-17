@@ -9,7 +9,7 @@ export async function listManagedClubs(req, res) {
         ? await findAllClubs()
         : await findClubsByRep(req.user.id);
 
-    return res.json({ role: req.user.role, clubs });
+    return res.json({ clubs });
   } catch (err) {
     console.error('listManagedClubs failed:', err.message);
     return res.status(500).json({ error: 'Failed to load managed clubs' });

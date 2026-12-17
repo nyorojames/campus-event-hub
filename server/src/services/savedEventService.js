@@ -40,7 +40,7 @@ export async function unsaveEventForUser(userId, postId) {
 export async function findSavedEventsByUser(userId) {
   const savedRows = await SavedEvent.findAll({
     where: { user_id: userId },
-    attributes: ['created_at'],
+    attributes: [], // only the joined post is needed
     include: [
       {
         model: Post,
@@ -100,7 +100,6 @@ export async function findSavedEventsByUser(userId) {
       venue: post.venue,
       open_to_non_members: post.open_to_non_members,
       created_at: post.created_at,
-      saved_at: plain.created_at,
       club_id: post.club.id,
       club_name: post.club.name,
       club_slug: post.club.slug,

@@ -12,7 +12,6 @@ function formatClub(clubInstance, { includeReps = false } = {}) {
     campus_slug: plain.campus?.slug ?? null,
     instagram_url: plain.instagram_url,
     whatsapp_url: plain.whatsapp_url,
-    logo_path: plain.logo_path,
     is_active: plain.is_active,
   };
 
@@ -65,7 +64,7 @@ export async function findPublicClubBySlug(slug) {
 }
 
 /** Look up a single club with its assigned representatives for admin views. */
-export async function findClubByIdAdmin(id) {
+async function findClubByIdAdmin(id) {
   const club = await Club.findByPk(id, {
     include: [
       {

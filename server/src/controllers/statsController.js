@@ -29,10 +29,10 @@ function getVisitorId(req, res) {
 }
 
 /**
- * GET /api/visits/ping — the footer calls this when the site opens and every 30 seconds.
+ * GET /api/visits/ping — useSiteStats (in App.jsx) calls this when the site opens and every 30 seconds.
  * 1. Counts a visit if this IP was not counted in the last 2 hours.
  * 2. Marks this browser as online.
- * 3. Returns the numbers the footer shows.
+ * 3. Returns the numbers the footer and the Admin Console show.
  */
 export async function pingVisit(req, res) {
   try {
@@ -44,27 +44,11 @@ export async function pingVisit(req, res) {
     res.set('Cache-Control', 'no-store');
     return res.json({
       totalVisits: totals.total_visits,
+      todayVisits: totals.today_visits, // shown on the Admin Console
       onlineUsers: getOnlineCount(),
     });
   } catch (err) {
     console.error('Visit ping failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load site stats' });
-  }
-}
-
-/** Admin-only analytics endpoint returning total visits, today's visits, and online users. */
-export async function getAdminStats(req, res) {
-  try {
-    const totals = await getVisitTotals();
-
-    res.set('Cache-Control', 'no-store');
-    return res.json({
-      totalVisits: totals.total_visits,
-      todayVisits: totals.today_visits,
-      onlineUsers: getOnlineCount(),
-    });
-  } catch (err) {
-    console.error('Load admin stats failed:', err.message);
     return res.status(500).json({ error: 'Failed to load site stats' });
   }
 }

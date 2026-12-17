@@ -19,7 +19,6 @@ import {
 } from '../middleware/validators/postValidator.js';
 import { updateUserRoleRules } from '../middleware/validators/userValidator.js';
 import { getAdminOverview } from '../controllers/accessController.js';
-import { getAdminStats } from '../controllers/statsController.js';
 import {
   addCategory,
   editCategory,
@@ -49,7 +48,6 @@ router.use(requireLogin, requireRole('admin'));
 
 // Overview & analytics
 router.get('/overview', getAdminOverview);
-router.get('/stats', getAdminStats);
 
 // Categories CRUD
 router.post(

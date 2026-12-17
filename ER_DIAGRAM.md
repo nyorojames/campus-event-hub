@@ -33,7 +33,6 @@ erDiagram
         int campus_id FK
         text instagram_url
         text whatsapp_url
-        text logo_path
         boolean is_active
         timestamptz created_at
     }

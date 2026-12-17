@@ -63,10 +63,6 @@ const Club = sequelize.define(
         },
       },
     },
-    logo_path: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
     is_active: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

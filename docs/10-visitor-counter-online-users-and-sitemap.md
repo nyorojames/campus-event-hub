@@ -6,7 +6,7 @@ Three site-wide features, built to the professor's spoken rules from class:
 2. **Online users:** How many browsers are on the site *right now* (e.g. 2 → 3 → 2 as people come and go). Logged-in and anonymous visitors both count.
 3. **Sitemap:** A styled **HTML page at `/sitemap`**, built live from the database every time it opens.
 
-Both counters are shown to everyone in the **footer**, and again in the Admin Console (`GET /api/admin/stats`, which also shows today's visits).
+Both counters are shown to everyone in the **footer**, and again in the Admin Console, which also shows today's visits. Both use the same ping: `App.jsx` passes its numbers to the footer and to `AdminView`.
 
 ---
 
@@ -32,7 +32,7 @@ Both counters are shown to everyone in the **footer**, and again in the Admin Co
 
 ### Sitemap (`/sitemap`)
 1. `sitemapService.getSitemapData()` queries PostgreSQL in parallel (`Promise.all`) for campuses, categories, **active** clubs, **published** posts of active clubs (no drafts / pending / rejected) and albums of active clubs.
-2. `sitemapController.buildSitemapGroups()` turns the rows into named groups of `{ name, path, date }` links.
+2. `sitemapController.buildSitemapGroups()` turns the rows into named groups of `{ name, path }` links.
 3. `GET /api/sitemap` → JSON groups → `client/src/views/SitemapView.jsx` renders them as a styled page at **`/sitemap`** (linked from the footer).
 4. Nothing is hard-coded: publish a new event and it appears on the page the next time it opens.
 
@@ -41,10 +41,10 @@ Both counters are shown to everyone in the **footer**, and again in the Admin Co
 ## 3. Files & Responsibilities
 - `server/src/models/VisitorIp.js` — `visitor_ips` table (`ip_hash` primary key, `last_counted_at`)
 - `server/src/services/statsService.js` — `recordVisit(ip)`, `getVisitTotals()`, `markOnline()`, `getOnlineCount()`
-- `server/src/controllers/statsController.js` — `pingVisit` (public), `getAdminStats` (admin)
-- `server/src/routes/visitRoutes.js`, `adminRoutes.js` — `/api/visits/ping`, `/api/admin/stats`
+- `server/src/controllers/statsController.js` — `pingVisit`: counts the visit, marks the browser online, returns the numbers
+- `server/src/routes/visitRoutes.js`, `adminRoutes.js` — `/api/visits/ping`
 - `server/src/services/sitemapService.js`, `controllers/sitemapController.js`, `routes/sitemapRoutes.js` — `/api/sitemap`
-- `client/src/utils/useSiteStats.js` — React hook: 30-second ping, returns `{ totalVisits, onlineUsers }`
+- `client/src/utils/useSiteStats.js` — React hook: 30-second ping, returns `{ totalVisits, todayVisits, onlineUsers }`
 - `client/src/partials/Footer.jsx` — shows **Total visits** and **Online now** (from `App.jsx`), links to `/sitemap`
 - `client/src/views/SitemapView.jsx` — the HTML sitemap page
 

@@ -1,7 +1,7 @@
 import { body, param } from 'express-validator';
 import { handleValidationErrors } from './authValidator.js';
 
-export const userIdParamRule = [
+const userIdParamRule = [
   param('userId')
     .isInt({ min: 1 })
     .withMessage('Invalid user ID')

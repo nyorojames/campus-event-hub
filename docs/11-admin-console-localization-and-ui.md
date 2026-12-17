@@ -46,7 +46,7 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 - `client/src/views/{AdminView.jsx,AdminView.css}` — Dedicated Admin layout, Overview cards, read-only `Kampüsler` tab
 - `client/src/components/admin/{UsersManager,ClubsManager,ApprovalQueue,CategoryManager}.jsx` — Admin management widgets
 - `client/src/styles/app.css` — Responsive typography, focus rings, active nav indicator, card hover animations
-- `client/src/App.jsx` — Lazy chunks for `AdminView`/`RepPanelView`, `<Route path="*">` 404 fallback
+- `client/src/App.jsx` — Routes, the admin layout switch, visitor numbers passed to `Footer` and `AdminView`, `<Route path="*">` 404 fallback
 - `server/src/services/userService.js` & `controllers/userController.js` — Role updates with the self-demotion and last-admin checks
 
 ---

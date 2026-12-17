@@ -6,14 +6,14 @@ import RepPostsList from '../components/rep/RepPostsList.jsx';
 import AlbumManager from '../components/rep/AlbumManager.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-export default function RepPanelView() {
+// role ('club_rep' or 'admin') comes from App, which already knows who is logged in
+export default function RepPanelView({ role }) {
   const { t } = useLanguage();
   const [clubs, setClubs] = useState([]);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [posts, setPosts] = useState([]);
   const [albums, setAlbums] = useState([]);
-  const [role, setRole] = useState('');
   const [editingPost, setEditingPost] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +52,6 @@ export default function RepPanelView() {
     setCategories(categoriesData.categories || []);
     setPosts(postsData.posts || []);
     setAlbums(albumsData.albums || []);
-    setRole(clubsData.role || '');
   }, []);
 
   useEffect(() => {
