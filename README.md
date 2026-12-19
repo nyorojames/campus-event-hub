@@ -17,7 +17,7 @@ psql -U postgres -c "CREATE DATABASE campus_hub;"
 
 You do **not** need to apply `schema.sql` manually: Sequelize (`sequelize.sync()`) automatically creates any missing schema tables (`CREATE TABLE IF NOT EXISTS`) when you run `npm run seed` or start the backend (`npm run dev`). (`schema.sql` remains in the repo as reference SQL DDL, and `connect-pg-simple` auto-creates the `session` table on the first login/register.)
 
-Verify that the 10 schema tables exist:
+Verify that the 11 schema tables exist:
 
 ```powershell
 psql -U postgres -d campus_hub -c "\dt"
@@ -50,7 +50,7 @@ npm test
 npm run dev
 ```
 
-`npm run seed` idempotently populates all 10 tables (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 23 events/announcements (past events plus upcoming ones 9+ days ahead, dated relative to the day you run the seed), 8 photo albums (11 real photos from `server/src/db/seed-images/` and 1 SVG placeholder; 3 albums are left empty for reps to upload into), and 6 saved events; no visit counts are seeded, so the footer counter shows only real visits). Demo login password for seeded accounts (`Samsun2026!`):
+`npm run seed` idempotently populates 9 of the 11 tables (`visits` and `visitor_ips` start empty and fill as people visit) (3 static predefined campuses, 5 categories, 6 clubs, 12 users, 6 club rep assignments, 23 events/announcements (past events plus upcoming ones 9+ days ahead, dated relative to the day you run the seed), 8 photo albums (11 real photos from `server/src/db/seed-images/` and 1 SVG placeholder; 3 albums are left empty for reps to upload into), and 6 saved events; no visit counts are seeded, so the footer counter shows only real visits). Demo login password for seeded accounts (`Samsun2026!`):
 - Admin: `admin@samsun.edu.tr`
 - Club Rep: `zeynep.kaya@samsun.edu.tr`
 - Student: `burak.sahin@samsun.edu.tr`
@@ -62,10 +62,10 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/events` (supports `?campus=<slug>&category=<slug>`), `GET /api/events/:slug`
 - `GET /api/announcements` (supports `?campus=<slug>&category=<slug>&limit=<1..50>`), `GET /api/announcements/:slug`
 - `GET /api/albums/:slug`, `GET /api/rep/albums`, `POST /api/albums`, `PATCH`/`DELETE /api/albums/:albumId`, `POST /api/albums/:albumId/photos` (`multipart/form-data`), `PATCH`/`DELETE /api/photos/:photoId`, and read-only `/uploads/*` static image serving
-- `GET /api/visits/ping` (counts the visit once per IP every 2 hours, marks the browser online, returns `{ totalVisits, onlineUsers }` for the footer), `GET /api/sitemap` (JSON for the HTML `/sitemap` page)
+- `GET /api/visits/ping` (counts the visit once per IP every 2 hours, marks the browser online, returns `{ totalVisits, todayVisits, onlineUsers }` for the footer), `GET /api/sitemap` (JSON for the HTML `/sitemap` page)
 - `GET /api/saved-events`, `POST /api/saved-events/:postId`, `DELETE /api/saved-events/:postId` (students only, login + CSRF required)
 - `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
-- `GET /api/admin/pending-count`, `/api/admin/categories`, `/api/admin/clubs`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts` (pending posts), `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
+- `GET /api/admin/pending-count`, `/api/admin/categories`, `/api/admin/clubs`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST /api/admin/clubs/:clubId/reps`, `DELETE /api/admin/clubs/:clubId/reps/:userId`, `GET /api/admin/posts` (pending posts), `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
 
 ## 4. Start the frontend (`client/`)
 
@@ -82,7 +82,7 @@ Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` reque
 ## Project structure (MVC)
 
 - `server/src/db/` — Sequelize PostgreSQL instance (`sequelize.js`), idempotent seed script (`seed.js`) and its photos (`seed-images/`)
-- `server/src/models/` — Sequelize table schemas, validations, and associations (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, and `index.js`)
+- `server/src/models/` — Sequelize table schemas, validations, and associations (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, `VisitorIp.js`, and `index.js`)
 - `server/src/services/` — Sequelize ORM data-access layer (`userService.js`, `clubRepService.js`, `campusService.js`, `categoryService.js`, `clubService.js`, `postService.js`, `albumService.js`, `statsService.js`, `sitemapService.js`, `savedEventService.js`)
 - `server/src/controllers/` — Express request/response handlers (`authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
 - `server/src/routes/` — resource-mounted Express routers (`authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`)
@@ -90,7 +90,7 @@ Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` reque
 - `server/src/utils/` — server utilities (`slugify.js` with Turkish-safe auto-slug generation for categories, clubs, posts, and albums, `dbErrors.js`)
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
 - `client/src/i18n/` — bilingual Turkish-default localization (`translations.js` dictionary, `LanguageContext.jsx` persisted `TR` / `EN` short-code context)
-- `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
+- `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`, `SitemapView.jsx`)
 - `client/src/partials/` — shared layout components (`Navbar.jsx`, `AdminBar.jsx` for admins, `Footer.jsx`)
 - `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `EventCard.jsx`, `AnnouncementCard.jsx`, `ClubSocialLinks.jsx`, `FilterBar.jsx`, `SaveEventButton.jsx`, `admin/CategoryManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)

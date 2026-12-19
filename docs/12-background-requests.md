@@ -12,7 +12,7 @@ Every page talks to the server with **background requests**: `apiFetch()` sends 
 | What changes | The whole page | Only part of it (a message, a list, a window) |
 | Where you see it | The address bar | DevTools → Network → Fetch/XHR |
 
-**Rule of thumb:** something you would bookmark, share or return to with Back is a *page* and gets its own address (`/events/12`, `/admin/users`). An *action* (approve, save, delete) is a background request, because repeating it with Back or a refresh would be wrong.
+**Rule of thumb:** something you would bookmark, share or return to with Back is a *page* and gets its own address (`/events/ballica-bahar-hackathonu-2026`, `/admin/users`). An *action* (approve, save, delete) is a background request, because repeating it with Back or a refresh would be wrong.
 
 ---
 

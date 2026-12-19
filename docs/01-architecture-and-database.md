@@ -14,13 +14,13 @@ Backend files follow strict **MVC + Service** separation:
 1. The browser requests `/api/events` on `http://localhost:5173`.
 2. `client/vite.config.js` proxies `/api/*` and `/uploads/*` to `http://localhost:3000` (same origin in the browser, avoiding CORS issues for cookies and CSRF).
 3. `server/src/index.js` runs core middleware (`helmet`, `express.json({ limit: '100kb' })`, `cookieParser`, `sessionMiddleware`, `doubleCsrfProtection`) and dispatches `/api/events` to `eventRoutes.js`.
-4. `eventValidator.js` validates query parameters (`campus`, `category`) before the controller runs.
-5. `postController.js` calls `postService.js`, which queries Sequelize models (`Post`, `Club`, `Campus`, `Category`, `User`) backed by PostgreSQL.
+4. `listPublicEvents` in `postController.js` cleans the `campus` and `category` query values with `cleanSlug` (`server/src/utils/slugify.js`): trimmed and lower-cased, and an empty value becomes `null` (no filter).
+5. The controller calls `findUpcomingPublishedEvents` in `postService.js`, which queries Sequelize models (`Post`, `Club`, `Campus`, `Category`, `User`) backed by PostgreSQL.
 6. The controller returns JSON (`{ events: [...] }`), and React renders the event cards.
 
 ---
 
-## 3. Database Schema (10 App Tables + `session`)
+## 3. Database Schema (11 App Tables + `session`)
 
 All tables are defined in `server/src/models/*.js` (and mirrored in `schema.sql`), wired in `server/src/models/index.js`, and created automatically if missing via `await sequelize.sync()` on both server startup and `npm run seed`.
 
@@ -54,7 +54,7 @@ Defined in both `schema.sql` and Sequelize models:
 ## 4. Files & Responsibilities
 - `server/src/index.js` — Express app entry point, middleware order, `/uploads` static mount, resource routers, JSON 404 & global error fallback
 - `server/src/db/sequelize.js` — Sequelize PostgreSQL connection using `DATABASE_URL`
-- `server/src/db/seed.js` — Idempotent (`findOrCreate`) seed script populating all 10 tables plus gallery images in `server/uploads/seed/` (real photos copied from `server/src/db/seed-images/`, credited in `CREDITS.md` there, and one generated SVG placeholder). Event dates are relative to the day the seed runs: past events use negative offsets, and upcoming published events start 9 or more days later
+- `server/src/db/seed.js` — Idempotent (`findOrCreate`) seed script populating 9 of the 11 tables (`visits` and `visitor_ips` start empty and fill as people visit) plus gallery images in `server/uploads/seed/` (real photos copied from `server/src/db/seed-images/`, credited in `CREDITS.md` there, and one generated SVG placeholder). Event dates are relative to the day the seed runs: past events use negative offsets, and upcoming published events start 9 or more days later
 - `server/src/models/*.js` — Model definitions, Sequelize validations, indexes, and `index.js` associations
 - `server/src/services/*.js` — Reusable Sequelize queries (no `req`/`res`)
 - `server/src/utils/dbErrors.js` — Recognises Sequelize errors by name (unique → `409`, foreign key / `RESTRICT` → `400`/`409`, validation → `400`)

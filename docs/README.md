@@ -40,7 +40,7 @@ Express 5 Server (http://localhost:3000 — server/src/index.js)
   ├─ routes/*.js        (resource prefixes + auth/role/ownership/validation middleware)
   ├─ controllers/*.js   (HTTP status, JSON responses, bcrypt/session handling, dbErrors mapping)
   ├─ services/*.js      (Sequelize ORM queries)
-  └─ models/*.js        (10 PostgreSQL table schemas, validations, and associations)
+  └─ models/*.js        (11 PostgreSQL table schemas, validations, and associations)
   ▼
 PostgreSQL (campus_hub)
 ```
@@ -49,7 +49,7 @@ PostgreSQL (campus_hub)
 
 ## Seeded Demo Credentials
 
-Run `npm run seed` inside `server/` to populate all 10 tables idempotently (password for all demo accounts: **`Samsun2026!`**):
+Run `npm run seed` inside `server/` to populate 9 of the 11 tables idempotently (`visits` and `visitor_ips` start empty). Password for all demo accounts: **`Samsun2026!`**
 
 | Role | Name | Email |
 | --- | --- | --- |

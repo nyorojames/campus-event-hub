@@ -50,7 +50,7 @@ Used on post mutations (`/api/posts`) and gallery mutations (`/api/albums`, `/ap
 
 ## 4. Files & Responsibilities
 - `server/src/middleware/authMiddleware.js` — `requireLogin`, `requireRole`, `requireClubOwnership`, and all 5 `getClubIdFrom*` resolvers
-- `server/src/services/clubRepService.js` — Sequelize lookups (`isClubRep`, `findPostClubId`, `findAlbumClubId`, `findPhotoClubId`, `findClubsForRep`)
+- `server/src/services/clubRepService.js` — Sequelize lookups (`isClubRep`, `findPostClubId`, `findAlbumClubId`, `findPhotoClubId`, `findClubsByRep`)
 - `server/src/routes/adminRoutes.js` — Enforces `requireLogin, requireRole('admin')` across `/api/admin/*`
 - `server/src/routes/repRoutes.js` — Enforces `requireLogin, requireRole('club_rep')` across `/api/rep/*`
 - `server/src/routes/postRoutes.js`, `albumRoutes.js`, `photoRoutes.js` — Enforces `requireClubOwnership(...)` per route

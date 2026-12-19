@@ -1,6 +1,6 @@
 # Oral Exam Quick-Reference (`QA_PREP.md`)
 
-Concise **Soru-Cevap** study sheet for 13 likely oral-exam questions.
+Concise **Soru-Cevap** study sheet for 15 likely oral-exam questions.
 For deep feature-by-feature walkthroughs, file lists, and database tables, see **[`docs/README.md`](docs/README.md)**.
 
 ---
@@ -35,7 +35,7 @@ For deep feature-by-feature walkthroughs, file lists, and database tables, see *
 
 ### 6. How do you stop a rep from editing another club's posts?
 - Every protected post/album/photo route runs `requireLogin` → `requireClubOwnership(resolver)` (`server/src/middleware/authMiddleware.js`).
-- `getClubIdFromPostParam` ignores any `clubId` in `req.body` and queries PostgreSQL (`findPostClubId`) for the post's real club. Admins pass; a `club_rep` must have a `(req.user.id, clubId)` row in `club_reps`, or Express returns `403`.
+- `getClubIdFromPostParam` ignores any `clubId` in `req.body` and queries PostgreSQL (`findPostClubId`) for the post's real club. Students and admins get `403` (admins approve content, they don't create it); a `club_rep` must have a `(req.user.id, clubId)` row in `club_reps`, or Express returns `403`.
 - **Deep dive:** [`docs/03-authorization-roles-and-ownership.md`](docs/03-authorization-roles-and-ownership.md)
 
 ### 7. Why is hiding a button in React not enough?
@@ -44,13 +44,13 @@ For deep feature-by-feature walkthroughs, file lists, and database tables, see *
 
 ### 8. How does the post approval flow work, and who can do each step?
 - **Flow:** `draft → pending → published` or `rejected` (storing `reviewed_by` + `rejection_reason`), and `published --(edit)--> pending`.
-- **Permissions:** Owning `club_rep` or `admin` can create/save drafts (`POST /api/posts`), edit (`PUT /api/posts/:postId`), and submit (`POST /api/posts/:postId/submit`). Only **`admin`** (`requireRole('admin')` on `/api/admin/posts/:postId/approve` and `/reject`) can publish or reject pending posts.
+- **Permissions:** Only the owning `club_rep` can create/save drafts (`POST /api/posts`), edit (`PUT /api/posts/:postId`), and submit (`POST /api/posts/:postId/submit`); `requireClubOwnership` answers `403` to students and admins. Only **`admin`** (`requireRole('admin')` on `/api/admin/posts/:postId/approve` and `/reject`) can publish or reject pending posts.
 - **Deep dive:** [`docs/06-events-announcements-and-approval.md`](docs/06-events-announcements-and-approval.md)
 
 ### 9. How do you count visitors and online users, and how accurate is it?
-- **Visitors (IP check):** `useSiteStats()` (called in `App.jsx`, so every page including the Admin Console) calls `GET /api/visits/ping` on open and every 30 s. `statsService.recordVisit(req.ip)` looks up the hashed IP with `VisitorIp.findByPk`. If it was counted less than 2 hours ago (a refresh), it stops. Otherwise it saves the new time (`upsert`) and adds one to today's row in `visits` (`findOrCreate` + `increment`). IPs are stored as SHA-256 hashes.
+- **Visitors (IP check):** `useSiteStats()` (called in `App.jsx`, so on every page) calls `GET /api/visits/ping` on open and every 30 s. `statsService.recordVisit(req.ip)` looks up the hashed IP with `VisitorIp.findByPk`. If it was counted less than 2 hours ago (a refresh), it stops. Otherwise it saves the new time (`upsert`) and adds one to today's row in `visits` (`findOrCreate` + `increment`). IPs are stored as SHA-256 hashes.
 - **Online users:** each browser gets a random `campus_hub_vid` cookie; every ping puts it in a `Map` with the time. `getOnlineCount()` counts entries seen in the last 90 s. A cookie ID, not the IP, because the whole campus Wi-Fi shares one IP.
-- **Where shown:** footer on every page (Total visits, Online now) and the Admin Console.
+- **Where shown:** only in the footer on every page (Toplam ziyaret, Bugünkü ziyaret, Şu an çevrimiçi). The ping returns `{ totalVisits, todayVisits, onlineUsers }`.
 - **Limits:** people sharing an IP within 2 hours count as one visit; a closed tab stays "online" up to 90 s; a server restart empties the online list until the next pings.
 - **Deep dive:** [`docs/10-visitor-counter-online-users-and-sitemap.md`](docs/10-visitor-counter-online-users-and-sitemap.md)
 
