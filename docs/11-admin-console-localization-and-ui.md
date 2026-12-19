@@ -1,14 +1,27 @@
-# 11 — Admin Console, Localization & UI Design
+# 11 — Admin Pages, Localization & UI Design
 
 ## 1. Overview (What & Why)
 The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish focused on clarity, mobile responsiveness, and Turkish-first usability:
-- **Separate Admin Console (`/admin`):** Switches out of the public `Navbar`/`Footer` shell into a dedicated dark-sidebar workspace (`AdminView.jsx` + `AdminView.css`).
+- **No separate admin console:** An admin uses the normal site (same `Navbar` and `Footer` as everyone). Under the navbar, admins get a second bar (`AdminBar.jsx`) with all their pages, so every page is one click away from anywhere on the site.
 - **Turkish-First Bilingual UI (`TR` / `EN`):** Plain React Context (`LanguageContext.jsx`) + `{ tr, en }` dictionary (`translations.js`)—no heavy external i18n dependency.
-- **Admin UX:** Plain dropdowns (`<Form.Select>`) for assigning clubs and reps, contextual role action buttons, collapsible forms, and read-only predefined campuses.
+- **Only what the admin acts on:** no count cards, no slugs, and no read-only campus table. The approval queue shows pending posts only.
 
 ---
 
-## 2. Admin Console Features & Safeguards
+## 2. Admin Pages & Safeguards
+
+### The admin bar (`client/src/partials/AdminBar.jsx`)
+| Link | Route | What the admin does there |
+| --- | --- | --- |
+| Onay Kuyruğu (yellow number) | `/admin/approval` | Approve or reject pending posts |
+| Etkinlik & Duyurular | `/rep` | Create and edit posts and albums for any club (the same panel reps use) |
+| Kulüpler & Temsilciler | `/admin/clubs` | Add, edit, hide and delete clubs; assign and remove reps |
+| Kullanıcılar | `/admin/users` | Search users and change their role |
+| Kategoriler | `/admin/categories` | Add, rename and delete categories |
+
+- `/admin` simply redirects to `/admin/approval`.
+- The yellow number comes from `GET /api/admin/pending-count`. `App.jsx` asks for it whenever the admin opens a page, and `ApprovalQueue` asks again right after an approve or reject.
+- Every `/admin/...` route is wrapped in `<ProtectedRoute allowedRoles={["admin"]}>`, and every `/api/admin` route uses `requireLogin, requireRole('admin')`.
 
 ### Last-Admin & Self-Demotion Protection (`userService.updateUserRoleByAdmin`)
 `PATCH /api/admin/users/:userId/role` checks three things in order:
@@ -16,42 +29,40 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 2. Loads the target with `User.findByPk` (`404` if missing). If the target is an admin being demoted, `User.count({ where: { role: 'admin' } })` must be more than 1, otherwise `409` (the last admin cannot be removed).
 3. Saves the new role; when it is `'student'`, removes all their `ClubRep` rows (`ClubRep.destroy`), then returns the user with their clubs (`target.getClubs()`).
 
-### Contextual Role Buttons & Dropdowns
-- **`UsersManager.jsx` (`Kullanıcılar & Roller`):**
-  - New accounts always register as `'student'`, so student rows never show a redundant "Assign Student" selector—they display an `Öğrenci` badge and **`Yönetici Yap`** (`Make Admin`), while assigning any club automatically promotes them to `club_rep`.
-  - `club_rep` rows show **`Yönetici Yap`** and **`Öğrenciye Döndür`** (`Return to Student`); non-self `admin` rows show **`Öğrenciye Döndür`**.
-  - Includes live user search (name/email), role filter pills, and a **`<Form.Select>`** dropdown listing the clubs to assign.
-- **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):**
-  - A list of all clubs, collapsible **Yeni Kulüp Ekle** form, 1-click campus pill selector, and a **`<Form.Select>`** dropdown listing users (name, email, role) when assigning reps.
+### Users and clubs
+- **`UsersManager.jsx` (`Kullanıcılar`):** search by name/email, role filter buttons, and role buttons: students and reps get **`Yönetici Yap`**; reps and other admins get **`Öğrenciye Döndür`**. The clubs a rep manages are listed as plain text.
+- **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):** the only place reps are assigned. Each club card has a user dropdown and **Temsilci ata**; assigning a student promotes them to `club_rep` (said once above the list).
 
 ---
 
 ## 3. Turkish-First Localization (`TR` / `EN`)
 - **`client/src/i18n/LanguageContext.jsx`:**
   - Defaults to `'tr'` (`localStorage` key `'campus_hub_lang'`), syncs `document.documentElement.lang` (`tr` / `en`) and `document.title`, and provides `{ lang, locale, setLang, toggleLang, t }`.
-  - Language toggle buttons in both `Navbar.jsx` and `AdminView.jsx` show the active short code (**`TR`** or **`EN`**) and switch immediately on click.
+  - The language button in `Navbar.jsx` shows the active short code (**`TR`** or **`EN`**) and switches immediately on click.
   - Internal backend enums (`role`, `status`, `type`) remain English cleanly in API traffic and translate only at display time.
 
 ---
 
 ## 4. Responsive Layout & Performance
 - **Navbar (`Navbar.jsx`, `app.css`):** `<BootstrapNavbar expand="md">` collapses below `768px`, auto-closes on navigation, marks active links with `aria-current="page"` (left border on mobile, underline on desktop), and provides a `"Skip to main content"` accessibility link.
-- **Mobile grids & overflow (`app.css`, `AdminView.css`):** Cards scale `1 → 2 → 3` columns (`xs={1} md={2} lg={3}`); `.card-title, .card-text { overflow-wrap: anywhere; }` prevents long Turkish titles/URLs from stretching 375px viewports; Admin Console moves from a horizontal nav strip to a fixed `250px` sidebar at `lg` (`992px+`) with `.admin-console-main { min-width: 0; overflow-x: clip; }`.
+- **Admin bar (`.admin-bar` in `app.css`):** a light strip whose links wrap onto a second line on small screens; the open page is underlined in blue.
+- **Mobile grids & overflow (`app.css`):** Cards scale `1 → 2 → 3` columns (`xs={1} md={2} lg={3}`); `.card-title, .card-text { overflow-wrap: anywhere; }` prevents long Turkish titles/URLs from stretching 375px viewports.
 - **Images:** gallery photos use `loading="lazy"`, so the browser downloads them only when they scroll into view.
 
 ---
 
 ## 5. Files & Responsibilities
 - `client/src/i18n/{translations.js,LanguageContext.jsx}` — Turkish-first `{ tr, en }` dictionary and Context hook
-- `client/src/views/{AdminView.jsx,AdminView.css}` — Dedicated Admin layout, Overview cards, read-only `Kampüsler` tab
-- `client/src/components/admin/{UsersManager,ClubsManager,ApprovalQueue,CategoryManager}.jsx` — Admin management widgets
-- `client/src/styles/app.css` — Responsive typography, focus rings, active nav indicator, card hover animations
-- `client/src/App.jsx` — Routes, the admin layout switch, visitor numbers passed to `Footer` and `AdminView`, `<Route path="*">` 404 fallback
+- `client/src/partials/AdminBar.jsx` — The admin bar under the navbar (admins only)
+- `client/src/views/AdminView.jsx` — The four admin pages (`section` prop), loads clubs, users, campuses and categories
+- `client/src/components/admin/{ApprovalQueue,ClubsManager,UsersManager,CategoryManager}.jsx` — One component per admin page
+- `client/src/styles/app.css` — Responsive typography, focus rings, active nav indicator, admin bar, card hover animations
+- `client/src/App.jsx` — Routes (including `/admin/...`), the pending count for the admin bar, `<Route path="*">` 404 fallback
 - `server/src/services/userService.js` & `controllers/userController.js` — Role updates with the self-demotion and last-admin checks
 
 ---
 
 ## 6. 60-Second Oral-Exam Summary
+- **No separate admin layout:** admins see the normal site plus an admin bar with five links; each admin page is an ordinary route protected by `ProtectedRoute` on the client and `requireRole('admin')` on the server.
 - **The last admin cannot be demoted:** `updateUserRoleByAdmin` counts the admins with `User.count` and answers `409` if the target is the only one; admins also cannot demote themselves (`400`).
 - **Turkish-first i18n uses one tiny React Context + dictionary (`TR` / `EN`)** while backend API contracts stay clean English enums.
-- **Bootstrap handles responsive breakpoints** (`md` navbar, `lg` admin sidebar); all pages are imported normally in `App.jsx`.

@@ -35,6 +35,10 @@ export default function Footer({ stats }) {
               <dd>{stats ? formatNumber(stats.totalVisits) : '—'}</dd>
             </div>
             <div>
+              <dt>{t('footer.todayVisits')}</dt>
+              <dd>{stats ? formatNumber(stats.todayVisits) : '—'}</dd>
+            </div>
+            <div>
               <dt>
                 <span className="online-dot" aria-hidden="true" />
                 {t('footer.onlineNow')}

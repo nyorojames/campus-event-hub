@@ -36,7 +36,8 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 | `/api/posts` | `POST` | `requireClubOwnership(getClubIdFromBody)` | Create post as `draft` or `pending` |
 | `/api/posts/:postId` | `PUT` | `requireClubOwnership(getClubIdFromPostParam)` | Update post; editing `published` post forces `status = 'pending'` |
 | `/api/posts/:postId/submit` | `POST` | `requireClubOwnership(getClubIdFromPostParam)` | Submit a `draft` or `rejected` post into `pending` |
-| `/api/admin/posts` | `GET` | `admin` | Moderation queue (`?status=pending\|published\|rejected\|draft\|all`) |
+| `/api/admin/posts` | `GET` | `admin` | Approval queue: pending posts, oldest first |
+| `/api/admin/pending-count` | `GET` | `admin` | `{ count }` of pending posts, the number on the admin bar |
 | `/api/admin/posts/:postId/approve` | `POST` | `admin` | Transition `pending → published` and set `reviewed_by` |
 | `/api/admin/posts/:postId/reject` | `POST` | `admin` | Transition `pending → rejected`, save `rejection_reason` + `reviewed_by` |
 

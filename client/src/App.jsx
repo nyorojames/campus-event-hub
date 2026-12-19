@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Container } from 'react-bootstrap';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './partials/Navbar.jsx';
 import Footer from './partials/Footer.jsx';
 import HomeView from './views/HomeView.jsx';
@@ -29,7 +29,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   // IDs of the events this user saved (a Set, so .has(id) is quick)
   const [savedEventIds, setSavedEventIds] = useState(() => new Set());
-  // Visitor numbers for the footer and the Admin Console (pings every 30 seconds)
+  // Visitor numbers for the footer (pings every 30 seconds)
   const siteStats = useSiteStats();
 
   useEffect(() => {
@@ -124,13 +124,35 @@ export default function App() {
     }
   }
 
-  // The admin console has its own full-screen layout (no navbar or footer)
+  // Number of posts waiting for approval, shown on the admin bar (admins only)
+  const [pendingCount, setPendingCount] = useState(0);
   const location = useLocation();
-  const useAdminLayout =
-    location.pathname.startsWith('/admin') && user?.role === 'admin';
 
-  if (useAdminLayout) {
-    return <AdminView user={user} siteStats={siteStats} onLogout={handleLogout} />;
+  const loadPendingCount = useCallback(async () => {
+    if (user?.role !== 'admin') return;
+    try {
+      const res = await apiFetch('/api/admin/pending-count');
+      if (res.ok) {
+        const data = await res.json();
+        setPendingCount(data.count);
+      }
+    } catch {
+      // Failed: keep the old number
+    }
+  }, [user]);
+
+  // Refresh the number whenever the admin opens another page
+  useEffect(() => {
+    loadPendingCount();
+  }, [loadPendingCount, location.pathname]);
+
+  // The 4 admin pages share the same guard (admins only)
+  function adminPage(section) {
+    return (
+      <ProtectedRoute user={user} authLoading={authLoading} allowedRoles={["admin"]}>
+        <AdminView section={section} user={user} onPendingChange={loadPendingCount} />
+      </ProtectedRoute>
+    );
   }
 
   return (
@@ -139,6 +161,7 @@ export default function App() {
         user={user} // null = visitor, or { name, role, ... }
         authLoading={authLoading} // true while App asks /api/me "who am I?"
         savedCount={savedEventIds.size} // the Set's .size = number saved
+        pendingCount={pendingCount} // posts waiting for approval (admin bar)
         onLogout={handleLogout}
       />
 
@@ -220,18 +243,12 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute
-                user={user}
-                authLoading={authLoading}
-                allowedRoles={["admin"]}
-              >
-                <AdminView user={user} siteStats={siteStats} onLogout={handleLogout} />
-              </ProtectedRoute>
-            }
-          />
+          {/* Admin pages (linked from the admin bar); /admin opens the approval queue */}
+          <Route path="/admin" element={<Navigate to="/admin/approval" replace />} />
+          <Route path="/admin/approval" element={adminPage("approval")} />
+          <Route path="/admin/clubs" element={adminPage("clubs")} />
+          <Route path="/admin/users" element={adminPage("users")} />
+          <Route path="/admin/categories" element={adminPage("categories")} />
           {/* Any other URL: "page not found" */}
           <Route
             path="*"

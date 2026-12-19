@@ -61,7 +61,7 @@ Used on post mutations (`/api/posts`) and gallery mutations (`/api/albums`, `/ap
 ---
 
 ## 5. Security, Validation & Edge Cases
-- **Why isn't hiding buttons in React enough?** Anyone can open `/admin` directly in the URL bar or send `fetch('/api/admin/overview')` or `curl` without touching React. Only Express middleware protects data and mutations.
+- **Why isn't hiding buttons in React enough?** Anyone can open `/admin/users` directly in the URL bar or send `fetch('/api/admin/users')` or `curl` without touching React. Only Express middleware protects data and mutations.
 - **Spoofed `clubId` prevention:** When editing a post, `getClubIdFromPostParam` always looks up `posts.club_id` in PostgreSQL rather than trusting `req.body.clubId`.
 - **Deleted user protection:** Because `requireLogin` re-queries `users` on every protected request, deleting or demoting an account takes effect immediately.
 

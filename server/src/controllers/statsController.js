@@ -43,7 +43,7 @@ export async function pingVisit(req, res) {
     res.set('Cache-Control', 'no-store');
     return res.json({
       totalVisits: totals.total_visits,
-      todayVisits: totals.today_visits, // shown on the Admin Console
+      todayVisits: totals.today_visits, // shown in the footer
       onlineUsers: getOnlineCount(),
     });
   } catch (err) {

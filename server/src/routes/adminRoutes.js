@@ -13,12 +13,10 @@ import {
   removeRepParamRules,
 } from '../middleware/validators/clubValidator.js';
 import {
-  adminPostListRules,
   postIdParamRule,
   rejectPostRules,
 } from '../middleware/validators/postValidator.js';
 import { updateUserRoleRules } from '../middleware/validators/userValidator.js';
-import { getAdminOverview } from '../controllers/accessController.js';
 import {
   addCategory,
   editCategory,
@@ -35,7 +33,8 @@ import {
   removeClubRep,
 } from '../controllers/clubController.js';
 import {
-  listAdminPosts,
+  listPendingPosts,
+  getPendingCount,
   approvePostHandler,
   rejectPostHandler,
 } from '../controllers/postController.js';
@@ -43,13 +42,12 @@ import { changeUserRole } from '../controllers/userController.js';
 
 const router = Router();
 
-// Mounted at /api/admin in index.js — all routes require authenticated admin
+// Mounted at /api/admin in index.js. Every route here: logged in + admin.
 router.use(requireLogin, requireRole('admin'));
 
-// Overview & analytics
-router.get('/overview', getAdminOverview);
+// How many posts wait for approval (the number on the admin bar)
+router.get('/pending-count', getPendingCount);
 
-// Categories CRUD
 // Add, rename and delete categories
 router.post(
   '/categories',
@@ -71,7 +69,6 @@ router.delete(
   removeCategory
 );
 
-// Clubs & Rep assignment
 // All clubs, including hidden ones, with their reps
 router.get('/clubs', listAdminClubs);
 // Add, edit, hide/show and delete clubs
@@ -100,7 +97,6 @@ router.delete(
   removeClubRep
 );
 
-// Users & role management
 // List users and change a user's role
 router.get('/users', listAdminUsers);
 router.patch(
@@ -110,9 +106,8 @@ router.patch(
   changeUserRole
 );
 
-// Post moderation queue
-// The approval queue: list, approve, reject
-router.get('/posts', adminPostListRules, handleValidationErrors, listAdminPosts);
+// The approval queue: list pending posts, approve, reject
+router.get('/posts', listPendingPosts);
 router.post(
   '/posts/:postId/approve',
   postIdParamRule,

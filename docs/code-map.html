@@ -266,7 +266,7 @@ const J = [
   skip:{role:'requireClubOwnership already turns students away with 403.'},
   say:'The rep panel posts the form to /api/posts. The ownership middleware checks the club_reps table, so a rep can only post for their own club. The validator refuses status published, so every post has to wait for an admin.'},
  {id:'approve',t:'Admin approves a post',m:'POST',u:'/api/admin/posts/:postId/approve',who:'Admins only.',ret:'{ post } now published, or 409 if it was not pending.',
-  s:{view:['ApprovalQueue in the admin console lists pending posts oldest first.','client/src/components/admin/ApprovalQueue.jsx'],
+  s:{view:['ApprovalQueue (/admin/approval, from the admin bar) lists pending posts oldest first.','client/src/components/admin/ApprovalQueue.jsx'],
    api:['A POST: apiFetch adds the X-CSRF-Token header.'],
    proxy:['Forwards the request to Express on port 3000.'],
    helmet:['Adds security headers to the response.'],
@@ -342,7 +342,7 @@ const MM = [
   ['Visitor counter','server/src/services/statsService.js','One count per IP every 2 hours; refreshing never adds to it.'],
   ['Online users','server/src/services/statsService.js','Browsers (cookie ID) that pinged in the last 90 seconds, kept in memory.'],
   ['Saved events','server/src/services/savedEventService.js','Bookmarks. The (user_id, post_id) key blocks duplicates.'],
-  ['Admin console','client/src/views/AdminView.jsx','Approval queue, users and roles, clubs, categories and stats.']]}
+  ['Admin pages','client/src/views/AdminView.jsx','Approval queue, clubs and reps, users and categories, linked from AdminBar.jsx.']]}
 ];
 const STEPS = [
  {t:'Two programs, one proxy',g:'See that React and Express are separate programs, joined only by HTTP.',f:['client/vite.config.js','client/src/main.jsx','server/src/index.js'],d:'docs/01',look:'The proxy entries in vite.config.js, and app.listen at the bottom of index.js.',q:'You open localhost:5173/events/x. Which program answers, and what happens to /api/events/x?',a:'Vite serves the React app, and React Router shows EventDetailView. That view fetches /api/events/x, which Vite\'s proxy forwards to Express on port 3000. Express answers with JSON.'},

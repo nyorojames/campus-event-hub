@@ -1,7 +1,8 @@
 import {
   approvePost,
+  countPendingPosts,
   createPost,
-  findAdminPosts,
+  findPendingPosts,
   findPostById,
   findPostsForRep,
   findPublishedAnnouncementBySlug,
@@ -157,16 +158,25 @@ export async function submitPostForApproval(req, res) {
   }
 }
 
-// GET /api/admin/posts — the approval queue (pending posts unless ?status= says otherwise)
-export async function listAdminPosts(req, res) {
-  const status = req.query.status || 'pending';
-
+// GET /api/admin/posts — the approval queue (pending posts only)
+export async function listPendingPosts(req, res) {
   try {
-    const posts = await findAdminPosts({ status });
+    const posts = await findPendingPosts();
     return res.json({ posts });
   } catch (err) {
-    console.error('List admin posts failed:', err.message);
+    console.error('List pending posts failed:', err.message);
     return res.status(500).json({ error: 'Failed to load approval queue' });
+  }
+}
+
+// GET /api/admin/pending-count — the number on the admin bar
+export async function getPendingCount(req, res) {
+  try {
+    const count = await countPendingPosts();
+    return res.json({ count });
+  } catch (err) {
+    console.error('Count pending posts failed:', err.message);
+    return res.status(500).json({ error: 'Failed to count pending posts' });
   }
 }
 

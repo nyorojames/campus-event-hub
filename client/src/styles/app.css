@@ -93,6 +93,30 @@ h3,
   box-shadow: 0 2px 12px rgba(20, 33, 61, 0.25);
 }
 
+/* Admin bar: second row under the navbar, only for admins (partials/AdminBar.jsx) */
+.admin-bar {
+  background: #e8edf8;
+  border-bottom: 1px solid #d3dbef;
+}
+
+.admin-bar .nav-link {
+  color: var(--hub-navy);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 3px solid transparent;
+}
+
+.admin-bar .nav-link:hover {
+  color: var(--hub-blue);
+}
+
+/* The page that is open now */
+.admin-bar .nav-link.active {
+  color: var(--hub-blue);
+  border-bottom-color: var(--hub-blue);
+}
+
 .site-navbar .navbar-brand {
   display: flex;
   align-items: center;

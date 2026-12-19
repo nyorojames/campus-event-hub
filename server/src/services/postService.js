@@ -208,26 +208,22 @@ export async function findPostsForRep({ userId, isAdmin }) {
   return posts.map(formatPostWithMeta);
 }
 
-// Posts for the approval queue (oldest pending first)
-export async function findAdminPosts({ status = 'pending' } = {}) {
-  const where = status === 'all' ? {} : { status };
-  const order =
-    status === 'pending'
-      ? [
-          ['created_at', 'ASC'],
-          ['id', 'ASC'],
-        ]
-      : [
-          ['created_at', 'DESC'],
-          ['id', 'DESC'],
-        ];
-
+// The approval queue: pending posts, oldest first
+export async function findPendingPosts() {
   const posts = await Post.findAll({
-    where,
+    where: { status: 'pending' },
     include: buildMetaIncludes(),
-    order,
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
   });
   return posts.map(formatPostWithMeta);
+}
+
+// How many posts are waiting for approval (the number on the admin bar)
+export async function countPendingPosts() {
+  return Post.count({ where: { status: 'pending' } });
 }
 
 // Edit a post (club, author and slug never change)

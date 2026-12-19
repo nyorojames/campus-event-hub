@@ -187,7 +187,6 @@ export default function CategoryManager({ items, onChanged }) {
           <thead className="table-light">
             <tr>
               <th scope="col">{t('common.name')}</th>
-              <th scope="col">{t('common.slug')}</th>
               <th scope="col" className="text-end">
                 {t('common.actions')}
               </th>
@@ -196,7 +195,7 @@ export default function CategoryManager({ items, onChanged }) {
           <tbody>
             {items.length === 0 && (
               <tr>
-                <td colSpan={3} className="text-center text-muted py-3">
+                <td colSpan={2} className="text-center text-muted py-3">
                   {t('admin.structure.category.empty')}
                 </td>
               </tr>
@@ -206,9 +205,6 @@ export default function CategoryManager({ items, onChanged }) {
                 <th scope="row" className="fw-semibold">
                   {item.name}
                 </th>
-                <td>
-                  <code>{item.slug}</code>
-                </td>
                 <td className="text-end text-nowrap">
                   <Button
                     type="button"

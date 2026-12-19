@@ -102,7 +102,10 @@ export default function RepPanelView({ role }) {
 
   return (
     <div>
-      <h1 className="mb-2">{t('rep.title')}</h1>
+      {/* Admins reach this page from the admin bar, so it uses the same name there */}
+      <h1 className="mb-2">
+        {role === 'admin' ? t('admin.nav.posts') : t('rep.title')}
+      </h1>
       <p className="text-muted mb-4">
         {role === 'admin' ? t('rep.adminSubtitle') : t('rep.repSubtitle')}
       </p>
@@ -127,25 +130,25 @@ export default function RepPanelView({ role }) {
 
       {!loading && !error && clubs.length > 0 && (
         <>
-          <ListGroup>
-            {clubs.map((club) => (
-              <ListGroup.Item
-                key={club.id}
-                className="d-flex justify-content-between align-items-center"
-              >
-                <div>
+          {/* A rep sees the clubs they manage (admins see all clubs on their clubs page) */}
+          {role !== 'admin' && (
+            <ListGroup className="mb-4">
+              {clubs.map((club) => (
+                <ListGroup.Item
+                  key={club.id}
+                  className="d-flex justify-content-between align-items-center"
+                >
                   <strong>{club.name}</strong>
-                  <div className="text-muted small">/{club.slug}</div>
-                </div>
-                <Badge bg={club.is_active ? 'success' : 'secondary'}>
-                  {club.is_active ? t('status.active') : t('status.inactive')}
-                </Badge>
-              </ListGroup.Item>
-            ))}
-          </ListGroup>
+                  <Badge bg={club.is_active ? 'success' : 'secondary'}>
+                    {club.is_active ? t('status.active') : t('status.inactive')}
+                  </Badge>
+                </ListGroup.Item>
+              ))}
+            </ListGroup>
+          )}
 
           {/* Two tabs: Posts and Albums */}
-          <Tabs defaultActiveKey="posts" id="rep-panel-tabs" className="mt-4">
+          <Tabs defaultActiveKey="posts" id="rep-panel-tabs">
             <Tab eventKey="posts" title={t('rep.postsTab', { count: posts.length })}>
               <div className="pt-3">
                 {notice && (

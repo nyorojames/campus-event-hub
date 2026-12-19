@@ -65,7 +65,7 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/visits/ping` (counts the visit once per IP every 2 hours, marks the browser online, returns `{ totalVisits, onlineUsers }` for the footer), `GET /api/sitemap` (JSON for the HTML `/sitemap` page)
 - `GET /api/saved-events`, `POST /api/saved-events/:postId`, `DELETE /api/saved-events/:postId` (students only, login + CSRF required)
 - `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
-- `GET /api/admin/overview`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts?status=...`, `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
+- `GET /api/admin/pending-count`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts` (pending posts), `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
 
 ## 4. Start the frontend (`client/`)
 
@@ -83,7 +83,7 @@ Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` reque
 
 - `server/src/db/` — Sequelize PostgreSQL instance (`sequelize.js`), idempotent seed script (`seed.js`) and its photos (`seed-images/`)
 - `server/src/models/` — Sequelize table schemas, validations, and associations (`User.js`, `Campus.js`, `Category.js`, `Club.js`, `ClubRep.js`, `Post.js`, `Album.js`, `Photo.js`, `SavedEvent.js`, `Visit.js`, and `index.js`)
-- `server/src/services/` — Sequelize ORM data-access layer (`userService.js`, `clubRepService.js`, `adminService.js`, `campusService.js`, `categoryService.js`, `clubService.js`, `postService.js`, `albumService.js`, `statsService.js`, `sitemapService.js`, `savedEventService.js`)
+- `server/src/services/` — Sequelize ORM data-access layer (`userService.js`, `clubRepService.js`, `campusService.js`, `categoryService.js`, `clubService.js`, `postService.js`, `albumService.js`, `statsService.js`, `sitemapService.js`, `savedEventService.js`)
 - `server/src/controllers/` — Express request/response handlers (`authController.js`, `accessController.js`, `csrfController.js`, `campusController.js`, `categoryController.js`, `clubController.js`, `postController.js`, `albumController.js`, `statsController.js`, `sitemapController.js`, `savedEventController.js`, `userController.js`)
 - `server/src/routes/` — resource-mounted Express routers (`authRoutes.js`, `campusRoutes.js`, `categoryRoutes.js`, `clubRoutes.js`, `eventRoutes.js`, `announcementRoutes.js`, `postRoutes.js`, `albumRoutes.js`, `photoRoutes.js`, `savedEventRoutes.js`, `repRoutes.js`, `adminRoutes.js`, `csrfRoutes.js`, `visitRoutes.js`, `sitemapRoutes.js`)
 - `server/src/middleware/` — session store (`session.js`), role/ownership guards (`authMiddleware.js`), CSRF protection (`csrfMiddleware.js`), auth rate limiting (`rateLimitMiddleware.js`), safe photo upload handler (`uploadMiddleware.js`), and `express-validator` rules (`validators/common.js` with `handleValidationErrors` and `idParamRule`, then `authValidator.js`, `categoryValidator.js`, `clubValidator.js`, `postValidator.js`, `albumValidator.js`, `userValidator.js`)
@@ -91,7 +91,7 @@ Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` reque
 - `server/test/` — Node built-in unit tests (`slugify.test.js`)
 - `client/src/i18n/` — bilingual Turkish-default localization (`translations.js` dictionary, `LanguageContext.jsx` persisted `TR` / `EN` short-code context)
 - `client/src/views/` — React page views (`HomeView.jsx`, `EventDetailView.jsx`, `AnnouncementsView.jsx`, `AnnouncementDetailView.jsx`, `ClubsView.jsx`, `ClubDetailView.jsx`, `AlbumDetailView.jsx`, `SavedEventsView.jsx`, `LoginView.jsx`, `RegisterView.jsx`, `RepPanelView.jsx`, `AdminView.jsx`)
-- `client/src/partials/` — shared layout components (`Navbar.jsx`, `Footer.jsx`)
+- `client/src/partials/` — shared layout components (`Navbar.jsx`, `AdminBar.jsx` for admins, `Footer.jsx`)
 - `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `EventCard.jsx`, `FilterBar.jsx`, `SaveEventButton.jsx`, `admin/CategoryManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `format.js` shared date/text/status helpers, `campusBadge.js` shared campus badge mapping, `useSiteStats.js` visitor ping)

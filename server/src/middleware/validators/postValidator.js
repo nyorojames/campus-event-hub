@@ -1,4 +1,4 @@
-import { body, param, query } from 'express-validator';
+import { body, param } from 'express-validator';
 
 // Turns an empty field ("" or spaces) into null
 function emptyToNull(value) {
@@ -140,13 +140,5 @@ export const rejectPostRules = [
     .trim()
     .isLength({ min: 5, max: 500 })
     .withMessage('Rejection reason must be between 5 and 500 characters'),
-];
-
-// ?status= filter on the admin approval queue
-export const adminPostListRules = [
-  query('status')
-    .optional()
-    .isIn(['pending', 'published', 'rejected', 'draft', 'all'])
-    .withMessage('Invalid status filter'),
 ];
 

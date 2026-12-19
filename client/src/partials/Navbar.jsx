@@ -8,11 +8,13 @@ import {
 } from 'react-bootstrap';
 import { Link, NavLink } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
+import AdminBar from './AdminBar.jsx';
 
 export default function Navbar({
   user,
   authLoading,
   savedCount = 0,
+  pendingCount = 0,
   onLogout,
 }) {
   const [expanded, setExpanded] = useState(false); // is the mobile menu open?
@@ -24,7 +26,7 @@ export default function Navbar({
   }
 
   return (
-    <header className="position-relative">
+    <header className="position-relative mb-4">
       {/* Hidden link for keyboard users: Tab once to skip the menu */}
       <a
         href="#main-content"
@@ -39,7 +41,7 @@ export default function Navbar({
         expanded={expanded}
         onToggle={setExpanded}
         aria-label="Primary"
-        className="site-navbar mb-4"
+        className="site-navbar"
       >
         <Container>
           <BootstrapNavbar.Brand as={Link} to="/" onClick={closeMenu}>
@@ -87,14 +89,9 @@ export default function Navbar({
                   )}
                 </Nav.Link>
               )}
-              {user && (user.role === "club_rep" || user.role === "admin") && (
+              {user?.role === "club_rep" && (
                 <Nav.Link as={NavLink} to="/rep" onClick={closeMenu}>
                   {t("nav.rep")}
-                </Nav.Link>
-              )}
-              {user && user.role === "admin" && (
-                <Nav.Link as={NavLink} to="/admin" onClick={closeMenu}>
-                  {t("nav.admin")}
                 </Nav.Link>
               )}
             </Nav>
@@ -157,6 +154,9 @@ export default function Navbar({
           </BootstrapNavbar.Collapse>
         </Container>
       </BootstrapNavbar>
+
+      {/* Admins get a second bar with all their pages */}
+      {user?.role === "admin" && <AdminBar pendingCount={pendingCount} />}
     </header>
   );
 }

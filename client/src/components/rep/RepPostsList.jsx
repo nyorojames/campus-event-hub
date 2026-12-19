@@ -84,8 +84,7 @@ export default function RepPostsList({
                       </div>
 
                       <div className="text-muted small">
-                        <strong>{post.club_name}</strong> &middot;{' '}
-                        <code>/{post.slug}</code>
+                        <strong>{post.club_name}</strong>
                         {post.campus_name ? ` · ${post.campus_name}` : ''}
                         {post.category_name ? ` · ${post.category_name}` : ''}
                       </div>

@@ -2,7 +2,7 @@
 
 ## 1. Overview (What & Why)
 Structural entities organize events and clubs across Samsun Üniversitesi:
-- **Campuses (`campuses`):** Static predefined list (`Ballıca Kampüsü`, `Canik Kampüsü`, `Kavak Kampüsü`) seeded by `seed.js`. Since university campuses rarely change, there are **no Admin Add/Edit/Delete API endpoints** for campuses; admins view a read-only summary in the Admin Console.
+- **Campuses (`campuses`):** Static predefined list (`Ballıca Kampüsü`, `Canik Kampüsü`, `Kavak Kampüsü`) seeded by `seed.js`. Since university campuses rarely change, there are **no Admin Add/Edit/Delete API endpoints** for campuses, and no admin page for them.
 - **Categories (`categories`):** Admin-managed topics (`Teknoloji`, `Kültür & Sanat`, `Spor`, `Kariyer`, `Sosyal Sorumluluk`) with automatic Turkish-safe slugs.
 - **Clubs (`clubs`) & Club Reps (`club_reps`):** Student organizations linked to a campus (`campus_id`), optional Instagram/WhatsApp handoff URLs, `is_active` toggle, and many-to-many representative links in `club_reps`.
 
@@ -47,7 +47,6 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 - `server/src/routes/{campus,category,club,admin}Routes.js` — Public read endpoints + Admin CRUD routes
 - `client/src/views/{ClubsView,ClubDetailView}.jsx` — Public club directory (campus filter from `components/FilterBar.jsx` with `showCategory={false}`, kept in the URL, e.g. `/clubs?campus=canik`) and club profile page (with Instagram/WhatsApp handoff links)
 - `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Admin Categories CRUD + collapsible Club form (campus pill buttons, rep dropdown)
-- `client/src/views/AdminView.jsx` — Read-only `Kampüsler` tab showing static campuses & club counts
 
 ---
 

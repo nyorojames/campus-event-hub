@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { formatDate } from '../../utils/format.js';
 
 // Badge color per role
 const ROLE_BADGE_PROPS = {
@@ -14,20 +13,15 @@ const ROLE_BADGE_PROPS = {
 // The role filter buttons
 const ROLE_FILTERS = ['all', 'student', 'club_rep', 'admin'];
 
-// Admin "Kullanıcılar": search users, change roles, assign clubs
-export default function UsersManager({
-  users,
-  clubs,
-  currentUserId,
-  onChanged,
-}) {
-  const { locale, t } = useLanguage();
+// "Kullanıcılar": search users and change their role.
+// (Reps are assigned to clubs on the "Kulüpler & Temsilciler" page.)
+export default function UsersManager({ users, currentUserId, onChanged }) {
+  const { t } = useLanguage();
   // Search box and role filter
   const [userQuery, setUserQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
-  // The club picked in each user's dropdown: { userId: clubId }
-  const [clubSelections, setClubSelections] = useState({});
-  const [busyKey, setBusyKey] = useState('');
+  // The user whose role button was just clicked
+  const [busyUserId, setBusyUserId] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -35,7 +29,7 @@ export default function UsersManager({
   async function handleRoleChange(targetUser, nextRole) {
     setError('');
     setSuccess('');
-    setBusyKey(`role-${targetUser.id}`);
+    setBusyUserId(targetUser.id);
 
     try {
       const res = await apiFetch(`/api/admin/users/${targetUser.id}/role`, {
@@ -58,64 +52,7 @@ export default function UsersManager({
     } catch (err) {
       setError(err.message || t('app.serverError'));
     } finally {
-      setBusyKey('');
-    }
-  }
-
-  // Make this user a rep of the picked club
-  async function handleAssignClub(targetUser) {
-    const selectedClubId = clubSelections[targetUser.id];
-    if (!selectedClubId) return;
-
-    setError('');
-    setSuccess('');
-    setBusyKey(`assign-${targetUser.id}`);
-
-    try {
-      const res = await apiFetch(`/api/admin/clubs/${selectedClubId}/reps`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: targetUser.id }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-
-      setClubSelections((prev) => ({ ...prev, [targetUser.id]: '' }));
-      setSuccess(t('admin.users.assigned', { name: targetUser.name }));
-      await onChanged();
-    } catch (err) {
-      setError(err.message || t('app.serverError'));
-    } finally {
-      setBusyKey('');
-    }
-  }
-
-  // Remove this user from a club
-  async function handleRemoveClub(targetUser, club) {
-    setError('');
-    setSuccess('');
-    setBusyKey(`remove-${targetUser.id}-${club.id}`);
-
-    try {
-      const res = await apiFetch(
-        `/api/admin/clubs/${club.id}/reps/${targetUser.id}`,
-        { method: 'DELETE' }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-
-      setSuccess(
-        t('admin.users.removed', { name: targetUser.name, club: club.name })
-      );
-      await onChanged();
-    } catch (err) {
-      setError(err.message || t('app.serverError'));
-    } finally {
-      setBusyKey('');
+      setBusyUserId(null);
     }
   }
 
@@ -133,9 +70,7 @@ export default function UsersManager({
   return (
     <Card className="shadow-sm">
       <Card.Body>
-        <h2 className="h5 mb-1">{t('admin.users.heading')}</h2>
-        <p className="text-muted small mb-3">{t('admin.users.subtitle')}</p>
-
+        {/* Search box and role filter */}
         <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
           <Form.Control
             type="search"
@@ -180,26 +115,14 @@ export default function UsersManager({
           </Alert>
         )}
 
-        {users.length === 0 ? (
-          <Alert variant="light" className="border mb-0" role="status">
-            {t('admin.users.empty')}
-          </Alert>
-        ) : filteredUsers.length === 0 ? (
+        {filteredUsers.length === 0 ? (
           <Alert variant="light" className="border mb-0" role="status">
             {t('admin.users.noMatches')}
           </Alert>
         ) : (
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="users-table-caption"
-            className="table-responsive"
-          >
+          <div className="table-responsive">
             {/* The list of users */}
-            <Table hover align="middle" className="mb-0">
-              <caption id="users-table-caption" className="visually-hidden">
-                {t('admin.users.caption')}
-              </caption>
+            <Table hover className="align-middle mb-0">
               <thead>
                 <tr>
                   <th scope="col">{t('admin.users.colUser')}</th>
@@ -210,34 +133,23 @@ export default function UsersManager({
               <tbody>
                 {filteredUsers.map((u) => {
                   const isSelf = u.id === currentUserId;
-                  const roleBusy = busyKey === `role-${u.id}`;
-                  const badgeProps = ROLE_BADGE_PROPS[u.role] || {
-                    bg: 'secondary',
-                  };
-                  const assignedIds = new Set((u.clubs || []).map((c) => c.id));
-                  const availableClubs = clubs.filter(
-                    (club) => !assignedIds.has(club.id)
-                  );
-                  const selectedClubId = clubSelections[u.id] || '';
-                  const joinedLabel = formatDate(u.created_at, locale);
+                  const isBusy = busyUserId === u.id;
+                  const badgeProps = ROLE_BADGE_PROPS[u.role] || { bg: 'secondary' };
+                  const clubNames = (u.clubs || []).map((c) => c.name).join(', ');
 
                   return (
                     <tr key={u.id}>
                       <th scope="row" className="fw-normal">
-                        <div className="d-flex align-items-center flex-wrap gap-2">
-                          <strong>{u.name}</strong>
-                          {isSelf && (
-                            <Badge bg="dark">{t('admin.users.you')}</Badge>
-                          )}
-                        </div>
-                        <div className="small text-muted">{u.email}</div>
-                        {joinedLabel && (
-                          <div className="small text-muted">
-                            {t('admin.users.joined')} {joinedLabel}
-                          </div>
+                        <strong>{u.name}</strong>
+                        {isSelf && (
+                          <Badge bg="dark" className="ms-2">
+                            {t('admin.users.you')}
+                          </Badge>
                         )}
+                        <div className="small text-muted">{u.email}</div>
                       </th>
 
+                      {/* Role, and the buttons to change it */}
                       <td>
                         <div className="d-flex flex-wrap align-items-center gap-2">
                           <Badge bg={badgeProps.bg} text={badgeProps.text}>
@@ -249,7 +161,7 @@ export default function UsersManager({
                               type="button"
                               size="sm"
                               variant="outline-dark"
-                              disabled={roleBusy}
+                              disabled={isBusy}
                               onClick={() => handleRoleChange(u, 'admin')}
                             >
                               {t('admin.users.makeAdmin')}
@@ -262,7 +174,7 @@ export default function UsersManager({
                               type="button"
                               size="sm"
                               variant="outline-secondary"
-                              disabled={roleBusy}
+                              disabled={isBusy}
                               onClick={() => handleRoleChange(u, 'student')}
                             >
                               {t('admin.users.makeStudent')}
@@ -271,80 +183,9 @@ export default function UsersManager({
                         </div>
                       </td>
 
-                      <td>
-                        {(u.clubs || []).length > 0 ? (
-                          <div className="d-flex flex-wrap gap-2">
-                            {u.clubs.map((club) => (
-                              <Badge
-                                key={club.id}
-                                bg="light"
-                                text="dark"
-                                className="border d-inline-flex align-items-center gap-1 py-1 px-2"
-                              >
-                                <span>{club.name}</span>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="link"
-                                  className="p-0 text-danger text-decoration-none lh-1"
-                                  disabled={
-                                    busyKey === `remove-${u.id}-${club.id}`
-                                  }
-                                  onClick={() => handleRemoveClub(u, club)}
-                                >
-                                  <span aria-hidden="true">&times;</span>
-                                  <span className="visually-hidden">
-                                    {u.name} — {club.name}
-                                  </span>
-                                </Button>
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="small text-muted">
-                            {t('admin.users.noClubs')}
-                          </span>
-                        )}
-
-                        {availableClubs.length > 0 && (
-                          <div className="d-flex align-items-start gap-2 mt-2">
-                            <div style={{ minWidth: '14rem', maxWidth: '20rem', flex: 1 }}>
-                              <Form.Select
-                                size="sm"
-                                value={selectedClubId}
-                                onChange={(e) =>
-                                  setClubSelections((prev) => ({
-                                    ...prev,
-                                    [u.id]: e.target.value,
-                                  }))
-                                }
-                                aria-label={`${t('admin.users.colClubs')} — ${u.name}`}
-                              >
-                                <option value="">
-                                  {t('admin.users.assignPlaceholder')}
-                                </option>
-                                {availableClubs.map((club) => (
-                                  <option key={club.id} value={club.id}>
-                                    {club.name}
-                                    {club.campus_name ? ` (${club.campus_name})` : ''}
-                                  </option>
-                                ))}
-                              </Form.Select>
-                            </div>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline-secondary"
-                              disabled={
-                                !selectedClubId ||
-                                busyKey === `assign-${u.id}`
-                              }
-                              onClick={() => handleAssignClub(u)}
-                            >
-                              {t('admin.users.assignBtn')}
-                            </Button>
-                          </div>
-                        )}
+                      {/* Clubs this user is a rep of (read only) */}
+                      <td className="small">
+                        {clubNames || <span className="text-muted">—</span>}
                       </td>
                     </tr>
                   );

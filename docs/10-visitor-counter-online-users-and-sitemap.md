@@ -6,14 +6,14 @@ Three site-wide features, built to the professor's spoken rules from class:
 2. **Online users:** How many browsers are on the site *right now* (e.g. 2 → 3 → 2 as people come and go). Logged-in and anonymous visitors both count.
 3. **Sitemap:** A styled **HTML page at `/sitemap`**, built live from the database every time it opens.
 
-Both counters are shown to everyone in the **footer**, and again in the Admin Console, which also shows today's visits. Both use the same ping: `App.jsx` passes its numbers to the footer and to `AdminView`.
+Both counters, plus today's visits, are shown to everyone in the **footer**. They all come from the same ping: `App.jsx` passes its numbers to the footer.
 
 ---
 
 ## 2. How Each Feature Works
 
 ### Visitor counter (`GET /api/visits/ping`)
-1. `useSiteStats()` (`client/src/utils/useSiteStats.js`, called once in `App.jsx`) calls `GET /api/visits/ping` when the site opens and then every **30 seconds**. Because it lives in `App`, not in the footer, it also runs on the Admin Console (which has its own layout without a footer).
+1. `useSiteStats()` (`client/src/utils/useSiteStats.js`, called once in `App.jsx`) calls `GET /api/visits/ping` when the site opens and then every **30 seconds**.
 2. `statsController.pingVisit()` passes `req.ip` to `statsService.recordVisit(ip)`.
    - `req.ip` is the visitor's real address because `index.js` sets `app.set('trust proxy', 'loopback')` and the Vite proxy adds `X-Forwarded-For` (`xfwd: true` in `client/vite.config.js`).
 3. `recordVisit` does three plain Sequelize steps:
@@ -53,7 +53,6 @@ Both counters are shown to everyone in the **footer**, and again in the Admin Co
 ## 4. Accuracy & Edge Cases
 - **Visitor counter:** Two people behind the same IP (e.g. campus Wi-Fi) within 2 hours count as one visit. This is the IP rule the professor asked for.
 - **Online users:** A closed tab stays counted for up to 90 seconds. A server restart empties the list; it refills within 30 seconds as browsers ping again.
-- **Admin Console:** It has no footer, but the ping runs in `App.jsx` for every layout, so an admin on `/admin` is counted as online too.
 
 ---
 

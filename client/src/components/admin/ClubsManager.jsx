@@ -412,6 +412,9 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
         </Card>
       )}
 
+      {/* Said once here instead of under every club */}
+      <p className="small text-muted">{t('admin.clubs.repAutoPromoteHint')}</p>
+
       <div className="d-flex flex-column gap-3">
         {clubs.length === 0 && (
           <Alert variant="info">{t('admin.clubs.empty')}</Alert>
@@ -440,7 +443,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                           : t('status.inactive')}
                       </Badge>
                     </div>
-                    <div className="text-muted small">/{club.slug}</div>
                   </div>
 
                   <div className="d-flex flex-wrap gap-2">
@@ -567,9 +569,6 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
                         : t('admin.clubs.assignRep')}
                       <span className="visually-hidden"> — {club.name}</span>
                     </Button>
-                  </div>
-                  <div className="form-text mt-1">
-                    {t('admin.clubs.repAutoPromoteHint')}
                   </div>
                 </div>
               </Card.Body>
