@@ -32,8 +32,15 @@ export default function UsersManager({ users, currentUserId, onChanged }) {
     setSelectedId(user.id);
   }
 
-  // Change the role (the server blocks unsafe changes), then close the window
+  // Change the role (the server blocks unsafe changes), then close the window.
+  // Asks "are you sure?" first; Cancel stops here and nothing is sent.
   async function handleRoleChange(nextRole) {
+    const question = t(
+      nextRole === 'admin' ? 'admin.users.confirmMakeAdmin' : 'admin.users.confirmMakeStudent',
+      { name: selectedUser.name }
+    );
+    if (!window.confirm(question)) return;
+
     setError('');
     setBusy(true);
 
