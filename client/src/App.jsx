@@ -172,9 +172,12 @@ export default function App() {
           <Route
             path="/"
             element={
-              // Admins start on their approval queue (also right after login)
+              // Admins start on their approval queue and reps on their club panel
+              // (also right after login)
               user?.role === "admin" ? (
                 <Navigate to="/admin/approval" replace />
+              ) : user?.role === "club_rep" ? (
+                <Navigate to="/rep" replace />
               ) : (
                 <HomeView
                   user={user}

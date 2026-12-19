@@ -234,6 +234,10 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     }
   }, [clubs, clubId]);
 
+  // Reps of more than one club choose the club and see club names on the albums
+  const hasManyClubs = clubs.length > 1;
+  const fieldWidth = hasManyClubs ? 4 : 6;
+
   // Events of the selected club, for the "link to event" dropdown
   const clubEvents = posts.filter(
     (post) => post.type === 'event' && String(post.club_id) === String(clubId)
@@ -353,30 +357,32 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
               </Alert>
             )}
 
-            {/* New album form */}
+            {/* New album form (the club field only for reps of more than one club) */}
             <Form onSubmit={handleCreateAlbum}>
               <Row className="g-3">
-                <Col xs={12} md={4}>
-                  <Form.Group controlId="album-club">
-                    <Form.Label>{t('albumMgr.club')}</Form.Label>
-                    <Form.Select
-                      value={clubId}
-                      onChange={(e) => {
-                        setClubId(e.target.value);
-                        setPostId('');
-                      }}
-                      required
-                    >
-                      {clubs.map((club) => (
-                        <option key={club.id} value={club.id}>
-                          {club.name}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
+                {hasManyClubs && (
+                  <Col xs={12} md={4}>
+                    <Form.Group controlId="album-club">
+                      <Form.Label>{t('albumMgr.club')}</Form.Label>
+                      <Form.Select
+                        value={clubId}
+                        onChange={(e) => {
+                          setClubId(e.target.value);
+                          setPostId('');
+                        }}
+                        required
+                      >
+                        {clubs.map((club) => (
+                          <option key={club.id} value={club.id}>
+                            {club.name}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                )}
 
-                <Col xs={12} md={4}>
+                <Col xs={12} md={fieldWidth}>
                   <Form.Group controlId="album-title">
                     <Form.Label>{t('albumMgr.title')}</Form.Label>
                     <Form.Control
@@ -391,7 +397,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                   </Form.Group>
                 </Col>
 
-                <Col xs={12} md={4}>
+                <Col xs={12} md={fieldWidth}>
                   <Form.Group controlId="album-post">
                     <Form.Label>{t('albumMgr.linkedEvent')}</Form.Label>
                     <Form.Select
@@ -452,18 +458,10 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                     ) : (
                       <h3 className="h5 mb-1">{album.title}</h3>
                     )}
+                    {/* Photo count; the club name only for reps of more than one club */}
                     <div className="small text-muted">
-                      <span>{album.club_name}</span>
-                      {album.post_title && (
-                        <span>
-                          {' '}
-                          &middot; {t('club.linkedEvent')} {album.post_title}
-                        </span>
-                      )}
-                      <span>
-                        {' '}
-                        &middot; {t('common.photosCount', { count: album.photo_count })}
-                      </span>
+                      {hasManyClubs && <span>{album.club_name} &middot; </span>}
+                      {t('common.photosCount', { count: album.photo_count })}
                     </div>
                   </div>
 
@@ -479,9 +477,11 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                     >
                       {t('albumMgr.addPhotos')}
                     </Button>
+                    {/* Opens the public gallery page students see */}
                     <Link
                       to={`/albums/${album.slug}`}
                       className="btn btn-outline-primary btn-sm"
+                      title={t('albumMgr.viewLiveHint')}
                     >
                       {t('albumMgr.viewPublic')}
                     </Link>
@@ -511,6 +511,11 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                     albumTitle={album.title}
                     onUploaded={onChanged}
                   />
+                )}
+
+                {/* Empty album: say what to do next */}
+                {photos.length === 0 && uploadAlbumId !== album.id && (
+                  <p className="small text-muted mt-2 mb-0">{t('albumMgr.emptyAlbumHint')}</p>
                 )}
 
                 {photos.length > 0 && (
@@ -545,7 +550,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                                   <em>{t('albumMgr.captionEmpty')}</em>
                                 )}
                               </p>
-                              <div className="d-flex gap-2 mt-auto">
+                              <div className="d-flex flex-wrap gap-2 mt-auto">
                                 <Button
                                   type="button"
                                   variant="outline-secondary"
@@ -553,11 +558,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                                   className="flex-fill"
                                   onClick={() => setEditingKey(`photo-${photo.id}`)}
                                 >
-                                  {t('common.edit')}
-                                  <span className="visually-hidden">
-                                    {' '}
-                                    — {t('albumMgr.editCaption')}
-                                  </span>
+                                  {t('albumMgr.editCaption')}
                                 </Button>
                                 <Button
                                   type="button"

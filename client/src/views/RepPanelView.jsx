@@ -163,6 +163,7 @@ export default function RepPanelView() {
 
                 <RepPostsList
                   posts={posts}
+                  showClub={clubs.length > 1}
                   onEdit={openPostForm}
                   onSubmitted={handlePostSubmitted}
                 />

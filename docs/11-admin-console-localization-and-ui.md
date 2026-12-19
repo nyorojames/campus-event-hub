@@ -3,6 +3,7 @@
 ## 1. Overview (What & Why)
 The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish focused on clarity, mobile responsiveness, and Turkish-first usability:
 - **No separate admin console:** An admin uses the same `Navbar` and `Footer` as everyone, but sees only management pages. The public links (Etkinlikler, Duyurular, Kulüpler) are hidden for admins; instead a second bar under the navbar (`AdminBar.jsx`) lists their four pages.
+- **Reps only manage too:** a club rep's menu has only **Kulüp Paneli** (the public links are hidden, as for admins), and `/` and the logo take them to `/rep`, so the panel is their first page after login. The panel lists only their own clubs' posts and albums.
 - **Turkish-First Bilingual UI (`TR` / `EN`):** Plain React Context (`LanguageContext.jsx`) + `{ tr, en }` dictionary (`translations.js`)—no heavy external i18n dependency.
 - **Only what the admin acts on:** no count cards, no slugs, and no read-only campus table. The approval queue shows pending posts only.
 - **Admins don't create content:** posts and photo albums belong to club reps. The admin approves or rejects posts but cannot create, edit or upload; the server enforces this in `requireClubOwnership` (`403` for admins) and `requireRole('club_rep')` on `/api/rep/*`.
@@ -20,7 +21,7 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 | Kategoriler | `/admin/categories` | Add, rename and delete categories |
 
 - `/admin` and `/` both redirect an admin to `/admin/approval`, so that is the first page after login. The logo links there too.
-- Public pages are only hidden from the menu, not blocked: they are public, so an admin can still open them by URL or from the footer.
+- Public pages are only hidden from the menu, not blocked: they are public, so an admin or rep can still open them by URL, from the footer, or with **Yayında gör** in the club panel.
 - The yellow number comes from `GET /api/admin/pending-count`. `App.jsx` asks for it whenever the admin opens a page, and `ApprovalQueue` asks again right after an approve or reject.
 - Every `/admin/...` route is wrapped in `<ProtectedRoute allowedRoles={["admin"]}>`, and every `/api/admin` route uses `requireLogin, requireRole('admin')`.
 
@@ -38,7 +39,7 @@ The validator only accepts `'student'` or `'admin'`. Nobody is made `club_rep` h
 - **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):** a table (club + campus, reps, status, **Düzenle**). **Düzenle** opens one window with the club form, the **Aktif** switch (hides the club from public pages), the reps (**Çıkar** / **Temsilci ata**) and **Kulübü sil** (asks first). A new club stays open in the window so reps can be assigned right away. All its requests go through one helper, `runRequest`.
 - **`CategoryManager.jsx` (`Kategoriler`):** one field and **Kategori Ekle** at the top; **Yeniden adlandır** turns the row into a field with **Kaydet** / **İptal**; **Sil** asks first.
 - In the club window, adding or removing a rep is saved at once (the hint says so); **Değişiklikleri kaydet** only saves the club's own fields.
-- **Club panel (`/rep`):** three short steps explain draft → approval → published; a status filter shows how many posts are in each status; published posts get **Sitede gör**. The posts list comes first; **+ Yeni Etkinlik / Duyuru** and **Düzenle** open `CreatePostForm` in a window. Albums work the same way: **+ Yeni Albüm** shows the album form, and each album's upload form opens with its own **Fotoğraf ekle** button. Deleting an album or photo asks first.
+- **Club panel (`/rep`):** three short steps explain draft → approval → published; a status filter shows how many posts are in each status, and the list puts rejected posts and drafts first, since they need the rep. Published posts and albums get **Yayında gör** (its tooltip says it opens the page students see). A rep of one club never picks a club in the forms; the club field only appears for reps of more than one club. The posts list comes first; **+ Yeni Etkinlik / Duyuru** and **Düzenle** open `CreatePostForm` in a window. Albums work the same way: **+ Yeni Albüm** shows the album form, and each album's upload form opens with its own **Fotoğraf ekle** button. Deleting an album or photo asks first.
 
 ---
 

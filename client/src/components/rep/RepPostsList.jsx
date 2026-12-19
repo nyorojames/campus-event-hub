@@ -3,20 +3,28 @@ import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Form, ListGroup } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { formatDateTime, getStatusBadgeProps } from '../../utils/format.js';
+import { getStatusBadgeProps } from '../../utils/format.js';
 
 const STATUSES = ['draft', 'pending', 'rejected', 'published'];
+// List order: posts that need the rep first (rejected, draft), then waiting, then live
+const ACTION_ORDER = { rejected: 0, draft: 1, pending: 2, published: 3 };
 
-// Rep Panel list of my posts, with status badges and edit/submit buttons
-export default function RepPostsList({ posts, onEdit, onSubmitted }) {
-  const { locale, t } = useLanguage();
+// Rep Panel list of my posts: title, type, status and the buttons.
+// The other details (campus, date, venue...) are in the edit form.
+// showClub: the club name is only shown to reps of more than one club.
+export default function RepPostsList({ posts, showClub, onEdit, onSubmitted }) {
+  const { t } = useLanguage();
   const [busyPostId, setBusyPostId] = useState(null);
   const [error, setError] = useState('');
   // 'all' or one status, to find the posts that need something
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const shownPosts =
+  const filtered =
     statusFilter === 'all' ? posts : posts.filter((p) => p.status === statusFilter);
+  // A copy ([...]) is sorted, so the posts prop itself is not changed
+  const shownPosts = [...filtered].sort(
+    (a, b) => ACTION_ORDER[a.status] - ACTION_ORDER[b.status]
+  );
 
   // Send a draft or rejected post to the admin
   async function handleSubmitForApproval(post) {
@@ -113,25 +121,17 @@ export default function RepPostsList({ posts, onEdit, onSubmitted }) {
                         </Badge>
                       </div>
 
-                      <div className="text-muted small">
-                        <strong>{post.club_name}</strong>
-                        {post.campus_name ? ` · ${post.campus_name}` : ''}
-                        {post.category_name ? ` · ${post.category_name}` : ''}
-                      </div>
-
-                      {post.type === 'event' && (
-                        <div className="text-muted small mt-1">
-                          {formatDateTime(post.starts_at, locale)}
-                          {post.venue ? ` · ${post.venue}` : ''}
-                        </div>
+                      {showClub && (
+                        <div className="text-muted small">{post.club_name}</div>
                       )}
                     </div>
 
                     <div className="d-flex flex-wrap gap-2">
-                      {/* Published posts can be opened on the public site */}
+                      {/* Published posts: open the public page students see */}
                       {post.status === 'published' && (
                         <Link
                           className="btn btn-sm btn-outline-primary"
+                          title={t('rep.viewLiveHint')}
                           to={`/${post.type === 'event' ? 'events' : 'announcements'}/${post.slug}`}
                         >
                           {t('rep.viewOnSite')}

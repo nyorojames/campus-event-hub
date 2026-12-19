@@ -20,6 +20,9 @@ export default function Navbar({
   const [expanded, setExpanded] = useState(false); // is the mobile menu open?
   const { lang, toggleLang, t } = useLanguage();
   const isAdmin = user?.role === "admin";
+  const isRep = user?.role === "club_rep";
+  // Admins and reps only manage, so the logo takes them to their own page
+  const homePath = isAdmin ? "/admin/approval" : isRep ? "/rep" : "/";
 
   // Close the mobile menu after a link is clicked
   function closeMenu() {
@@ -45,10 +48,10 @@ export default function Navbar({
         className="site-navbar"
       >
         <Container>
-          {/* The logo takes admins to their first page, everyone else home */}
+          {/* The logo: admins and reps to their own page, everyone else home */}
           <BootstrapNavbar.Brand
             as={Link}
-            to={isAdmin ? "/admin/approval" : "/"}
+            to={homePath}
             onClick={closeMenu}
           >
             {/* Calendar icon drawn with SVG, so no image file is needed */}
@@ -75,8 +78,8 @@ export default function Navbar({
           />
           <BootstrapNavbar.Collapse id="main-nav">
             <Nav className="me-auto">
-              {/* Public pages; admins only get their admin bar below */}
-              {!isAdmin && (
+              {/* Public pages; admins and reps only see their management pages */}
+              {!isAdmin && !isRep && (
                 <>
                   <Nav.Link as={NavLink} to="/" end onClick={closeMenu}>
                     {t("nav.events")}
@@ -100,7 +103,7 @@ export default function Navbar({
                   )}
                 </Nav.Link>
               )}
-              {user?.role === "club_rep" && (
+              {isRep && (
                 <Nav.Link as={NavLink} to="/rep" onClick={closeMenu}>
                   {t("nav.rep")}
                 </Nav.Link>

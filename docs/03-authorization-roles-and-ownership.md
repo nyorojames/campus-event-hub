@@ -55,7 +55,7 @@ Used on post mutations (`/api/posts`) and gallery mutations (`/api/albums`, `/ap
 - `server/src/routes/repRoutes.js` — Enforces `requireLogin, requireRole('club_rep')` across `/api/rep/*`
 - `server/src/routes/postRoutes.js`, `albumRoutes.js`, `photoRoutes.js` — Enforces `requireClubOwnership(...)` per route
 - `client/src/components/ProtectedRoute.jsx` — React route guard redirecting unauthenticated users to `/login` and showing a localized "Access denied" message for insufficient roles
-- `client/src/partials/Navbar.jsx` — Shows `Kaydedilenler` to students and `Kulüp Paneli` to reps; admins get only the admin bar (`AdminBar.jsx`), without the public links
+- `client/src/partials/Navbar.jsx` — Shows `Kaydedilenler` to students; reps get only `Kulüp Paneli` and admins only the admin bar (`AdminBar.jsx`), both without the public links
 
 ---
 

@@ -12,7 +12,9 @@ function toDateTimeLocalValue(isoString) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-// Rep Panel form (shown in a window): create a new post, or edit editingPost
+// Rep Panel form (shown in a window): create a new post, or edit editingPost.
+// Order: type → title and text → (event: date, venue) → campus, category → club.
+// The club field only appears for reps of more than one club.
 export default function CreatePostForm({
   clubs,
   campuses,
@@ -196,42 +198,74 @@ export default function CreatePostForm({
         </fieldset>
 
         <Row className="g-3">
-          <Col md={6}>
-            <Form.Group controlId="post-club">
-              <Form.Label>{t('rep.club')}</Form.Label>
-              <Form.Select
-                name="clubId"
+          {/* Title and text first: what the post is about */}
+          <Col xs={12}>
+            <Form.Group controlId="post-title">
+              <Form.Label>{t('rep.postTitle')}</Form.Label>
+              <Form.Control
+                ref={titleInputRef}
+                type="text"
+                name="title"
                 required
-                disabled={isEditing}
-                value={clubId}
-                onChange={(e) => handleClubChange(e.target.value)}
-              >
-                {clubs.map((club) => (
-                  <option key={club.id} value={club.id}>
-                    {club.name}
-                  </option>
-                ))}
-              </Form.Select>
+                minLength={3}
+                maxLength={160}
+                enterKeyHint="next"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
             </Form.Group>
           </Col>
 
-          <Col md={6}>
-            <Form.Group controlId="post-category">
-              <Form.Label>{t('rep.categoryOptional')}</Form.Label>
-              <Form.Select
-                name="categoryId"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                <option value="">{t('rep.noCategory')}</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </Form.Select>
+          <Col xs={12}>
+            <Form.Group controlId="post-body">
+              <Form.Label>{t('rep.postBody')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={4}
+                name="body"
+                required
+                minLength={10}
+                maxLength={5000}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+              />
             </Form.Group>
           </Col>
+
+          {/* Events only: when and where */}
+          {type === 'event' && (
+            <>
+              <Col md={6}>
+                <Form.Group controlId="post-starts-at">
+                  <Form.Label>{t('rep.startsAt')}</Form.Label>
+                  <Form.Control
+                    type="datetime-local"
+                    name="startsAt"
+                    required
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col md={6}>
+                <Form.Group controlId="post-venue">
+                  <Form.Label>{t('rep.venue')}</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="venue"
+                    required
+                    minLength={2}
+                    maxLength={200}
+                    placeholder={t('rep.venuePlaceholder')}
+                    enterKeyHint="done"
+                    value={venue}
+                    onChange={(e) => setVenue(e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
+            </>
+          )}
 
           <Col xs={12}>
             <fieldset>
@@ -271,82 +305,58 @@ export default function CreatePostForm({
             </fieldset>
           </Col>
 
-          <Col xs={12}>
-            <Form.Group controlId="post-title">
-              <Form.Label>{t('rep.postTitle')}</Form.Label>
-              <Form.Control
-                ref={titleInputRef}
-                type="text"
-                name="title"
-                required
-                minLength={3}
-                maxLength={160}
-                enterKeyHint="next"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
+          <Col md={6}>
+            <Form.Group controlId="post-category">
+              <Form.Label>{t('rep.categoryOptional')}</Form.Label>
+              <Form.Select
+                name="categoryId"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                <option value="">{t('rep.noCategory')}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </Form.Select>
             </Form.Group>
           </Col>
 
-          <Col xs={12}>
-            <Form.Group controlId="post-body">
-              <Form.Label>{t('rep.postBody')}</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={4}
-                name="body"
-                required
-                minLength={10}
-                maxLength={5000}
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-              />
-            </Form.Group>
-          </Col>
+          {/* Club: only reps of more than one club choose (it cannot change on edit) */}
+          {clubs.length > 1 && (
+            <Col md={6}>
+              <Form.Group controlId="post-club">
+                <Form.Label>{t('rep.club')}</Form.Label>
+                <Form.Select
+                  name="clubId"
+                  required
+                  disabled={isEditing}
+                  value={clubId}
+                  onChange={(e) => handleClubChange(e.target.value)}
+                >
+                  {clubs.map((club) => (
+                    <option key={club.id} value={club.id}>
+                      {club.name}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+          )}
 
+          {/* Events only: can non-members come? */}
           {type === 'event' && (
-            <>
-              <Col md={6}>
-                <Form.Group controlId="post-starts-at">
-                  <Form.Label>{t('rep.startsAt')}</Form.Label>
-                  <Form.Control
-                    type="datetime-local"
-                    name="startsAt"
-                    required
-                    value={startsAt}
-                    onChange={(e) => setStartsAt(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              <Col md={6}>
-                <Form.Group controlId="post-venue">
-                  <Form.Label>{t('rep.venue')}</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="venue"
-                    required
-                    minLength={2}
-                    maxLength={200}
-                    placeholder={t('rep.venuePlaceholder')}
-                    enterKeyHint="done"
-                    value={venue}
-                    onChange={(e) => setVenue(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              <Col xs={12}>
-                <Form.Check
-                  type="checkbox"
-                  id="post-open-non-members"
-                  name="openToNonMembers"
-                  label={t('rep.openToNonMembers')}
-                  checked={openToNonMembers}
-                  onChange={(e) => setOpenToNonMembers(e.target.checked)}
-                />
-              </Col>
-            </>
+            <Col xs={12}>
+              <Form.Check
+                type="checkbox"
+                id="post-open-non-members"
+                name="openToNonMembers"
+                label={t('rep.openToNonMembers')}
+                checked={openToNonMembers}
+                onChange={(e) => setOpenToNonMembers(e.target.checked)}
+              />
+            </Col>
           )}
 
           <Col xs={12} className="d-flex flex-wrap gap-2">
