@@ -14,6 +14,7 @@ import { editPhoto, removePhoto } from '../controllers/albumController.js';
 const router = Router();
 
 // Mounted at /api/photos in index.js
+// Rep edits a photo's caption
 router.patch(
   '/:photoId',
   requireLogin,
@@ -23,6 +24,7 @@ router.patch(
   handleValidationErrors,
   editPhoto
 );
+// Rep deletes one photo
 router.delete(
   '/:photoId',
   requireLogin,

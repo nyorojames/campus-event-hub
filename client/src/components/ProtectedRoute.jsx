@@ -2,7 +2,8 @@ import { Alert, Spinner } from 'react-bootstrap';
 import { Link, Navigate } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-// UX guard only — real security is always enforced by Express middleware
+// Hides pages from users who may not see them.
+// This is only for the screen: the server checks the same rules again.
 export default function ProtectedRoute({
   user,
   authLoading,
@@ -11,7 +12,7 @@ export default function ProtectedRoute({
 }) {
   const { t } = useLanguage();
 
-  // Wait for /api/me on page refresh so logged-in users aren't kicked to /login
+  // Still asking /api/me? Wait, so a logged-in user is not sent to /login
   if (authLoading) {
     return (
       <div className="d-flex align-items-center gap-2 text-muted">
@@ -21,10 +22,12 @@ export default function ProtectedRoute({
     );
   }
 
+  // Not logged in → go to the login page
   if (!user) {
     return <Navigate to="/login" replace />;
   }
 
+  // Wrong role → "access denied"
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return (
       <Alert variant="danger" role="alert">

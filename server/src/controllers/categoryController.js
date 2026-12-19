@@ -12,6 +12,7 @@ import {
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
+// GET /api/categories — all categories
 export async function listCategories(req, res) {
   try {
     const categories = await findAllCategories();
@@ -22,6 +23,7 @@ export async function listCategories(req, res) {
   }
 }
 
+// POST /api/admin/categories — add a category
 export async function addCategory(req, res) {
   const { name } = req.body;
 
@@ -46,6 +48,7 @@ export async function addCategory(req, res) {
   }
 }
 
+// PUT /api/admin/categories/:id — rename a category
 export async function editCategory(req, res) {
   const { name } = req.body;
 
@@ -70,6 +73,7 @@ export async function editCategory(req, res) {
   }
 }
 
+// DELETE /api/admin/categories/:id — delete a category
 export async function removeCategory(req, res) {
   try {
     const category = await deleteCategory(req.params.id);

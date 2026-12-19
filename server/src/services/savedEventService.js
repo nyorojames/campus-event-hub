@@ -1,6 +1,6 @@
 import { SavedEvent, Post, Club, Campus, Category } from '../models/index.js';
 
-/** Check whether postId refers to an active club's published event. */
+// true if this is a published event of an active club (only those can be saved)
 export async function isPublishedActiveEvent(postId) {
   const post = await Post.findOne({
     where: {
@@ -22,21 +22,21 @@ export async function isPublishedActiveEvent(postId) {
   return Boolean(post);
 }
 
-/** Save an event bookmark for a user (composite PK prevents duplicates cleanly). */
+// Save an event (saving twice does nothing)
 export async function saveEventForUser(userId, postId) {
   await SavedEvent.bulkCreate([{ user_id: userId, post_id: postId }], {
     ignoreDuplicates: true,
   });
 }
 
-/** Remove a saved event bookmark for a user. */
+// Unsave an event
 export async function unsaveEventForUser(userId, postId) {
   await SavedEvent.destroy({
     where: { user_id: userId, post_id: postId },
   });
 }
 
-/** List all saved published events for a user, ordered soonest-first. */
+// The user's saved events, soonest first
 export async function findSavedEventsByUser(userId) {
   const savedRows = await SavedEvent.findAll({
     where: { user_id: userId },

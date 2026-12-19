@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `albums` table: a photo album of a club
 const Album = sequelize.define(
   'Album',
   {
@@ -15,6 +16,7 @@ const Album = sequelize.define(
       references: { model: 'clubs', key: 'id' },
       onDelete: 'RESTRICT',
     },
+    // Optional link to one of the club's events
     post_id: {
       type: DataTypes.INTEGER,
       allowNull: true,

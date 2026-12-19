@@ -4,10 +4,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch, clearCsrfToken } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
+// Login page
 export default function LoginView({ user, onAuthSuccess }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
+  // Form fields and form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -15,6 +17,8 @@ export default function LoginView({ user, onAuthSuccess }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // After login, go back to the page the user came from.
+  // Only our own paths ("/saved"), never another website ("//evil.com").
   const rawFrom = location.state?.from;
   const redirectTo =
     typeof rawFrom === 'string' &&
@@ -23,10 +27,12 @@ export default function LoginView({ user, onAuthSuccess }) {
       ? rawFrom
       : '/';
 
+  // Already logged in? Leave this page
   if (user) {
     return <Navigate to={redirectTo} replace />;
   }
 
+  // Send email + password to the server
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -45,6 +51,7 @@ export default function LoginView({ user, onAuthSuccess }) {
         return;
       }
 
+      // Logged in: new session, so get a new CSRF token next time; then tell App who logged in
       clearCsrfToken();
       onAuthSuccess(data.user);
       navigate(redirectTo, { replace: true });
@@ -60,6 +67,7 @@ export default function LoginView({ user, onAuthSuccess }) {
       <Card.Body className="p-4">
         <h1 className="h3 mb-3">{t('auth.signIn')}</h1>
 
+        {/* Error from the server, e.g. wrong password */}
         {error && (
           <Alert variant="danger" role="alert" aria-live="assertive">
             {error}

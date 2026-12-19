@@ -1,5 +1,6 @@
 import { Club, Campus, User, ClubRep } from '../models/index.js';
 
+// Turn a Sequelize club into the plain object the client uses
 function formatClub(clubInstance, { includeReps = false } = {}) {
   const plain = clubInstance.get({ plain: true });
   const formatted = {
@@ -27,7 +28,7 @@ function formatClub(clubInstance, { includeReps = false } = {}) {
   return formatted;
 }
 
-/** List active clubs for public directory, optionally filtered by campus slug. */
+// Active clubs for the Clubs page (optional campus filter)
 export async function findPublicClubs({ campusSlug = null } = {}) {
   const clubs = await Club.findAll({
     where: { is_active: true },
@@ -46,7 +47,7 @@ export async function findPublicClubs({ campusSlug = null } = {}) {
   return clubs.map((club) => formatClub(club));
 }
 
-/** Look up a single active club for public club detail pages by its URL slug. */
+// One active club by its slug
 export async function findPublicClubBySlug(slug) {
   const club = await Club.findOne({
     where: { is_active: true, slug },
@@ -63,7 +64,7 @@ export async function findPublicClubBySlug(slug) {
   return club ? formatClub(club) : null;
 }
 
-/** Look up a single club with its assigned representatives for admin views. */
+// One club with its reps (admin)
 async function findClubByIdAdmin(id) {
   const club = await Club.findByPk(id, {
     include: [
@@ -86,7 +87,7 @@ async function findClubByIdAdmin(id) {
   return club ? formatClub(club, { includeReps: true }) : null;
 }
 
-/** List all clubs (active and inactive) together with their assigned representatives. */
+// Every club, active or hidden, with its reps (admin)
 export async function findAllClubsAdmin() {
   const clubs = await Club.findAll({
     include: [
@@ -112,7 +113,7 @@ export async function findAllClubsAdmin() {
   return clubs.map((club) => formatClub(club, { includeReps: true }));
 }
 
-/** Check whether a club slug already exists in PostgreSQL. */
+// true if a club already uses this slug
 export async function clubSlugExists(slug) {
   const row = await Club.findOne({
     where: { slug },
@@ -122,7 +123,7 @@ export async function clubSlugExists(slug) {
   return Boolean(row);
 }
 
-/** Insert a new club and return the full admin record (including empty reps list). */
+// Add a club
 export async function createClub({
   name,
   slug,
@@ -142,7 +143,7 @@ export async function createClub({
   return findClubByIdAdmin(created.id);
 }
 
-/** Update an existing club's details (its slug never changes), returning null if not found. */
+// Edit a club (slug stays). null = not found
 export async function updateClub(
   id,
   { name, description, campusId, instagramUrl, whatsappUrl, isActive }
@@ -163,7 +164,7 @@ export async function updateClub(
   return findClubByIdAdmin(club.id);
 }
 
-/** Toggle whether a club is active (visible to the public), returning null if missing. */
+// Hide or show a club. null = not found
 export async function setClubActive(id, isActive) {
   const club = await Club.findByPk(id);
   if (!club) {
@@ -175,7 +176,7 @@ export async function setClubActive(id, isActive) {
   return findClubByIdAdmin(club.id);
 }
 
-/** Delete a club by ID, returning the deleted summary or null if missing. */
+// Delete a club. null = not found
 export async function deleteClub(id) {
   const club = await Club.findByPk(id, {
     attributes: ['id', 'name', 'slug'],
@@ -189,7 +190,7 @@ export async function deleteClub(id) {
   return summary;
 }
 
-/** Assign a user as a club rep; a student is promoted to club_rep at the same time. */
+// Make a user a rep of a club (a student becomes club_rep)
 export async function assignRepToClub({ clubId, userId }) {
   const club = await Club.findByPk(clubId);
   if (!club) {
@@ -210,7 +211,7 @@ export async function assignRepToClub({ clubId, userId }) {
 
   await ClubRep.create({ user_id: userId, club_id: clubId });
 
-  // Promote students so /rep opens for them right away (an admin keeps the admin role)
+  // A student becomes club_rep; an admin stays admin
   if (user.role === 'student') {
     user.role = 'club_rep';
     await user.save();
@@ -221,7 +222,7 @@ export async function assignRepToClub({ clubId, userId }) {
   };
 }
 
-/** Remove a user from a club; a club_rep with no clubs left goes back to student. */
+// Remove a rep from a club (no clubs left → back to student)
 export async function removeRepFromClub({ clubId, userId }) {
   const deletedCount = await ClubRep.destroy({
     where: { user_id: userId, club_id: clubId },
@@ -232,7 +233,7 @@ export async function removeRepFromClub({ clubId, userId }) {
 
   const remaining = await ClubRep.count({ where: { user_id: userId } });
   if (remaining === 0) {
-    // Only a club_rep is demoted; an admin keeps the admin role
+    // An admin stays admin
     await User.update(
       { role: 'student' },
       { where: { id: userId, role: 'club_rep' } }

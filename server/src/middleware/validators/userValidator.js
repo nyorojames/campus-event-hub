@@ -1,5 +1,6 @@
 import { body, param } from 'express-validator';
 
+// :userId in the URL must be a positive number
 const userIdParamRule = [
   param('userId')
     .isInt({ min: 1 })
@@ -7,6 +8,7 @@ const userIdParamRule = [
     .toInt(),
 ];
 
+// Admin changes a user's role: only these three roles exist
 export const updateUserRoleRules = [
   ...userIdParamRule,
   body('role')

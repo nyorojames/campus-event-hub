@@ -1,3 +1,4 @@
+// Turkish letter → plain English letter
 const TURKISH_CHAR_MAP = {
   ç: 'c',
   Ç: 'c',
@@ -17,10 +18,7 @@ const TURKISH_CHAR_MAP = {
 
 const MAX_BASE_SLUG_LENGTH = 80;
 
-/**
- * Clean a slug that arrives in a URL (e.g. /events/:slug or ?campus=canik):
- * trim spaces and lower-case it. Anything empty or not a string becomes null.
- */
+// Clean a slug from the URL (" Canik " → "canik"); empty → null
 export function cleanSlug(value) {
   if (typeof value !== 'string' || value.trim() === '') {
     return null;
@@ -28,15 +26,11 @@ export function cleanSlug(value) {
   return value.trim().toLowerCase();
 }
 
-/**
- * Convert a Turkish or English title into a clean, URL-safe ASCII slug.
- * `fallback` is used when nothing is left after cleaning (e.g. a title of only punctuation).
- */
+// Title → slug: "Kış Futsal Turnuvası!" → "kis-futsal-turnuvasi"
 export function slugify(text, fallback = 'post') {
   const input = String(text ?? '');
 
-  // Map Turkish characters BEFORE calling .toLowerCase(): JavaScript turns 'İ'.toLowerCase()
-  // into 'i\u0307' (with a combining dot above) and 'I'.toLowerCase() stays ASCII 'i'.
+  // Replace Turkish letters first (toLowerCase() handles 'İ' badly)
   const transliterated = input.replace(
     /[çÇğĞıIİiöÖşŞüÜ]/g,
     (ch) => TURKISH_CHAR_MAP[ch]
@@ -44,25 +38,22 @@ export function slugify(text, fallback = 'post') {
 
   const cleaned = transliterated
     .toLowerCase()
-    // Decompose any remaining accented Latin characters and drop combining marks
+    // Remove accents from other letters (é → e)
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
-    // Replace punctuation and whitespace runs with a single hyphen
+    // Spaces and symbols → one hyphen
     .replace(/[^a-z0-9]+/g, '-')
-    // Trim leading/trailing hyphens and cap length cleanly without ending in '-'
+    // No hyphen at the start or end, max 80 characters
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_BASE_SLUG_LENGTH)
     .replace(/-+$/, '');
 
-  // Guarantee a non-empty slug even if a title is only punctuation
+  // Title was only symbols? Use the fallback (e.g. 'post')
   return cleaned || fallback;
 }
 
-/**
- * Generate a unique slug for a title by checking existing slugs via slugExists().
- * Appends -2, -3, ... when the base slug is already taken.
- * Pass { fallback: 'club' } (etc.) so an empty result is named after the resource, not 'post'.
- */
+// Slug that is not used yet: "bahar-senligi", then "bahar-senligi-2", "-3", ...
+// slugExists is the check for that table (e.g. postSlugExists)
 export async function generateUniqueSlug(title, slugExists, { fallback = 'post' } = {}) {
   const base = slugify(title, fallback);
   if (!(await slugExists(base))) {

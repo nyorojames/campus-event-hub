@@ -1,6 +1,7 @@
 import { Op, fn } from 'sequelize';
 import { Post, Club, User, Category, Campus } from '../models/index.js';
 
+// Tables joined for Rep Panel / admin queries (club, author, category, campus, reviewer)
 function buildMetaIncludes({ repUserId = null } = {}) {
   const clubInclude = {
     model: Club,
@@ -51,6 +52,7 @@ function buildMetaIncludes({ repUserId = null } = {}) {
   ];
 }
 
+// Turn a Sequelize post into a plain object for the Rep Panel / admin
 function formatPostWithMeta(postInstance) {
   const plain = postInstance.get({ plain: true });
   return {
@@ -80,6 +82,7 @@ function formatPostWithMeta(postInstance) {
   };
 }
 
+// Tables joined for public pages; also applies the ?campus= and ?category= filters
 function buildPublicIncludes({ campusSlug = null, categorySlug = null } = {}) {
   return [
     {
@@ -115,6 +118,7 @@ function buildPublicIncludes({ campusSlug = null, categorySlug = null } = {}) {
   ];
 }
 
+// Turn a Sequelize post into a plain object for public pages
 function formatPublicPost(postInstance) {
   const plain = postInstance.get({ plain: true });
   return {
@@ -142,7 +146,7 @@ function formatPublicPost(postInstance) {
   };
 }
 
-/** Return true if a post with this slug already exists in PostgreSQL. */
+// true if a post already uses this slug
 export async function postSlugExists(slug) {
   const post = await Post.findOne({
     where: { slug },
@@ -152,7 +156,7 @@ export async function postSlugExists(slug) {
   return Boolean(post);
 }
 
-/** Look up a single post with joined club/author/category/campus/reviewer details. */
+// One post with its club, author, category, campus and reviewer
 export async function findPostById(id) {
   const post = await Post.findByPk(id, {
     include: buildMetaIncludes(),
@@ -160,7 +164,7 @@ export async function findPostById(id) {
   return post ? formatPostWithMeta(post) : null;
 }
 
-/** Insert a new event or announcement post and return the created record with metadata. */
+// Create a post
 export async function createPost({
   type,
   clubId,
@@ -192,7 +196,7 @@ export async function createPost({
   return findPostById(created.id);
 }
 
-/** List posts owned by clubs the rep manages (or all posts for an admin). */
+// Posts for the Rep Panel (admin: all, rep: only their clubs)
 export async function findPostsForRep({ userId, isAdmin }) {
   const posts = await Post.findAll({
     include: buildMetaIncludes({ repUserId: isAdmin ? null : userId }),
@@ -204,7 +208,7 @@ export async function findPostsForRep({ userId, isAdmin }) {
   return posts.map(formatPostWithMeta);
 }
 
-/** List posts for the admin approval queue, ordered oldest-first when reviewing pending. */
+// Posts for the approval queue (oldest pending first)
 export async function findAdminPosts({ status = 'pending' } = {}) {
   const where = status === 'all' ? {} : { status };
   const order =
@@ -226,7 +230,7 @@ export async function findAdminPosts({ status = 'pending' } = {}) {
   return posts.map(formatPostWithMeta);
 }
 
-/** Update editable content fields (keeping club_id, author_id, and slug stable). */
+// Edit a post (club, author and slug never change)
 export async function updatePost(
   id,
   {
@@ -265,7 +269,7 @@ export async function updatePost(
   return findPostById(post.id);
 }
 
-/** Submit a draft or rejected post into the pending review queue. */
+// draft/rejected → pending. null = the post was not draft/rejected
 export async function submitPost(id) {
   const [updatedCount] = await Post.update(
     {
@@ -286,7 +290,7 @@ export async function submitPost(id) {
   return findPostById(id);
 }
 
-/** Approve a pending post for public visibility. */
+// pending → published. null = the post was not pending
 export async function approvePost({ postId, reviewerId }) {
   const [updatedCount] = await Post.update(
     {
@@ -307,7 +311,7 @@ export async function approvePost({ postId, reviewerId }) {
   return findPostById(postId);
 }
 
-/** Reject a pending post with an admin explanation. */
+// pending → rejected, with the reason. null = the post was not pending
 export async function rejectPost({ postId, reviewerId, reason }) {
   const [updatedCount] = await Post.update(
     {
@@ -328,7 +332,7 @@ export async function rejectPost({ postId, reviewerId, reason }) {
   return findPostById(postId);
 }
 
-/** List upcoming published events for active clubs, sorted soonest-first. */
+// Upcoming events for the home page, soonest first
 export async function findUpcomingPublishedEvents({
   campusSlug = null,
   categorySlug = null,
@@ -348,7 +352,7 @@ export async function findUpcomingPublishedEvents({
   return posts.map(formatPublicPost);
 }
 
-/** Look up a single published event (including past published events) by its URL slug. */
+// One published event by its slug (past events too)
 export async function findPublishedEventBySlug(slug) {
   const post = await Post.findOne({
     where: {
@@ -361,7 +365,7 @@ export async function findPublishedEventBySlug(slug) {
   return post ? formatPublicPost(post) : null;
 }
 
-/** List published announcements for active clubs, sorted newest-first. */
+// Announcements, newest first
 export async function findPublishedAnnouncements({
   campusSlug = null,
   categorySlug = null,
@@ -387,7 +391,7 @@ export async function findPublishedAnnouncements({
   return posts.map(formatPublicPost);
 }
 
-/** Look up a single published announcement by its URL slug. */
+// One published announcement by its slug
 export async function findPublishedAnnouncementBySlug(slug) {
   const post = await Post.findOne({
     where: {
@@ -400,7 +404,7 @@ export async function findPublishedAnnouncementBySlug(slug) {
   return post ? formatPublicPost(post) : null;
 }
 
-/** List upcoming published events belonging to a specific active club. */
+// Upcoming events of one club
 export async function findUpcomingPublishedEventsByClubId(clubId) {
   const posts = await Post.findAll({
     where: {
@@ -418,7 +422,7 @@ export async function findUpcomingPublishedEventsByClubId(clubId) {
   return posts.map(formatPublicPost);
 }
 
-/** List past published events of a specific active club, most recent first. */
+// Past events of one club, newest first
 export async function findPastPublishedEventsByClubId(clubId) {
   const posts = await Post.findAll({
     where: {
@@ -436,7 +440,7 @@ export async function findPastPublishedEventsByClubId(clubId) {
   return posts.map(formatPublicPost);
 }
 
-/** List published announcements belonging to a specific active club, newest-first. */
+// Announcements of one club, newest first
 export async function findPublishedAnnouncementsByClubId(clubId) {
   const posts = await Post.findAll({
     where: {

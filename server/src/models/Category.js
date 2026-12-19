@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `categories` table: e.g. Spor, Kültür & Sanat
 const Category = sequelize.define(
   'Category',
   {

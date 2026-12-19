@@ -1,12 +1,11 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
-// One row per visitor IP: remembers when that IP was last counted, so refreshing
-// the page cannot raise the visitor counter (see statsService.recordVisit).
+// The `visitor_ips` table: when each IP was last counted (so refreshing does not count)
 const VisitorIp = sequelize.define(
   'VisitorIp',
   {
-    // SHA-256 of the IP address: enough to recognise a returning visitor without storing the IP itself
+    // A hash of the IP, so the real IP is never stored
     ip_hash: {
       type: DataTypes.TEXT,
       primaryKey: true,

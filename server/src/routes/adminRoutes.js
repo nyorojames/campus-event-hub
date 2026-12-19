@@ -50,6 +50,7 @@ router.use(requireLogin, requireRole('admin'));
 router.get('/overview', getAdminOverview);
 
 // Categories CRUD
+// Add, rename and delete categories
 router.post(
   '/categories',
   categoryRules,
@@ -71,7 +72,9 @@ router.delete(
 );
 
 // Clubs & Rep assignment
+// All clubs, including hidden ones, with their reps
 router.get('/clubs', listAdminClubs);
+// Add, edit, hide/show and delete clubs
 router.post('/clubs', clubRules, handleValidationErrors, addClub);
 router.put('/clubs/:id', idParamRule, clubRules, handleValidationErrors, editClub);
 router.patch(
@@ -82,6 +85,7 @@ router.patch(
   toggleClubStatus
 );
 router.delete('/clubs/:id', idParamRule, handleValidationErrors, removeClub);
+// Make a user a rep of a club, or remove them
 router.post(
   '/clubs/:clubId/reps',
   clubIdParamRule,
@@ -97,6 +101,7 @@ router.delete(
 );
 
 // Users & role management
+// List users and change a user's role
 router.get('/users', listAdminUsers);
 router.patch(
   '/users/:userId/role',
@@ -106,6 +111,7 @@ router.patch(
 );
 
 // Post moderation queue
+// The approval queue: list, approve, reject
 router.get('/posts', adminPostListRules, handleValidationErrors, listAdminPosts);
 router.post(
   '/posts/:postId/approve',

@@ -13,6 +13,7 @@ import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatDate } from '../utils/format.js';
 
+// One album's page: a photo grid; clicking a photo opens the viewer
 export default function AlbumDetailView() {
   const { slug } = useParams();
   const { locale, t } = useLanguage();
@@ -24,6 +25,7 @@ export default function AlbumDetailView() {
   // Index of the photo open in the viewer, or null when the viewer is closed
   const [viewerIndex, setViewerIndex] = useState(null);
 
+  // Load the album when the page opens or the slug changes
   useEffect(() => {
     let cancelled = false;
 
@@ -82,6 +84,7 @@ export default function AlbumDetailView() {
         )}
       </nav>
 
+      {/* Loading → not found → error → the photos */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
@@ -198,16 +201,13 @@ export default function AlbumDetailView() {
   );
 }
 
-/**
- * Full-screen photo viewer: a Bootstrap Modal with a Carousel inside.
- * Left/right buttons, arrow keys and swiping all move between photos.
- */
+// Full-screen photo viewer (a Modal with a Carousel inside)
 function PhotoViewer({ album, photos, index, onChange, onClose }) {
   const { t } = useLanguage();
   const isOpen = index !== null && photos.length > 0;
   const current = isOpen ? photos[index] : null;
 
-  // Left/right arrow keys move between photos while the viewer is open (wrapping at the ends)
+  // Arrow keys: next/previous photo (after the last comes the first)
   useEffect(() => {
     if (!isOpen) return undefined;
 

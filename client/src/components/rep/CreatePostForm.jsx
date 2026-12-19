@@ -3,7 +3,7 @@ import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-// Format an ISO timestamp in the browser's local timezone for <input type="datetime-local">
+// "2026-12-26T10:00:00Z" → "2026-12-26T13:00" (local time, for <input type="datetime-local">)
 function toDateTimeLocalValue(isoString) {
   if (!isoString) return '';
   const date = new Date(isoString);
@@ -12,6 +12,7 @@ function toDateTimeLocalValue(isoString) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// Rep Panel form: create a new post, or edit editingPost
 export default function CreatePostForm({
   clubs,
   campuses,
@@ -23,6 +24,7 @@ export default function CreatePostForm({
   const { t } = useLanguage();
   const titleInputRef = useRef(null);
 
+  // One state per form field
   const [type, setType] = useState('event');
   const [clubId, setClubId] = useState('');
   const [campusId, setCampusId] = useState('');
@@ -36,6 +38,7 @@ export default function CreatePostForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Editing → fill the form with the post. Not editing → empty form.
   useEffect(() => {
     setError('');
 
@@ -67,6 +70,7 @@ export default function CreatePostForm({
     setOpenToNonMembers(true);
   }, [editingPost, clubs]);
 
+  // Changing the club also picks that club's campus for an event
   function handleClubChange(nextClubId) {
     setClubId(nextClubId);
     const club = clubs.find((c) => String(c.id) === nextClubId);
@@ -75,6 +79,7 @@ export default function CreatePostForm({
     }
   }
 
+  // Switching to "event" needs a campus, so pick one if none is set
   function handleTypeChange(nextType) {
     setType(nextType);
     if (nextType === 'event' && !campusId) {
@@ -86,17 +91,20 @@ export default function CreatePostForm({
     }
   }
 
+  // Save the post. Two buttons: "draft" or "send for approval" (pending)
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setSubmitting(true);
 
+    // Which button was clicked?
     const submitStatus =
       e.nativeEvent?.submitter?.value === 'draft' ? 'draft' : 'pending';
     const isEditing = Boolean(editingPost);
     const url = isEditing ? `/api/posts/${editingPost.id}` : '/api/posts';
     const method = isEditing ? 'PUT' : 'POST';
 
+    // The data sent to the server (the club cannot change on edit)
     const payload = {
       type,
       ...(isEditing ? {} : { clubId: Number(clubId) }),
@@ -124,6 +132,7 @@ export default function CreatePostForm({
         return;
       }
 
+      // New post saved: empty the text fields for the next one
       if (!isEditing) {
         setTitle('');
         setBody('');
@@ -156,6 +165,7 @@ export default function CreatePostForm({
           </Alert>
         )}
 
+        {/* Warning: editing a published post sends it back for approval */}
         {isEditingPublished && (
           <Alert variant="warning">{t('rep.publishedEditWarning')}</Alert>
         )}

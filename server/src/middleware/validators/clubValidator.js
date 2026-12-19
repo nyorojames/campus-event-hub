@@ -1,4 +1,6 @@
 import { body, param } from 'express-validator';
+
+// Turns an empty field ("" or spaces) into null, so it is saved as "no value"
 function emptyToNull(value) {
   if (value === undefined || value === null) return null;
   if (typeof value === 'string' && value.trim() === '') return null;
@@ -19,6 +21,7 @@ function optionalUrlRule(fieldName, label) {
     .withMessage(`${label} must start with http:// or https://`);
 }
 
+// Admin adds or edits a club
 export const clubRules = [
   body('name')
     .isString()
@@ -47,6 +50,7 @@ export const clubRules = [
     .toBoolean(),
 ];
 
+// Admin turns a club on or off (hidden clubs disappear from public pages)
 export const clubStatusRules = [
   body('isActive')
     .isBoolean()
@@ -54,6 +58,7 @@ export const clubStatusRules = [
     .toBoolean(),
 ];
 
+// :clubId in the URL must be a positive number
 export const clubIdParamRule = [
   param('clubId')
     .isInt({ min: 1 })
@@ -61,6 +66,7 @@ export const clubIdParamRule = [
     .toInt(),
 ];
 
+// Admin picks a user to make a rep of this club
 export const assignRepRules = [
   body('userId')
     .isInt({ min: 1 })
@@ -68,6 +74,7 @@ export const assignRepRules = [
     .toInt(),
 ];
 
+// Admin removes a rep: both IDs come from the URL
 export const removeRepParamRules = [
   ...clubIdParamRule,
   param('userId')

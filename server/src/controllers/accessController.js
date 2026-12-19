@@ -1,7 +1,7 @@
 import { findAllClubs, findClubsByRep } from '../services/clubRepService.js';
 import { getOverviewCounts } from '../services/adminService.js';
 
-// GET /api/rep/clubs — admins see all clubs; club_reps see only their assigned clubs
+// GET /api/rep/clubs — admins get every club, reps only their own
 export async function listManagedClubs(req, res) {
   try {
     const clubs =
@@ -16,7 +16,7 @@ export async function listManagedClubs(req, res) {
   }
 }
 
-// GET /api/admin/overview — reached only after requireRole('admin') passes
+// GET /api/admin/overview — the counts on the Admin Console's first page
 export async function getAdminOverview(req, res) {
   try {
     const counts = await getOverviewCounts();

@@ -3,6 +3,7 @@ import { Button } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
+// "Kaydet" / "Kaydedildi" button on event cards and the event page
 export default function SaveEventButton({
   eventId,
   eventTitle,
@@ -19,6 +20,7 @@ export default function SaveEventButton({
   const active = Boolean(user && isSaved); // yellow "Kaydedildi" only if logged in AND saved
   const idleLabel = label || t("common.save");
 
+  // Not logged in → login page. Logged in → save or unsave.
   async function handleClick() {
     if (!user) {
       navigate("/login", {

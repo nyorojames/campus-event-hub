@@ -15,6 +15,7 @@ import EventCard from '../components/EventCard.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatDate, formatDateTime, truncateText } from '../utils/format.js';
 
+// One club's page: info, upcoming events, past events, announcements, albums
 export default function ClubDetailView({
   user = null,
   savedEventIds = new Set(),
@@ -31,6 +32,7 @@ export default function ClubDetailView({
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
 
+  // Load everything about the club in one request (GET /api/clubs/:slug)
   useEffect(() => {
     let cancelled = false;
 
@@ -48,6 +50,7 @@ export default function ClubDetailView({
         const res = await apiFetch(
           `/api/clubs/${encodeURIComponent(slug || '')}`
         );
+        // No such club (or it is hidden) → "not found" message
         if (res.status === 404) {
           if (!cancelled) setNotFound(true);
           return;
@@ -77,10 +80,11 @@ export default function ClubDetailView({
     };
   }, [slug, t]);
 
+  // Values used by the page below
   const clubBadgeProps = club ? getCampusBadgeProps(club.campus_slug) : null;
   const hasSocialLinks = Boolean(club?.instagram_url || club?.whatsapp_url);
 
-  // Albums linked to an event (album.post_id) so past events can link to their photos
+  // Event ID → its album, so a past event can show a "photos" link
   const albumByEventId = new Map(
     albums
       .filter((album) => album.post_id)
@@ -95,6 +99,7 @@ export default function ClubDetailView({
         </Link>
       </nav>
 
+      {/* Loading → not found → error → the club page */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
@@ -173,6 +178,7 @@ export default function ClubDetailView({
             </Card.Body>
           </Card>
 
+          {/* Upcoming events */}
           <section aria-labelledby="club-events-heading" className="mb-5">
             <h2 id="club-events-heading" className="h4 mb-3">
               {t('club.upcomingEvents', { count: upcomingEvents.length })}
@@ -200,6 +206,7 @@ export default function ClubDetailView({
             )}
           </section>
 
+          {/* Past events (with a link to their photos, if there is an album) */}
           <section aria-labelledby="club-past-events-heading" className="mb-5">
             <h2 id="club-past-events-heading" className="h4 mb-3">
               {t('club.pastEvents', { count: pastEvents.length })}
@@ -265,6 +272,7 @@ export default function ClubDetailView({
             )}
           </section>
 
+          {/* Announcements */}
           <section aria-labelledby="club-announcements-heading" className="mb-5">
             <h2 id="club-announcements-heading" className="h4 mb-3">
               {t('club.announcements', { count: announcements.length })}
@@ -351,6 +359,7 @@ export default function ClubDetailView({
             )}
           </section>
 
+          {/* Photo albums */}
           <section aria-labelledby="club-albums-heading">
             <h2 id="club-albums-heading" className="h4 mb-3">
               {t('club.albums', { count: albums.length })}

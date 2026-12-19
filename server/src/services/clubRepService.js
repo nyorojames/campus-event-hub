@@ -1,6 +1,6 @@
 import { ClubRep, Club, User, Post, Album, Photo } from '../models/index.js';
 
-// Check whether a user is assigned as a representative of a specific club
+// true if this user is a rep of this club
 export async function isClubRep(userId, clubId) {
   const row = await ClubRep.findOne({
     where: { user_id: userId, club_id: clubId },
@@ -10,7 +10,7 @@ export async function isClubRep(userId, clubId) {
   return Boolean(row);
 }
 
-// List clubs assigned to a specific club representative
+// The clubs this user is a rep of
 export async function findClubsByRep(userId) {
   return Club.findAll({
     attributes: ['id', 'name', 'slug', 'campus_id', 'is_active'],
@@ -29,7 +29,7 @@ export async function findClubsByRep(userId) {
   });
 }
 
-// List all clubs (used when an admin accesses club management routes)
+// Every club (admins manage all of them)
 export async function findAllClubs() {
   return Club.findAll({
     attributes: ['id', 'name', 'slug', 'campus_id', 'is_active'],
@@ -38,7 +38,7 @@ export async function findAllClubs() {
   });
 }
 
-// Look up which club a post belongs to directly in PostgreSQL
+// Which club owns this post?
 export async function findPostClubId(postId) {
   const post = await Post.findByPk(postId, {
     attributes: ['club_id'],
@@ -47,7 +47,7 @@ export async function findPostClubId(postId) {
   return post ? post.club_id : null;
 }
 
-// Look up which club a photo album belongs to directly in PostgreSQL
+// Which club owns this album?
 export async function findAlbumClubId(albumId) {
   const album = await Album.findByPk(albumId, {
     attributes: ['club_id'],
@@ -56,7 +56,7 @@ export async function findAlbumClubId(albumId) {
   return album ? album.club_id : null;
 }
 
-// Look up which club a photo belongs to via its parent album in PostgreSQL
+// Which club owns this photo? (photo → album → club)
 export async function findPhotoClubId(photoId) {
   const photo = await Photo.findByPk(photoId, {
     attributes: ['id'],

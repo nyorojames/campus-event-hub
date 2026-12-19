@@ -1,6 +1,6 @@
 import { Campus, Category, Club, Post, Album } from '../models/index.js';
 
-/** Query all public campuses, categories, active clubs, published posts, and active albums for the HTML sitemap. */
+// Everything public, for the sitemap page
 export async function getSitemapData() {
   const [campuses, categories, clubs, posts, albums] = await Promise.all([
     Campus.findAll({

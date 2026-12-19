@@ -18,12 +18,14 @@ export default function Navbar({
   const [expanded, setExpanded] = useState(false); // is the mobile menu open?
   const { lang, toggleLang, t } = useLanguage();
 
+  // Close the mobile menu after a link is clicked
   function closeMenu() {
     setExpanded(false);
   }
 
   return (
     <header className="position-relative">
+      {/* Hidden link for keyboard users: Tab once to skip the menu */}
       <a
         href="#main-content"
         className="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-dark text-white rounded text-decoration-none z-3"
@@ -74,6 +76,7 @@ export default function Navbar({
               <Nav.Link as={NavLink} to="/clubs" onClick={closeMenu}>
                 {t("nav.clubs")}
               </Nav.Link>
+              {/* Links that only some users see */}
               {user && (
                 <Nav.Link as={NavLink} to="/saved" onClick={closeMenu}>
                   {t("nav.saved")}
@@ -97,6 +100,7 @@ export default function Navbar({
             </Nav>
 
             <Nav className="navbar-auth-actions align-items-md-center gap-2">
+              {/* TR/EN language switch */}
               <Button
                 type="button"
                 variant="outline-warning"
@@ -113,6 +117,7 @@ export default function Navbar({
                 {lang.toUpperCase()}
               </Button>
 
+              {/* Logged in: name + logout. Logged out: login + register. */}
               {!authLoading &&
                 (user ? (
                   <>

@@ -3,10 +3,12 @@ import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
+// Admin "Kulüpler": add/edit/hide/delete clubs and assign their reps
 export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const { t } = useLanguage();
   const nameInputRef = useRef(null);
 
+  // The club form (hidden until "add" or "edit" is clicked)
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
@@ -17,6 +19,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const [isActive, setIsActive] = useState(true);
 
 
+  // Which button is busy right now, and the rep picked in each club's dropdown
   const [submitting, setSubmitting] = useState(false);
   const [busyClubId, setBusyClubId] = useState(null);
   const [busyRepKey, setBusyRepKey] = useState('');
@@ -24,12 +27,14 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Open an empty form for a new club
   function openNewClubForm() {
     resetForm();
     setShowForm(true);
     setTimeout(() => nameInputRef.current?.focus(), 0); // put the cursor in the name field
   }
 
+  // Empty the form and close it
   function resetForm() {
     setEditingId(null);
     setName('');
@@ -41,6 +46,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setShowForm(false);
   }
 
+  // Open the form filled with this club
   function startEdit(club) {
     setError('');
     setSuccess('');
@@ -55,6 +61,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setTimeout(() => nameInputRef.current?.focus(), 0);
   }
 
+  // Add (POST) or edit (PUT) a club
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -102,6 +109,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     }
   }
 
+  // Hide or show the club on public pages
   async function handleToggleStatus(club) {
     setError('');
     setSuccess('');
@@ -135,6 +143,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     }
   }
 
+  // Delete after a confirm box (the server refuses if the club has posts)
   async function handleDeleteClub(club) {
     setError('');
     setSuccess('');
@@ -163,6 +172,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     }
   }
 
+  // Make the user picked in the dropdown a rep of this club
   async function handleAssignRep(club) {
     const userId = selectedRepByClub[club.id];
     if (!userId) return;
@@ -199,6 +209,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     }
   }
 
+  // Remove a rep from this club
   async function handleRemoveRep(club, rep) {
     setError('');
     setSuccess('');
@@ -228,6 +239,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
 
   return (
     <div>
+      {/* Error / success messages */}
       {error && (
         <Alert variant="danger" role="alert">
           {error}
@@ -250,6 +262,7 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
         </Button>
       </div>
 
+      {/* Add / edit club form */}
       {showForm && (
         <Card className="mb-4 shadow-sm border-primary-subtle">
           <Card.Body>

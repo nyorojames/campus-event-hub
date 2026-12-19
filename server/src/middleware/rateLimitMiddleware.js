@@ -2,6 +2,7 @@ import rateLimit from 'express-rate-limit';
 
 // Protect login from brute-force password guessing while staying comfortable for demos
 export const loginLimiter = rateLimit({
+  // At most 20 tries per IP every 15 minutes
   windowMs: 15 * 60 * 1000,
   limit: 20,
   standardHeaders: 'draft-7',

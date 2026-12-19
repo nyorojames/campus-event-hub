@@ -4,18 +4,23 @@ import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { getStatusBadgeProps } from '../../utils/format.js';
 
+// The status filter buttons
 const STATUS_VALUES = ['pending', 'published', 'rejected', 'draft', 'all'];
 
+// Admin "Onay Kuyruğu": approve or reject posts sent by reps
 export default function ApprovalQueue({ onChanged }) {
   const { locale, t } = useLanguage();
   const [statusFilter, setStatusFilter] = useState('pending');
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  // The post whose button was just clicked (its buttons are disabled meanwhile)
   const [busyPostId, setBusyPostId] = useState(null);
+  // What the admin typed as the reject reason, per post: { postId: "reason" }
   const [rejectReasonByPost, setRejectReasonByPost] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  // Get the posts with one status (pending, published, ...)
   const fetchPosts = useCallback(async (statusValue) => {
     const res = await apiFetch(
       `/api/admin/posts?status=${encodeURIComponent(statusValue)}`
@@ -27,6 +32,7 @@ export default function ApprovalQueue({ onChanged }) {
     return data.posts || [];
   }, []);
 
+  // Load the list again when the status filter changes
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -48,6 +54,7 @@ export default function ApprovalQueue({ onChanged }) {
     };
   }, [statusFilter, fetchPosts, t]);
 
+  // Reload the list and the admin counts after an approve/reject
   async function refreshAll() {
     const [loaded] = await Promise.all([
       fetchPosts(statusFilter),
@@ -56,6 +63,7 @@ export default function ApprovalQueue({ onChanged }) {
     setPosts(loaded);
   }
 
+  // Approve → the post becomes public
   async function handleApprove(post) {
     setError('');
     setNotice('');
@@ -81,6 +89,7 @@ export default function ApprovalQueue({ onChanged }) {
     }
   }
 
+  // Reject with the typed reason; the rep sees it in the Rep Panel
   async function handleReject(e, post) {
     e.preventDefault();
     setError('');
@@ -144,6 +153,7 @@ export default function ApprovalQueue({ onChanged }) {
         </div>
       </div>
 
+      {/* Messages, then loading → empty → the list of posts */}
       {error && (
         <Alert variant="danger" role="alert">
           {error}

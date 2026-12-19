@@ -7,6 +7,7 @@ import SaveEventButton from '../components/SaveEventButton.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatDateTime, splitParagraphs } from '../utils/format.js';
 
+// One event's page (/events/:slug)
 export default function EventDetailView({
   user = null,
   savedEventIds = new Set(),
@@ -19,6 +20,7 @@ export default function EventDetailView({
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
 
+  // Load the event when the page opens or the slug in the URL changes
   useEffect(() => {
     let cancelled = false;
 
@@ -32,6 +34,7 @@ export default function EventDetailView({
         const res = await apiFetch(
           `/api/events/${encodeURIComponent(slug || '')}`
         );
+        // No such event (or not published) → "not found" message
         if (res.status === 404) {
           if (!cancelled) setNotFound(true);
           return;
@@ -55,6 +58,7 @@ export default function EventDetailView({
     };
   }, [slug, t]);
 
+  // Values used by the page below
   const badgeProps = event ? getCampusBadgeProps(event.campus_slug) : null;
   const paragraphs = event ? splitParagraphs(event.body) : [];
   const isPast = Boolean(
@@ -72,6 +76,7 @@ export default function EventDetailView({
         </Link>
       </nav>
 
+      {/* Loading → not found → error → the event */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />

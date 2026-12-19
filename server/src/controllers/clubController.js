@@ -25,6 +25,7 @@ import {
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
+// GET /api/clubs — active clubs (?campus= filter)
 export async function listPublicClubs(req, res) {
   const campusSlug = cleanSlug(req.query.campus);
 
@@ -37,10 +38,11 @@ export async function listPublicClubs(req, res) {
   }
 }
 
-/** Public detail endpoint returning an active club with its upcoming and past events, announcements and albums. */
+// GET /api/clubs/:slug — club page: the club plus its events, announcements and albums
 export async function getPublicClubBySlug(req, res) {
   const slug = cleanSlug(req.params.slug);
 
+  // Empty slug → nothing to look up
   if (!slug) {
     return res.status(404).json({ error: 'Club not found' });
   }
@@ -51,6 +53,7 @@ export async function getPublicClubBySlug(req, res) {
       return res.status(404).json({ error: 'Club not found' });
     }
 
+    // Run the four queries at the same time
     const [upcomingEvents, pastEvents, announcements, albums] =
       await Promise.all([
         findUpcomingPublishedEventsByClubId(club.id),
@@ -66,6 +69,7 @@ export async function getPublicClubBySlug(req, res) {
   }
 }
 
+// GET /api/admin/clubs — every club with its reps
 export async function listAdminClubs(req, res) {
   try {
     const clubs = await findAllClubsAdmin();
@@ -76,6 +80,7 @@ export async function listAdminClubs(req, res) {
   }
 }
 
+// GET /api/admin/users — every user (for the Users tab and the rep dropdown)
 export async function listAdminUsers(req, res) {
   try {
     const users = await findAllUsers();
@@ -86,6 +91,7 @@ export async function listAdminUsers(req, res) {
   }
 }
 
+// POST /api/admin/clubs — add a club
 export async function addClub(req, res) {
   const { name, description, campusId, instagramUrl, whatsappUrl } = req.body;
 
@@ -120,6 +126,7 @@ export async function addClub(req, res) {
   }
 }
 
+// PUT /api/admin/clubs/:id — edit a club
 export async function editClub(req, res) {
   const { name, description, campusId, instagramUrl, whatsappUrl } = req.body;
   const isActive = req.body.isActive ?? true;
@@ -154,6 +161,7 @@ export async function editClub(req, res) {
   }
 }
 
+// PATCH /api/admin/clubs/:id/status — hide or show a club
 export async function toggleClubStatus(req, res) {
   try {
     const club = await setClubActive(req.params.id, req.body.isActive);
@@ -167,6 +175,7 @@ export async function toggleClubStatus(req, res) {
   }
 }
 
+// DELETE /api/admin/clubs/:id — delete a club (refused if it still has posts)
 export async function removeClub(req, res) {
   try {
     const club = await deleteClub(req.params.id);
@@ -175,6 +184,7 @@ export async function removeClub(req, res) {
     }
     return res.json({ ok: true, deleted: club });
   } catch (err) {
+    // The database refuses (ON DELETE RESTRICT) while posts or albums point to this club
     if (isForeignKeyViolation(err)) {
       return res.status(409).json({
         error:
@@ -186,12 +196,14 @@ export async function removeClub(req, res) {
   }
 }
 
+// POST /api/admin/clubs/:clubId/reps — make a user a rep of this club
 export async function assignClubRep(req, res) {
   try {
     const result = await assignRepToClub({
       clubId: req.params.clubId,
       userId: req.body.userId,
     });
+    // The service returns { status, error } when something is wrong (e.g. club not found)
     if (result.error) {
       return res.status(result.status).json({ error: result.error });
     }
@@ -202,6 +214,7 @@ export async function assignClubRep(req, res) {
   }
 }
 
+// DELETE /api/admin/clubs/:clubId/reps/:userId — remove a rep from this club
 export async function removeClubRep(req, res) {
   try {
     const result = await removeRepFromClub({

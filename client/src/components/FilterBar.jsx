@@ -4,15 +4,9 @@ import { useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-/**
- * Campus buttons (and a category dropdown) used on the home, announcements and clubs pages.
- *
- * The filter lives in the URL (?campus=canik&category=spor): clicking a button only changes
- * the URL, and the page reads searchParams.get('campus') to load the matching items.
- *
- * - label / campusLabel: screen-reader names for the whole bar and the campus buttons
- * - showCategory:        false on the clubs page, which filters by campus only
- */
+// Campus buttons and a category dropdown (home, announcements and clubs pages).
+// It only changes the URL (?campus=canik&category=spor); the page reads the URL and loads.
+// showCategory: false on the clubs page (campus only).
 export default function FilterBar({ label, campusLabel, showCategory = true }) {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();

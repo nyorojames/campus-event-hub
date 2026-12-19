@@ -2,13 +2,11 @@ import { Container } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-/**
- * Site footer. Shows the visitor counter and the online count it receives from
- * App.jsx (the pinging itself happens in utils/useSiteStats.js).
- */
+// Footer: shows the visitor numbers it gets from App.jsx (stats)
 export default function Footer({ stats }) {
   const { t, locale } = useLanguage();
 
+  // 1234 → "1.234" in Turkish, "1,234" in English
   const formatNumber = (value) => Number(value).toLocaleString(locale);
 
   return (
@@ -30,6 +28,7 @@ export default function Footer({ stats }) {
             </ul>
           </nav>
 
+          {/* "—" until the first ping answers; aria-live lets screen readers hear updates */}
           <dl className="footer-stats mb-0" aria-live="polite">
             <div>
               <dt>{t('footer.totalVisits')}</dt>

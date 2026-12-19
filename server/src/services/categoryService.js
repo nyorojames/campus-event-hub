@@ -1,6 +1,6 @@
 import { Category } from '../models/index.js';
 
-/** Return all categories sorted alphabetically by name. */
+// All categories, A to Z
 export async function findAllCategories() {
   return Category.findAll({
     attributes: ['id', 'name', 'slug'],
@@ -9,7 +9,7 @@ export async function findAllCategories() {
   });
 }
 
-/** Check whether a category slug already exists in PostgreSQL. */
+// true if a category already uses this slug
 export async function categorySlugExists(slug) {
   const row = await Category.findOne({
     where: { slug },
@@ -19,13 +19,13 @@ export async function categorySlugExists(slug) {
   return Boolean(row);
 }
 
-/** Insert a new category and return the created row. */
+// Add a category
 export async function createCategory({ name, slug }) {
   const created = await Category.create({ name, slug });
   return { id: created.id, name: created.name, slug: created.slug };
 }
 
-/** Rename a category (its slug never changes), returning null if missing. */
+// Rename a category (slug stays). null = not found
 export async function updateCategory(id, { name }) {
   const category = await Category.findByPk(id);
   if (!category) {
@@ -37,7 +37,7 @@ export async function updateCategory(id, { name }) {
   return { id: category.id, name: category.name, slug: category.slug };
 }
 
-/** Delete a category by ID, returning the deleted row or null if missing. */
+// Delete a category. null = not found
 export async function deleteCategory(id) {
   const category = await Category.findByPk(id, {
     attributes: ['id', 'name', 'slug'],

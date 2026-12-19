@@ -6,11 +6,12 @@ import {
   recordVisit,
 } from '../services/statsService.js';
 
-// Random ID that tells one browser apart from another for the online count.
-// (Not the IP: everyone on the campus Wi-Fi shares one IP and would count as one person.)
+// A random ID per browser, for the "online now" count.
+// Not the IP: everyone on campus Wi-Fi shares one IP.
 const VISITOR_ID_COOKIE = 'campus_hub_vid';
 const ONE_YEAR_MS = 1000 * 60 * 60 * 24 * 365;
 
+// Read this browser's ID from its cookie, or make a new one
 function getVisitorId(req, res) {
   const existing = req.cookies?.[VISITOR_ID_COOKIE];
   if (typeof existing === 'string' && /^[0-9a-f-]{36}$/.test(existing)) {
@@ -28,18 +29,16 @@ function getVisitorId(req, res) {
   return visitorId;
 }
 
-/**
- * GET /api/visits/ping — useSiteStats (in App.jsx) calls this when the site opens and every 30 seconds.
- * 1. Counts a visit if this IP was not counted in the last 2 hours.
- * 2. Marks this browser as online.
- * 3. Returns the numbers the footer and the Admin Console show.
- */
+// GET /api/visits/ping — called when the site opens and every 30 seconds.
+// Counts the visit, marks this browser online, returns the numbers.
 export async function pingVisit(req, res) {
   try {
-    // req.ip is the visitor's address (index.js trusts the Vite proxy's X-Forwarded-For header)
+    // 1. Count the visit (once per IP every 2 hours)
     await recordVisit(req.ip);
+    // 2. Remember this browser is online now
     markOnline(getVisitorId(req, res));
 
+    // 3. Read the numbers and send them back
     const totals = await getVisitTotals();
     res.set('Cache-Control', 'no-store');
     return res.json({

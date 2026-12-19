@@ -5,6 +5,7 @@ if (!process.env.SESSION_SECRET) {
   throw new Error('SESSION_SECRET is missing from server/.env');
 }
 
+// The login cookie (connect.sid) only holds a session ID; the data (userId) is in PostgreSQL
 const PgSession = connectPgSimple(session);
 
 // Store sessions in PostgreSQL (`session` table) instead of server RAM
@@ -12,22 +13,22 @@ const sessionMiddleware = session({
   store: new PgSession({
     conString: process.env.DATABASE_URL, // same database as Sequelize
     tableName: 'session',
-    // Automatically create the `session` table and expire index on first startup
+    // Create the `session` table the first time the server starts
     createTableIfMissing: true,
   }),
   secret: process.env.SESSION_SECRET,
-  // Only save back to Postgres when session data actually changes
+  // Only write to the database when the session changed
   resave: false,
-  // Do not create empty sessions or cookies for logged-out visitors
+  // No session (and no cookie) until someone logs in
   saveUninitialized: false,
   cookie: {
-    // Hide the cookie from browser JavaScript (protects against XSS theft)
+    // JavaScript in the page cannot read the cookie
     httpOnly: true,
-    // Send cookie on same-site requests and top-level navigations
+    // Other websites cannot send this cookie with their requests
     sameSite: 'lax',
-    // Require HTTPS in production while allowing http://localhost in development
+    // HTTPS only once the site is deployed (http://localhost is fine now)
     secure: process.env.NODE_ENV === 'production',
-    // Keep login sessions for 7 days (milliseconds)
+    // Logged in for 7 days (in milliseconds)
     maxAge: 1000 * 60 * 60 * 24 * 7,
   },
 });

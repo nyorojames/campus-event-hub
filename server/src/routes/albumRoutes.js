@@ -23,8 +23,11 @@ import {
 const router = Router();
 
 // Mounted at /api/albums in index.js
+// Public: one album with its photos
 router.get('/:slug', getPublicAlbumBySlug);
 
+// Rep creates an album for one of their clubs
+// Order: logged in? → owns this club? → valid input? → controller
 router.post(
   '/',
   requireLogin,
@@ -33,6 +36,7 @@ router.post(
   handleValidationErrors,
   addAlbum
 );
+// Rep renames an album
 router.patch(
   '/:albumId',
   requireLogin,
@@ -42,6 +46,7 @@ router.patch(
   handleValidationErrors,
   editAlbum
 );
+// Rep deletes an album (and its photo files)
 router.delete(
   '/:albumId',
   requireLogin,
@@ -50,6 +55,7 @@ router.delete(
   handleValidationErrors,
   removeAlbum
 );
+// Rep uploads up to 10 photos into an album
 router.post(
   '/:albumId/photos',
   requireLogin,

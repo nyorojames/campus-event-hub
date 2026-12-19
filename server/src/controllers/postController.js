@@ -20,11 +20,12 @@ import {
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
-/** Create an event or announcement post for the verified club with a unique Turkish-safe slug. */
+// POST /api/posts — rep creates an event or announcement
 export async function addPost(req, res) {
   const { type, title, body, categoryId = null, campusId = null } = req.body;
   const openToNonMembers = req.body.openToNonMembers ?? true;
   const status = req.body.status || 'pending';
+  // Only events have a date and a venue
   const startsAt = type === 'event' ? req.body.startsAt : null;
   const venue = type === 'event' ? req.body.venue : null;
 
@@ -33,6 +34,7 @@ export async function addPost(req, res) {
     const slug = await generateUniqueSlug(title, postSlugExists);
     const post = await createPost({
       type,
+      // req.clubId was checked by requireClubOwnership
       clubId: req.clubId,
       authorId: req.user.id,
       categoryId,
@@ -60,7 +62,7 @@ export async function addPost(req, res) {
   }
 }
 
-/** List posts belonging to clubs managed by the logged-in rep (or all posts for an admin). */
+// GET /api/rep/posts — the rep's posts (admins get all posts)
 export async function listRepPosts(req, res) {
   try {
     const posts = await findPostsForRep({
@@ -74,7 +76,7 @@ export async function listRepPosts(req, res) {
   }
 }
 
-/** Edit an existing post. Editing a published post always returns it to pending for re-approval. */
+// PUT /api/posts/:postId — edit a post (a published post goes back to "pending")
 export async function editPost(req, res) {
   try {
     const existing = await findPostById(req.params.postId);
@@ -88,10 +90,13 @@ export async function editPost(req, res) {
     const startsAt = type === 'event' ? req.body.startsAt : null;
     const venue = type === 'event' ? req.body.venue : null;
 
+    // Decide the new status:
+    // - published → pending (must be approved again)
+    // - otherwise the status the rep chose (draft/pending), or keep the old one
     let nextStatus;
     let clearReview;
     if (existing.status === 'published') {
-      // Published edits cannot go live without re-review by an admin
+      // An edited post must be approved again before it is public
       nextStatus = 'pending';
       clearReview = true;
     } else if (req.body.status) {
@@ -130,7 +135,7 @@ export async function editPost(req, res) {
   }
 }
 
-/** Submit a draft or rejected post to the admin approval queue. */
+// POST /api/posts/:postId/submit — send a draft or rejected post to the admin
 export async function submitPostForApproval(req, res) {
   try {
     const existing = await findPostById(req.params.postId);
@@ -138,6 +143,7 @@ export async function submitPostForApproval(req, res) {
       return res.status(404).json({ error: 'Post not found' });
     }
 
+    // Only works if the post is a draft or was rejected
     const updated = await submitPost(req.params.postId);
     if (!updated) {
       return res.status(409).json({
@@ -151,7 +157,7 @@ export async function submitPostForApproval(req, res) {
   }
 }
 
-/** List posts for the admin approval queue (defaults to pending). */
+// GET /api/admin/posts — the approval queue (pending posts unless ?status= says otherwise)
 export async function listAdminPosts(req, res) {
   const status = req.query.status || 'pending';
 
@@ -164,7 +170,7 @@ export async function listAdminPosts(req, res) {
   }
 }
 
-/** Approve a pending post (admin only). */
+// POST /api/admin/posts/:postId/approve — publish a pending post
 export async function approvePostHandler(req, res) {
   try {
     const existing = await findPostById(req.params.postId);
@@ -172,6 +178,7 @@ export async function approvePostHandler(req, res) {
       return res.status(404).json({ error: 'Post not found' });
     }
 
+    // Only works if the post is pending
     const updated = await approvePost({
       postId: req.params.postId,
       reviewerId: req.user.id,
@@ -188,7 +195,7 @@ export async function approvePostHandler(req, res) {
   }
 }
 
-/** Reject a pending post with a mandatory reason (admin only). */
+// POST /api/admin/posts/:postId/reject — reject a pending post, with a reason
 export async function rejectPostHandler(req, res) {
   try {
     const existing = await findPostById(req.params.postId);
@@ -196,6 +203,7 @@ export async function rejectPostHandler(req, res) {
       return res.status(404).json({ error: 'Post not found' });
     }
 
+    // Only works if the post is pending
     const updated = await rejectPost({
       postId: req.params.postId,
       reviewerId: req.user.id,
@@ -213,7 +221,7 @@ export async function rejectPostHandler(req, res) {
   }
 }
 
-/** Public list of upcoming published events (filterable by campus & category slug). */
+// GET /api/events — upcoming events (?campus= and ?category= filters)
 export async function listPublicEvents(req, res) {
   const campusSlug = cleanSlug(req.query.campus);
   const categorySlug = cleanSlug(req.query.category);
@@ -230,7 +238,7 @@ export async function listPublicEvents(req, res) {
   }
 }
 
-/** Public detail endpoint for a published event fetched by its URL slug. */
+// GET /api/events/:slug — one event
 export async function getPublicEventBySlug(req, res) {
   const slug = cleanSlug(req.params.slug);
 
@@ -250,7 +258,7 @@ export async function getPublicEventBySlug(req, res) {
   }
 }
 
-/** Public list of published announcements (filterable by campus, category, and optional limit). */
+// GET /api/announcements — published announcements (?campus=, ?category=, ?limit=)
 export async function listPublicAnnouncements(req, res) {
   const campusSlug = cleanSlug(req.query.campus);
   const categorySlug = cleanSlug(req.query.category);
@@ -272,7 +280,7 @@ export async function listPublicAnnouncements(req, res) {
   }
 }
 
-/** Public detail endpoint for a published announcement fetched by its URL slug. */
+// GET /api/announcements/:slug — one announcement
 export async function getPublicAnnouncementBySlug(req, res) {
   const slug = cleanSlug(req.params.slug);
 

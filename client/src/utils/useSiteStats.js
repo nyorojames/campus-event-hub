@@ -4,14 +4,8 @@ import { apiFetch } from './api.js';
 // How often the browser tells the server "I am still on the site"
 const PING_INTERVAL_MS = 30_000;
 
-/**
- * Pings GET /api/visits/ping when the site opens and every 30 seconds.
- * The server counts the visit (once per IP every 2 hours) and marks this
- * browser as online, then answers with { totalVisits, onlineUsers }.
- *
- * App.jsx calls this once for the whole site, so it also runs on the Admin
- * Console (which has no footer). Returns the latest numbers, or null at first.
- */
+// Calls GET /api/visits/ping now and every 30 seconds.
+// Returns { totalVisits, todayVisits, onlineUsers }, or null before the first answer.
 export function useSiteStats() {
   const [stats, setStats] = useState(null);
 
@@ -29,6 +23,7 @@ export function useSiteStats() {
       }
     }
 
+    // Ping now, then every 30 seconds; stop the timer when the app closes
     ping();
     const timer = setInterval(ping, PING_INTERVAL_MS);
     return () => {

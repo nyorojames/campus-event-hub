@@ -1,13 +1,15 @@
-// In-memory CSRF token cache (cleared on auth changes; never stored in localStorage)
+// The CSRF token, kept in memory after the first request
 let cachedCsrfToken = null;
 
+// Requests that change data need the CSRF token
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-/** Reset the cached CSRF token when login, register, or logout changes session identity. */
+// Forget the token (after login, register or logout)
 export function clearCsrfToken() {
   cachedCsrfToken = null;
 }
 
+// Ask the server for a token the first time, then reuse it
 async function getCsrfToken() {
   if (cachedCsrfToken) {
     return cachedCsrfToken;
@@ -23,7 +25,8 @@ async function getCsrfToken() {
   return cachedCsrfToken;
 }
 
-/** Wrapper around fetch() that sends session cookies and attaches X-CSRF-Token on writes. */
+// Use this instead of fetch() for every API call.
+// It sends the login cookie, and the CSRF token on POST/PUT/PATCH/DELETE.
 export async function apiFetch(url, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
 
@@ -42,8 +45,7 @@ export async function apiFetch(url, options = {}) {
 
   const res = await send();
 
-  // The cached token goes stale if the server session expired or changed (e.g. the user
-  // logged in or out in another tab). Fetch a fresh token and retry the request once.
+  // Token too old (e.g. logged in/out in another tab)? Get a new one and try once more
   if (res.status === 403 && MUTATING_METHODS.has(method)) {
     const data = await res.clone().json().catch(() => null);
     if (data?.code === 'EBADCSRFTOKEN') {

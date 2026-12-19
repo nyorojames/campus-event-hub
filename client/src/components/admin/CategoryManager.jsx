@@ -10,6 +10,7 @@ export default function CategoryManager({ items, onChanged }) {
   const { t } = useLanguage();
   const nameInputRef = useRef(null);
 
+  // editingId = the category being renamed (null = the form adds a new one)
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -17,11 +18,13 @@ export default function CategoryManager({ items, onChanged }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Empty the form and leave edit mode
   function resetForm() {
     setEditingId(null);
     setName('');
   }
 
+  // Fill the form with this category to rename it
   function startEdit(item) {
     setError('');
     setSuccess('');
@@ -30,6 +33,7 @@ export default function CategoryManager({ items, onChanged }) {
     nameInputRef.current?.focus();
   }
 
+  // Add (POST) or rename (PUT) a category
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -68,6 +72,7 @@ export default function CategoryManager({ items, onChanged }) {
     }
   }
 
+  // Delete a category after a confirm box; its posts keep working without a category
   async function handleDelete(item) {
     setError('');
     setSuccess('');
@@ -101,6 +106,7 @@ export default function CategoryManager({ items, onChanged }) {
 
   return (
     <div>
+      {/* Error / success messages */}
       {error && (
         <Alert variant="danger" role="alert">
           {error}
@@ -173,6 +179,7 @@ export default function CategoryManager({ items, onChanged }) {
         aria-labelledby={captionId}
         className="table-responsive border rounded bg-white"
       >
+        {/* The list of categories */}
         <Table bordered hover size="sm" className="align-middle mb-0">
           <caption id={captionId} className="visually-hidden">
             {t('admin.structure.category.title')}

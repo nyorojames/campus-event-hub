@@ -5,7 +5,7 @@ import {
   unsaveEventForUser,
 } from '../services/savedEventService.js';
 
-/** List events saved by the currently logged-in user (derived strictly from req.user.id). */
+// GET /api/saved-events — my saved events (the user always comes from the session)
 export async function listSavedEvents(req, res) {
   try {
     const events = await findSavedEventsByUser(req.user.id);
@@ -19,7 +19,7 @@ export async function listSavedEvents(req, res) {
   }
 }
 
-/** Save a published event to the logged-in user's bookmarks. */
+// POST /api/saved-events/:postId — save an event
 export async function saveEventHandler(req, res) {
   const postId = req.params.postId;
 
@@ -37,7 +37,7 @@ export async function saveEventHandler(req, res) {
   }
 }
 
-/** Remove an event from the logged-in user's bookmarks. */
+// DELETE /api/saved-events/:postId — unsave an event
 export async function unsaveEventHandler(req, res) {
   const postId = req.params.postId;
 

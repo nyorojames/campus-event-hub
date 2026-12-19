@@ -4,6 +4,7 @@ import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { getStatusBadgeProps } from '../../utils/format.js';
 
+// Rep Panel list of my posts, with status badges and edit/submit buttons
 export default function RepPostsList({
   posts,
   editingPostId,
@@ -14,6 +15,7 @@ export default function RepPostsList({
   const [busyPostId, setBusyPostId] = useState(null);
   const [error, setError] = useState('');
 
+  // Send a draft or rejected post to the admin
   async function handleSubmitForApproval(post) {
     setError('');
     setBusyPostId(post.id);
@@ -56,6 +58,7 @@ export default function RepPostsList({
           <ListGroup variant="flush">
             {posts.map((post) => {
               const statusProps = getStatusBadgeProps(post.status, t);
+              // Only drafts and rejected posts can be sent for approval
               const canSubmit =
                 post.status === 'draft' || post.status === 'rejected';
               const isBusy = busyPostId === post.id;

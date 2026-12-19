@@ -4,12 +4,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 
+// 5 MB per photo, 10 photos per upload
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS_PER_UPLOAD = 10;
 
+// Only these image types are accepted
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
+// server/uploads (folder where photos are saved)
 export const UPLOADS_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -17,12 +20,14 @@ export const UPLOADS_DIR = path.resolve(
   'uploads'
 );
 
+// multer reads multipart/form-data (forms with files)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: MAX_FILE_SIZE_BYTES,
     files: MAX_PHOTOS_PER_UPLOAD,
   },
+  // First quick check: file type and extension
   fileFilter(req, file, cb) {
     const ext = path.extname(file.originalname || '').toLowerCase();
     if (!ALLOWED_MIMES.has(file.mimetype) || !ALLOWED_EXTS.has(ext)) {
@@ -33,9 +38,10 @@ const upload = multer({
   },
 });
 
+// The form field is called "photos"
 const uploadHandler = upload.array('photos', MAX_PHOTOS_PER_UPLOAD);
 
-/** Parse multipart photos into memory and return clean JSON 400 on Multer errors. */
+// Reads the uploaded photos into memory (req.files). Any problem → 400 with a clear message.
 export function uploadPhotosMiddleware(req, res, next) {
   uploadHandler(req, res, (err) => {
     if (!err) {
@@ -65,7 +71,8 @@ export function uploadPhotosMiddleware(req, res, next) {
   });
 }
 
-/** Verify actual image magic bytes so renamed scripts cannot masquerade as images. */
+// Looks at the first bytes of the file to see if it really is a JPEG, PNG or WebP.
+// A renamed file (e.g. virus.exe → cat.jpg) fails here.
 export function detectImageExtension(buffer) {
   if (!Buffer.isBuffer(buffer)) {
     return null;
@@ -108,10 +115,8 @@ export function detectImageExtension(buffer) {
   return null;
 }
 
-/**
- * Write a magic-byte-verified image buffer to server/uploads/gallery/ with a random UUID
- * filename, and return the public path that is saved in the database.
- */
+// Saves a checked image to server/uploads/gallery/ under a random name.
+// Returns the path we store in the database, e.g. /uploads/gallery/<random>.jpg
 export async function saveVerifiedImage(buffer) {
   const ext = detectImageExtension(buffer);
   if (!ext) {
@@ -125,13 +130,13 @@ export async function saveVerifiedImage(buffer) {
   return `/uploads/gallery/${filename}`;
 }
 
-/** Safely remove an uploaded file by its public /uploads/... path. */
+// Deletes an uploaded file, given its /uploads/... path
 export async function deleteUploadFile(publicPath) {
   if (typeof publicPath !== 'string' || !publicPath.startsWith('/uploads/')) {
     return;
   }
 
-  // Resolve inside UPLOADS_DIR and refuse anything that escapes it (e.g. "/uploads/../index.js")
+  // Refuse paths that leave the uploads folder, e.g. "/uploads/../index.js"
   const fullPath = path.resolve(UPLOADS_DIR, publicPath.slice('/uploads/'.length));
   if (!fullPath.startsWith(UPLOADS_DIR + path.sep)) {
     return;
@@ -139,6 +144,7 @@ export async function deleteUploadFile(publicPath) {
 
   try {
     await fs.unlink(fullPath);
+  // ENOENT = file already gone, which is fine
   } catch (err) {
     if (err.code !== 'ENOENT') {
       throw err;

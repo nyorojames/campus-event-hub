@@ -24,7 +24,7 @@ import {
 
 const MAX_CAPTION_LENGTH = 200;
 
-/** List albums managed by the authenticated club rep or admin (with embedded photos). */
+// GET /api/rep/albums — albums the rep can manage, with their photos
 export async function listRepAlbums(req, res) {
   try {
     const albums = await findAlbumsForRep(req.user);
@@ -35,12 +35,13 @@ export async function listRepAlbums(req, res) {
   }
 }
 
-/** Create a club photo album with an optional linked post and unique Turkish-safe slug. */
+// POST /api/albums — create an album (optionally linked to one of the club's events)
 export async function addAlbum(req, res) {
   const { title, postId = null } = req.body;
   const clubId = req.clubId;
 
   try {
+    // The linked event must belong to the same club
     if (postId !== null) {
       const postClubId = await findPostClubId(postId);
       if (!postClubId || postClubId !== clubId) {
@@ -50,6 +51,7 @@ export async function addAlbum(req, res) {
       }
     }
 
+    // "Bahar Şenliği" → "bahar-senligi"
     const slug = await generateUniqueSlug(title, albumSlugExists, {
       fallback: 'album',
     });
@@ -69,7 +71,7 @@ export async function addAlbum(req, res) {
   }
 }
 
-/** Rename an album (PATCH /api/albums/:albumId). */
+// PATCH /api/albums/:albumId — rename an album
 export async function editAlbum(req, res) {
   try {
     const album = await updateAlbumTitle(req.params.albumId, req.body.title);
@@ -86,7 +88,7 @@ export async function editAlbum(req, res) {
   }
 }
 
-/** Change a photo's caption (PATCH /api/photos/:photoId). */
+// PATCH /api/photos/:photoId — change a photo's caption
 export async function editPhoto(req, res) {
   try {
     const photo = await updatePhotoCaption(req.params.photoId, req.body.caption);
@@ -103,7 +105,7 @@ export async function editPhoto(req, res) {
   }
 }
 
-/** Delete an album and remove all of its uploaded image files from disk. */
+// DELETE /api/albums/:albumId — delete the album and its photo files
 export async function removeAlbum(req, res) {
   try {
     const result = await deleteAlbum(req.params.albumId);
@@ -121,7 +123,7 @@ export async function removeAlbum(req, res) {
   }
 }
 
-/** Verify uploaded image buffers via magic bytes, write safe UUID files, and save DB rows. */
+// POST /api/albums/:albumId/photos — check each photo, save it to disk, then to the database
 export async function uploadAlbumPhotos(req, res) {
   const files = req.files || [];
   if (files.length === 0) {
@@ -130,6 +132,7 @@ export async function uploadAlbumPhotos(req, res) {
       .json({ error: 'Please select at least one image to upload' });
   }
 
+  // One caption for all photos in this upload (optional)
   const rawCaption =
     typeof req.body?.caption === 'string' ? req.body.caption.trim() : '';
   if (rawCaption.length > MAX_CAPTION_LENGTH) {
@@ -139,7 +142,7 @@ export async function uploadAlbumPhotos(req, res) {
   }
   const caption = rawCaption || null;
 
-  // Validate magic bytes on every buffer before saving anything to disk
+  // Check every file first, so nothing is saved if one of them is not a real image
   for (const file of files) {
     if (!detectImageExtension(file.buffer)) {
       return res.status(400).json({
@@ -149,6 +152,7 @@ export async function uploadAlbumPhotos(req, res) {
     }
   }
 
+  // Save the files, then add one database row per photo
   const savedPaths = [];
   try {
     for (const file of files) {
@@ -163,13 +167,14 @@ export async function uploadAlbumPhotos(req, res) {
 
     return res.status(201).json({ photos });
   } catch (err) {
+    // Something failed: delete the files we already saved
     await Promise.all(savedPaths.map((publicPath) => deleteUploadFile(publicPath)));
     console.error('Upload album photos failed:', err.message);
     return res.status(500).json({ error: 'Failed to save uploaded photos' });
   }
 }
 
-/** Delete one photo record from PostgreSQL and unlink its image file from disk. */
+// DELETE /api/photos/:photoId — delete the photo row and its file
 export async function removePhoto(req, res) {
   try {
     const deleted = await deletePhoto(req.params.photoId);
@@ -185,7 +190,7 @@ export async function removePhoto(req, res) {
   }
 }
 
-/** Public album detail endpoint returning an active club's album and ordered photos. */
+// GET /api/albums/:slug — public album page
 export async function getPublicAlbumBySlug(req, res) {
   const slug = cleanSlug(req.params.slug);
 

@@ -18,6 +18,7 @@ import UsersManager from '../components/admin/UsersManager.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import './AdminView.css';
 
+// The count cards on the overview, in this order
 const STAT_KEYS = [
   'campuses',
   'categories',
@@ -26,10 +27,13 @@ const STAT_KEYS = [
   'pending_posts',
 ];
 
-// siteStats comes from App (useSiteStats), which refreshes it every 30 seconds
+// Admin Console (/admin): a sidebar menu and one section at a time.
+// siteStats comes from App (useSiteStats) and updates every 30 seconds.
 export default function AdminView({ user, siteStats, onLogout }) {
   const { lang, toggleLang, t } = useLanguage();
+  // Which menu item is open
   const [activeSection, setActiveSection] = useState('overview');
+  // The data for all sections
   const [counts, setCounts] = useState(null);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -38,6 +42,8 @@ export default function AdminView({ user, siteStats, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Load all admin data with 5 requests at the same time.
+  // Called when the page opens and again after every change.
   const loadAdminData = useCallback(async () => {
     const [
       overviewRes,
@@ -67,6 +73,7 @@ export default function AdminView({ user, siteStats, onLogout }) {
       usersRes.json(),
     ]);
 
+    // Stop at the first request that failed
     const failed = [
       [overviewRes, overviewData],
       [campusesRes, campusesData],
@@ -86,6 +93,7 @@ export default function AdminView({ user, siteStats, onLogout }) {
     setUsers(usersData.users || []);
   }, []);
 
+  // Load the data once, when the page opens
   useEffect(() => {
     let cancelled = false;
 
@@ -106,6 +114,7 @@ export default function AdminView({ user, siteStats, onLogout }) {
     };
   }, [loadAdminData]);
 
+  // Sidebar menu items; badge = the number shown next to the name
   const navItems = [
     { id: 'overview', label: t('admin.nav.overview'), badge: null },
     {
@@ -173,6 +182,7 @@ export default function AdminView({ user, siteStats, onLogout }) {
       </header>
 
       <div className="d-flex flex-column flex-lg-row flex-grow-1">
+        {/* Sidebar menu */}
         <aside
           aria-label="Admin navigation"
           className="admin-console-sidebar bg-dark text-white p-3 flex-shrink-0 border-end border-secondary"
@@ -216,6 +226,7 @@ export default function AdminView({ user, siteStats, onLogout }) {
           </nav>
         </aside>
 
+        {/* The open section */}
         <main
           id="main-content"
           className="admin-console-main flex-grow-1 bg-body-tertiary p-3 p-md-4"
@@ -262,6 +273,7 @@ export default function AdminView({ user, siteStats, onLogout }) {
                     ))}
                   </Row>
 
+                  {/* Visitor numbers (same as the footer) */}
                   {siteStats && (
                     <>
                       <h2 className="h6 text-uppercase text-muted mb-2">

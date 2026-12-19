@@ -7,18 +7,24 @@ import AlbumManager from '../components/rep/AlbumManager.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 // role ('club_rep' or 'admin') comes from App, which already knows who is logged in
+// Rep Panel (/rep): create and edit posts, manage photo albums
 export default function RepPanelView({ role }) {
   const { t } = useLanguage();
+  // Everything the panel shows
   const [clubs, setClubs] = useState([]);
   const [campuses, setCampuses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [posts, setPosts] = useState([]);
   const [albums, setAlbums] = useState([]);
+  // The post being edited (null = the form creates a new post)
   const [editingPost, setEditingPost] = useState(null);
+  // Green message after saving, e.g. "Post saved"
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Load the panel's data with 5 requests at the same time.
+  // Called when the page opens and again after every change.
   const loadData = useCallback(async () => {
     const [clubsRes, campusesRes, categoriesRes, postsRes, albumsRes] =
       await Promise.all([
@@ -54,6 +60,7 @@ export default function RepPanelView({ role }) {
     setAlbums(albumsData.albums || []);
   }, []);
 
+  // Load the data once, when the page opens
   useEffect(() => {
     let cancelled = false;
 
@@ -73,6 +80,7 @@ export default function RepPanelView({ role }) {
     };
   }, [loadData, t]);
 
+  // After the form saved a post: show a message and reload
   async function handlePostSaved(post, wasEditing) {
     setEditingPost(null);
     setNotice({
@@ -82,6 +90,7 @@ export default function RepPanelView({ role }) {
     await loadData();
   }
 
+  // After a post was sent for approval: show a message and reload
   async function handlePostSubmitted(post) {
     setEditingPost(null);
     setNotice({
@@ -98,6 +107,7 @@ export default function RepPanelView({ role }) {
         {role === 'admin' ? t('rep.adminSubtitle') : t('rep.repSubtitle')}
       </p>
 
+      {/* Loading → error → no clubs yet → the panel */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted">
           <Spinner animation="border" size="sm" role="status" aria-hidden="true" />
@@ -134,6 +144,7 @@ export default function RepPanelView({ role }) {
             ))}
           </ListGroup>
 
+          {/* Two tabs: Posts and Albums */}
           <Tabs defaultActiveKey="posts" id="rep-panel-tabs" className="mt-4">
             <Tab eventKey="posts" title={t('rep.postsTab', { count: posts.length })}>
               <div className="pt-3">

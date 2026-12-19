@@ -6,6 +6,7 @@ import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatDateTime, splitParagraphs } from '../utils/format.js';
 
+// One announcement's page (/announcements/:slug)
 export default function AnnouncementDetailView() {
   const { slug } = useParams();
   const { locale, t } = useLanguage();
@@ -14,6 +15,7 @@ export default function AnnouncementDetailView() {
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
 
+  // Load the announcement when the page opens or the slug changes
   useEffect(() => {
     let cancelled = false;
 
@@ -27,6 +29,7 @@ export default function AnnouncementDetailView() {
         const res = await apiFetch(
           `/api/announcements/${encodeURIComponent(slug || '')}`
         );
+        // No such announcement → "not found" message
         if (res.status === 404) {
           if (!cancelled) setNotFound(true);
           return;
@@ -66,6 +69,7 @@ export default function AnnouncementDetailView() {
         </Link>
       </nav>
 
+      {/* Loading → not found → error → the announcement */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />

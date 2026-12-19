@@ -1,6 +1,4 @@
-/**
- * Maps Samsun University campus slugs to Bootstrap Badge props.
- */
+// Each campus gets its own badge color
 export function getCampusBadgeProps(slug) {
   switch (slug) {
     case 'ballica':

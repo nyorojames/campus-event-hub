@@ -1,6 +1,6 @@
 import { Campus } from '../models/index.js';
 
-/** Return all predefined campuses sorted alphabetically by name. */
+// All campuses, A to Z
 export async function findAllCampuses() {
   return Campus.findAll({
     attributes: ['id', 'name', 'slug'],

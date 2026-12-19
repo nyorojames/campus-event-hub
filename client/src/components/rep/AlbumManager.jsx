@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
+// Upload form under each album: pick photos, optional caption, upload
 function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
   const { t } = useLanguage();
   const [caption, setCaption] = useState('');
@@ -22,6 +23,7 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
   const [success, setSuccess] = useState('');
   const fileInputRef = useRef(null);
 
+  // Files are sent as FormData (not JSON); multer reads them on the server
   async function handleUpload(e) {
     e.preventDefault();
     setError('');
@@ -146,10 +148,7 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
   );
 }
 
-/**
- * Small inline form used for both "rename album" and "edit caption".
- * It sends PATCH {url} with { [field]: value } and reports success to the parent.
- */
+// Small form for "rename album" and "edit caption": sends PATCH url with { field: value }
 function InlineEditForm({ url, field, initialValue, label, maxLength, minLength, onSaved, onCancel }) {
   const { t } = useLanguage();
   const [value, setValue] = useState(initialValue || '');
@@ -202,8 +201,10 @@ function InlineEditForm({ url, field, initialValue, label, maxLength, minLength,
   );
 }
 
+// Rep Panel "Albümler" tab: create albums, upload/edit/delete photos
 export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   const { t } = useLanguage();
+  // The "new album" form
   const [clubId, setClubId] = useState(() =>
     clubs[0]?.id ? String(clubs[0].id) : ''
   );
@@ -212,26 +213,31 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [createSuccess, setCreateSuccess] = useState('');
+  // Errors and busy buttons for delete actions
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
   // What is being edited right now, e.g. "album-5" or "photo-12" (only one at a time)
   const [editingKey, setEditingKey] = useState('');
 
+  // After a rename or caption edit: close the form and reload
   async function finishEdit() {
     setEditingKey('');
     await onChanged();
   }
 
+  // If the selected club is not in the list anymore, pick the first club
   useEffect(() => {
     if (clubs.length > 0 && !clubs.some((c) => String(c.id) === clubId)) {
       setClubId(String(clubs[0].id));
     }
   }, [clubs, clubId]);
 
+  // Events of the selected club, for the "link to event" dropdown
   const clubEvents = posts.filter(
     (post) => post.type === 'event' && String(post.club_id) === String(clubId)
   );
 
+  // Create a new album
   async function handleCreateAlbum(e) {
     e.preventDefault();
     setCreateError('');
@@ -269,6 +275,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     }
   }
 
+  // Delete an album with all its photos (after a confirm box)
   async function handleDeleteAlbum(albumId) {
     setActionError('');
     setBusyId(`album-${albumId}`);
@@ -288,6 +295,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     }
   }
 
+  // Delete one photo (after a confirm box)
   async function handleDeletePhoto(photoId) {
     setActionError('');
     setBusyId(`photo-${photoId}`);
@@ -324,6 +332,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
             </Alert>
           )}
 
+          {/* New album form */}
           <Form onSubmit={handleCreateAlbum}>
             <Row className="g-3">
               <Col xs={12} md={4}>
@@ -388,6 +397,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
         </Card.Body>
       </Card>
 
+      {/* The list of albums with their photos */}
       {actionError && (
         <Alert variant="danger" role="alert">
           {actionError}

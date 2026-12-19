@@ -6,12 +6,13 @@ import {
   isClubRep,
 } from '../services/clubRepService.js';
 
+// "42" → 42; anything that is not a whole number above 0 → null
 function parsePositiveInt(value) {
   const num = Number(value);
   return Number.isInteger(num) && num > 0 ? num : null;
 }
 
-// 1. Require a valid logged-in session; attaches fresh req.user from Postgres
+// 1. Must be logged in. Loads the user from the database into req.user
 export async function requireLogin(req, res, next) {
   if (!req.session?.userId) {
     return res.status(401).json({ error: 'Login required' });
@@ -20,7 +21,7 @@ export async function requireLogin(req, res, next) {
   try {
     const user = await findUserById(req.session.userId);
     if (!user) {
-      // Stale session for a deleted user — treat as logged out
+      // The user was deleted: treat them as logged out
       req.session.destroy(() => {});
       return res.status(401).json({ error: 'Login required' });
     }
@@ -33,7 +34,7 @@ export async function requireLogin(req, res, next) {
   }
 }
 
-// 2. Require the logged-in user's role to be in allowedRoles (must run after requireLogin)
+// 2. Must have one of the given roles, e.g. requireRole('admin')
 export function requireRole(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {
@@ -50,7 +51,10 @@ export function requireRole(...allowedRoles) {
   };
 }
 
-// Resolvers that tell requireClubOwnership where to get the target club's ID
+// The four functions below find which club a request is about
+// (requireClubOwnership calls one of them).
+
+// New post or album: the club ID is in the form data
 export async function getClubIdFromBody(req) {
   const clubId = parsePositiveInt(req.body?.clubId);
   if (!clubId) {
@@ -64,7 +68,7 @@ export async function getClubIdFromPostParam(req) {
   if (!postId) {
     return { status: 400, error: 'Invalid post ID' };
   }
-  // Never trust clubId from req.body when editing an existing post — query Postgres
+  // Ask the database which club owns the post (never trust the request for this)
   const clubId = await findPostClubId(postId);
   if (!clubId) {
     return { status: 404, error: 'Post not found' };
@@ -72,6 +76,7 @@ export async function getClubIdFromPostParam(req) {
   return { clubId };
 }
 
+// Album in the URL → its club
 export async function getClubIdFromAlbumParam(req) {
   const albumId = parsePositiveInt(req.params.albumId);
   if (!albumId) {
@@ -84,6 +89,7 @@ export async function getClubIdFromAlbumParam(req) {
   return { clubId };
 }
 
+// Photo in the URL → its album → its club
 export async function getClubIdFromPhotoParam(req) {
   const photoId = parsePositiveInt(req.params.photoId);
   if (!photoId) {
@@ -96,14 +102,14 @@ export async function getClubIdFromPhotoParam(req) {
   return { clubId };
 }
 
-// 3. Require admin OR a club_rep assigned to the target club (must run after requireLogin)
+// 3. Must be an admin, or a rep of the club the request is about
 export function requireClubOwnership(resolveClubId) {
   return async (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Login required' });
     }
 
-    // Block regular students before checking whether a resource exists
+    // Students can never manage clubs
     if (req.user.role !== 'admin' && req.user.role !== 'club_rep') {
       return res
         .status(403)
@@ -118,12 +124,12 @@ export function requireClubOwnership(resolveClubId) {
 
       req.clubId = resolved.clubId;
 
-      // Admins can manage any club's posts and albums
+      // Admins can manage every club
       if (req.user.role === 'admin') {
         return next();
       }
 
-      // Club reps can only touch clubs they are linked to in `club_reps`
+      // Reps only their own clubs (a row in club_reps)
       const ownsClub = await isClubRep(req.user.id, resolved.clubId);
       if (!ownsClub) {
         return res

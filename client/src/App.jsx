@@ -23,16 +23,20 @@ import { useSiteStats } from './utils/useSiteStats.js';
 
 export default function App() {
   const { t } = useLanguage();
+  // The logged-in user (null = not logged in)
   const [user, setUser] = useState(null);
+  // true until we know whether someone is logged in
   const [authLoading, setAuthLoading] = useState(true);
+  // IDs of the events this user saved (a Set, so .has(id) is quick)
   const [savedEventIds, setSavedEventIds] = useState(() => new Set());
-  // Pings the server on every page, the Admin Console included, so everyone counts as online
+  // Visitor numbers for the footer and the Admin Console (pings every 30 seconds)
   const siteStats = useSiteStats();
 
   useEffect(() => {
+    // If the component closes before the answer arrives, ignore the answer
     let cancelled = false;
 
-    // Ask Express who is logged in on initial page load / refresh
+    // Ask the server who is logged in (on page load or refresh)
     async function loadCurrentUser() {
       try {
         const res = await apiFetch('/api/me');
@@ -43,7 +47,7 @@ export default function App() {
           }
         }
       } catch {
-        // Leave user as null if backend is unreachable
+        // Server down: stay logged out
       } finally {
         if (!cancelled) {
           setAuthLoading(false);
@@ -58,6 +62,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Load the saved event IDs whenever the user logs in or out
     if (!user) {
       setSavedEventIds(new Set());
       return undefined;
@@ -75,7 +80,7 @@ export default function App() {
           }
         }
       } catch {
-        // Leave saved bookmarks empty if lookup fails
+        // Failed: leave the list empty
       }
     }
 
@@ -85,6 +90,7 @@ export default function App() {
     };
   }, [user]);
 
+  // Save or unsave an event. Returns the new state (true = saved).
   async function handleToggleSaveEvent(postId) {
     const currentlySaved = savedEventIds.has(postId);
     const res = await apiFetch(`/api/saved-events/${postId}`, {
@@ -107,6 +113,7 @@ export default function App() {
     return nextSaved;
   }
 
+  // Log out on the server, then clear everything here
   async function handleLogout() {
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
@@ -117,6 +124,7 @@ export default function App() {
     }
   }
 
+  // The admin console has its own full-screen layout (no navbar or footer)
   const location = useLocation();
   const useAdminLayout =
     location.pathname.startsWith('/admin') && user?.role === 'admin';
@@ -129,12 +137,13 @@ export default function App() {
     <div className="d-flex flex-column min-vh-100">
       <Navbar
         user={user} // null = visitor, or { name, role, ... }
-        authLoading={authLoading} // true while App asks /api/auth/me "who am I?"
+        authLoading={authLoading} // true while App asks /api/me "who am I?"
         savedCount={savedEventIds.size} // the Set's .size = number saved
         onLogout={handleLogout}
       />
 
       <Container as="main" id="main-content" className="flex-grow-1 pb-4">
+        {/* Which page to show for each URL */}
         <Routes>
           <Route
             path="/"
@@ -174,6 +183,7 @@ export default function App() {
           />
           <Route path="/albums/:slug" element={<AlbumDetailView />} />
           <Route path="/sitemap" element={<SitemapView />} />
+          {/* ProtectedRoute: only logged-in users (and only allowedRoles, if given) */}
           <Route
             path="/saved"
             element={
@@ -218,6 +228,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          {/* Any other URL: "page not found" */}
           <Route
             path="*"
             element={

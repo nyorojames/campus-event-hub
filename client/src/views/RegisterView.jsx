@@ -4,9 +4,11 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { apiFetch, clearCsrfToken } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
+// Sign-up page
 export default function RegisterView({ user, onAuthSuccess }) {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  // Form fields and form state
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,15 +16,17 @@ export default function RegisterView({ user, onAuthSuccess }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Already logged in? Go to the home page
   if (user) {
     return <Navigate to="/" replace />;
   }
 
+  // Create the account; the server logs the new user in right away
   async function handleSubmit(e) {
     e.preventDefault(); // stop the browser's normal form submit (which reloads the page)
     setError(""); // clear any old error
     setSubmitting(true); // disable the button so nobody clicks twice
-    // Because this is a POST, apiFetch first gets a CSRF token from /api/csrf-token and adds it in the X-CSRF-Token header
+    // apiFetch adds the CSRF token, because this is a POST
     try {
       const res = await apiFetch("/api/auth/register", {
         method: "POST",
@@ -36,6 +40,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
         return;
       }
 
+      // New session, so get a new CSRF token next time; then tell App who logged in
       clearCsrfToken();
       onAuthSuccess(data.user);
       navigate("/");
@@ -51,6 +56,7 @@ export default function RegisterView({ user, onAuthSuccess }) {
       <Card.Body className="p-4">
         <h1 className="h3 mb-3">{t('auth.createAccount')}</h1>
 
+        {/* Error from the server, e.g. email already used */}
         {error && (
           <Alert variant="danger" role="alert" aria-live="assertive">
             {error}

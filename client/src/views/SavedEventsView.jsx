@@ -5,12 +5,14 @@ import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import EventCard from '../components/EventCard.jsx';
 
+// "My saved events" page (logged-in users only)
 export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
   const { t } = useLanguage();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Load my saved events once, when the page opens
   useEffect(() => {
     let cancelled = false;
 
@@ -38,6 +40,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
     };
   }, []);
 
+  // Unsave an event and remove its card from the list
   async function handleUnsave(eventId) {
     setError('');
     try {
@@ -52,6 +55,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
     }
   }
 
+  // Turn the error codes into a text in the current language
   const displayError =
     error === '__fallback__'
       ? t('saved.loadError')
@@ -66,6 +70,7 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
         <p className="text-muted mb-0">{t('saved.subtitle')}</p>
       </div>
 
+      {/* Loading → error → nothing saved → the event cards */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />

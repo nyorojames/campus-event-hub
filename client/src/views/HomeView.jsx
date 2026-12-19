@@ -8,6 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 import { formatDate, truncateText } from '../utils/format.js';
 
+// Home page: upcoming events (with filters) and the 3 newest announcements
 export default function HomeView({
   user = null,
   savedEventIds = new Set(),
@@ -19,12 +20,14 @@ export default function HomeView({
   const selectedCampus = searchParams.get("campus") || "";
   const selectedCategory = searchParams.get("category") || "";
 
+  // Page data and loading/error state
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [latestAnnouncements, setLatestAnnouncements] = useState([]);
   const [announcementsLoading, setAnnouncementsLoading] = useState(true);
 
+  // Load the 3 newest announcements once, when the page opens
   useEffect(() => {
     let cancelled = false;
 
@@ -36,7 +39,7 @@ export default function HomeView({
           if (!cancelled) setLatestAnnouncements(data.announcements || []);
         }
       } catch {
-        // Keep homepage events functional if latest announcements fetch fails
+        // Failed: the events still show, just no announcements
       } finally {
         if (!cancelled) setAnnouncementsLoading(false);
       }
@@ -48,6 +51,7 @@ export default function HomeView({
     };
   }, []);
 
+  // Load events again every time a filter changes
   useEffect(() => {
     let cancelled = false;
 
@@ -56,6 +60,7 @@ export default function HomeView({
       setError("");
 
       try {
+        // Build the query string from the filters
         const query = new URLSearchParams();
         if (selectedCampus) query.set("campus", selectedCampus);
         if (selectedCategory) query.set("category", selectedCategory);
@@ -94,6 +99,7 @@ export default function HomeView({
 
       <FilterBar label={t("home.filterAria")} campusLabel={t("home.campusAria")} />
 
+      {/* Loading → error → no events → the event cards */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />
@@ -133,6 +139,7 @@ export default function HomeView({
         </Row>
       )}
 
+      {/* Latest announcements */}
       <section
         aria-labelledby="latest-announcements-heading"
         className="mt-5 pt-4 border-top"

@@ -1,10 +1,12 @@
 import { Album, Club, Post, Photo, User } from '../models/index.js';
 
+// Photos are shown in upload order
 const ALBUM_PHOTO_ORDER = [
   [{ model: Photo, as: 'photos' }, 'created_at', 'ASC'],
   [{ model: Photo, as: 'photos' }, 'id', 'ASC'],
 ];
 
+// The tables joined to every album query (club, event, photos)
 function buildAlbumIncludes({ activeClubOnly = false, repUserId = null } = {}) {
   const clubInclude = {
     model: Club,
@@ -44,6 +46,7 @@ function buildAlbumIncludes({ activeClubOnly = false, repUserId = null } = {}) {
   ];
 }
 
+// Turn a Sequelize album into the plain object the client uses
 function formatAlbum(albumInstance, { includePhotos = false } = {}) {
   const plain = albumInstance.get({ plain: true });
   const photos = (plain.photos || []).map((photo) => ({
@@ -76,7 +79,7 @@ function formatAlbum(albumInstance, { includePhotos = false } = {}) {
   return formatted;
 }
 
-/** Return true if an album with this slug already exists in PostgreSQL. */
+// true if an album already uses this slug
 export async function albumSlugExists(slug) {
   const album = await Album.findOne({
     where: { slug },
@@ -86,7 +89,7 @@ export async function albumSlugExists(slug) {
   return Boolean(album);
 }
 
-/** Look up a single album with club, optional event, photo count, and cover photo. */
+// One album with its club, linked event, photo count and cover photo
 async function findAlbumById(id) {
   const album = await Album.findByPk(id, {
     include: buildAlbumIncludes(),
@@ -95,7 +98,7 @@ async function findAlbumById(id) {
   return album ? formatAlbum(album) : null;
 }
 
-/** List albums visible in Rep Panel (all for admin, assigned clubs only for club_rep) with photos. */
+// Albums for the Rep Panel (admin: all, rep: only their clubs), with photos
 export async function findAlbumsForRep(user) {
   const albums = await Album.findAll({
     include: buildAlbumIncludes({
@@ -111,7 +114,7 @@ export async function findAlbumsForRep(user) {
   return albums.map((album) => formatAlbum(album, { includePhotos: true }));
 }
 
-/** List public albums for a specific active club, newest-first. */
+// Albums of one club for the club page, newest first
 export async function findPublicAlbumsByClubId(clubId) {
   const albums = await Album.findAll({
     where: { club_id: clubId },
@@ -126,7 +129,7 @@ export async function findPublicAlbumsByClubId(clubId) {
   return albums.map((album) => formatAlbum(album));
 }
 
-/** Fetch a public album (for an active club) and all its ordered photos by slug. */
+// Public album page: the album and its photos (only if the club is active)
 export async function findPublicAlbumBySlug(slug) {
   const album = await Album.findOne({
     where: { slug },
@@ -142,7 +145,7 @@ export async function findPublicAlbumBySlug(slug) {
   return { album: albumMeta, photos };
 }
 
-/** Create a photo album for a club (optionally linked to one of its posts). */
+// Create an album
 export async function createAlbum({ clubId, postId = null, title, slug }) {
   const created = await Album.create({
     club_id: clubId,
@@ -153,7 +156,7 @@ export async function createAlbum({ clubId, postId = null, title, slug }) {
   return findAlbumById(created.id);
 }
 
-/** Delete an album (CASCADE deletes photo rows) and return stored disk paths for cleanup. */
+// Delete an album (its photos go too). Returns the file paths, so the files can be deleted
 export async function deleteAlbum(albumId) {
   const album = await Album.findByPk(albumId, {
     attributes: ['id'],
@@ -171,7 +174,7 @@ export async function deleteAlbum(albumId) {
   };
 }
 
-/** Insert uploaded photo records in order into an album and return the created rows. */
+// Add photo rows to an album, keeping the upload order
 export async function createPhotos(albumId, items) {
   const created = await Photo.bulkCreate(
     items.map((item) => ({
@@ -191,7 +194,7 @@ export async function createPhotos(albumId, items) {
   }));
 }
 
-/** Delete a single photo row and return its stored path so the file can be removed from disk. */
+// Delete one photo row; returns its path so the file can be deleted too
 export async function deletePhoto(photoId) {
   const photo = await Photo.findByPk(photoId, {
     attributes: ['id', 'album_id', 'path'],
@@ -209,13 +212,13 @@ export async function deletePhoto(photoId) {
   return summary;
 }
 
-/** Rename an album. The slug stays the same so existing links keep working. */
+// Rename an album (the slug stays the same)
 export async function updateAlbumTitle(albumId, title) {
   const [updatedCount] = await Album.update({ title }, { where: { id: albumId } });
   return updatedCount === 0 ? null : findAlbumById(albumId);
 }
 
-/** Change (or clear) a photo's caption. */
+// Change or clear a photo's caption
 export async function updatePhotoCaption(photoId, caption) {
   const photo = await Photo.findByPk(photoId);
   if (!photo) {

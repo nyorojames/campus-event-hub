@@ -4,14 +4,17 @@ import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { formatDate } from '../../utils/format.js';
 
+// Badge color per role
 const ROLE_BADGE_PROPS = {
   student: { bg: 'secondary' },
   club_rep: { bg: 'info', text: 'dark' },
   admin: { bg: 'dark' },
 };
 
+// The role filter buttons
 const ROLE_FILTERS = ['all', 'student', 'club_rep', 'admin'];
 
+// Admin "Kullanıcılar": search users, change roles, assign clubs
 export default function UsersManager({
   users,
   clubs,
@@ -19,13 +22,16 @@ export default function UsersManager({
   onChanged,
 }) {
   const { locale, t } = useLanguage();
+  // Search box and role filter
   const [userQuery, setUserQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  // The club picked in each user's dropdown: { userId: clubId }
   const [clubSelections, setClubSelections] = useState({});
   const [busyKey, setBusyKey] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Change a user's role (the server blocks unsafe changes)
   async function handleRoleChange(targetUser, nextRole) {
     setError('');
     setSuccess('');
@@ -56,6 +62,7 @@ export default function UsersManager({
     }
   }
 
+  // Make this user a rep of the picked club
   async function handleAssignClub(targetUser) {
     const selectedClubId = clubSelections[targetUser.id];
     if (!selectedClubId) return;
@@ -85,6 +92,7 @@ export default function UsersManager({
     }
   }
 
+  // Remove this user from a club
   async function handleRemoveClub(targetUser, club) {
     setError('');
     setSuccess('');
@@ -111,6 +119,7 @@ export default function UsersManager({
     }
   }
 
+  // Filter the list by role and by the search text (name or email)
   const normalizedQuery = userQuery.trim().toLocaleLowerCase('tr-TR');
   const filteredUsers = users.filter((u) => {
     if (roleFilter !== 'all' && u.role !== roleFilter) {
@@ -159,6 +168,7 @@ export default function UsersManager({
           </div>
         </div>
 
+        {/* Error / success messages */}
         {error && (
           <Alert variant="danger" role="alert">
             {error}
@@ -185,6 +195,7 @@ export default function UsersManager({
             aria-labelledby="users-table-caption"
             className="table-responsive"
           >
+            {/* The list of users */}
             <Table hover align="middle" className="mb-0">
               <caption id="users-table-caption" className="visually-hidden">
                 {t('admin.users.caption')}

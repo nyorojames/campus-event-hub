@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `clubs` table
 const Club = sequelize.define(
   'Club',
   {
@@ -21,6 +22,7 @@ const Club = sequelize.define(
         },
       },
     },
+    // URL name made from the club name, e.g. /clubs/doga-ve-spor
     slug: {
       type: DataTypes.TEXT,
       allowNull: false,
@@ -37,6 +39,7 @@ const Club = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    // Every club belongs to one campus (RESTRICT: a campus with clubs cannot be deleted)
     campus_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -63,6 +66,7 @@ const Club = sequelize.define(
         },
       },
     },
+    // false = hidden from the public pages
     is_active: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

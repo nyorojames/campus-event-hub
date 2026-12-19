@@ -2,9 +2,10 @@ import bcrypt from 'bcrypt';
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
-// bcrypt cost: 2^10 rounds. Higher is slower for attackers (and for our server).
+// bcrypt strength: higher = slower to crack (and slower for us)
 const SALT_ROUNDS = 10;
 
+// The `users` table
 const User = sequelize.define(
   'User',
   {
@@ -33,8 +34,7 @@ const User = sequelize.define(
         isEmail: { msg: 'Valid email address is required' },
       },
     },
-    // VIRTUAL = exists on the model object but has no column in the table.
-    // Code sets `password`; the hook below turns it into `password_hash`.
+    // VIRTUAL: not a column. We set `password`; the hook saves `password_hash`.
     password: {
       type: DataTypes.VIRTUAL,
     },
@@ -45,6 +45,7 @@ const User = sequelize.define(
         notEmpty: true,
       },
     },
+    // student, club_rep or admin
     role: {
       type: DataTypes.TEXT,
       allowNull: false,
@@ -68,14 +69,8 @@ const User = sequelize.define(
     createdAt: 'created_at',
     updatedAt: false,
     hooks: {
-      /**
-       * Sequelize hook: runs automatically before every create/save of a User.
-       * If a plain `password` was given, store only its bcrypt hash, so no code
-       * path (register, seed, future admin tools) can save a plain-text password.
-       *
-       * beforeValidate (not beforeCreate) because Sequelize validates before
-       * beforeCreate runs, and password_hash must already be filled in by then.
-       */
+      // Runs before every save of a user: turns `password` into a bcrypt hash.
+      // So a plain password can never reach the database.
       async beforeValidate(user) {
         if (user.password) {
           user.password_hash = await bcrypt.hash(user.password, SALT_ROUNDS);

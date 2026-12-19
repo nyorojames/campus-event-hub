@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `posts` table: events and announcements share one table (see `type`)
 const Post = sequelize.define(
   'Post',
   {
@@ -19,24 +20,28 @@ const Post = sequelize.define(
         },
       },
     },
+    // The club that posted it
     club_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: { model: 'clubs', key: 'id' },
       onDelete: 'RESTRICT',
     },
+    // The rep who wrote it
     author_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: { model: 'users', key: 'id' },
       onDelete: 'RESTRICT',
     },
+    // Optional; if the category is deleted this becomes null (SET NULL)
     category_id: {
       type: DataTypes.INTEGER,
       allowNull: true,
       references: { model: 'categories', key: 'id' },
       onDelete: 'SET NULL',
     },
+    // null on an announcement = for all campuses
     campus_id: {
       type: DataTypes.INTEGER,
       allowNull: true,
@@ -70,6 +75,7 @@ const Post = sequelize.define(
         notEmpty: { msg: 'Post body is required' },
       },
     },
+    // Only events have a date and venue
     starts_at: {
       type: DataTypes.DATE,
       allowNull: true,
@@ -83,6 +89,7 @@ const Post = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
+    // draft → pending → published or rejected
     status: {
       type: DataTypes.TEXT,
       allowNull: false,
@@ -94,6 +101,7 @@ const Post = sequelize.define(
         },
       },
     },
+    // The admin who approved or rejected it
     reviewed_by: {
       type: DataTypes.INTEGER,
       allowNull: true,

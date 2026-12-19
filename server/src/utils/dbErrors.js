@@ -1,24 +1,22 @@
-// Every query goes through Sequelize, so a database error can be recognised by its name.
+// Small helpers to tell which kind of database error happened (by its Sequelize name)
 
-/** True when a unique constraint failed (e.g. duplicate email, name, or slug). */
+// Duplicate value, e.g. an email that is already registered
 export function isUniqueViolation(err) {
   return err?.name === 'SequelizeUniqueConstraintError';
 }
 
-/**
- * True when a foreign key failed: the referenced row does not exist, or a delete is
- * blocked by ON DELETE RESTRICT (e.g. deleting a club that still has posts).
- */
+// Linked row problem: the ID does not exist, or a delete is blocked
+// (e.g. deleting a club that still has posts)
 export function isForeignKeyViolation(err) {
   return err?.name === 'SequelizeForeignKeyConstraintError';
 }
 
-/** True when a Sequelize model-level validation rule rejected input. */
+// A model rule (e.g. len, isEmail) refused the value
 export function isValidationError(err) {
   return err?.name === 'SequelizeValidationError';
 }
 
-/** Return a safe, readable message from the first Sequelize validation failure. */
+// The first validation message, to show to the user
 export function getValidationErrorMessage(err) {
   return err?.errors?.[0]?.message || 'Invalid input';
 }

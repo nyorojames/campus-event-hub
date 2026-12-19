@@ -1,8 +1,6 @@
 import { getSitemapData } from '../services/sitemapService.js';
 
-/**
- * Turn the database rows into named groups of { name, path } links.
- */
+// Turn the database rows into groups of { name, path } links
 function buildSitemapGroups({ campuses, categories, clubs, posts, albums }) {
   return {
     campuses: campuses.map((c) => ({
@@ -36,11 +34,11 @@ function buildSitemapGroups({ campuses, categories, clubs, posts, albums }) {
   };
 }
 
-/** GET /api/sitemap — JSON for the visitor-facing HTML sitemap page (React /sitemap). */
+// GET /api/sitemap — the links shown on the /sitemap page
 export async function getSitemapJson(req, res) {
   try {
     const groups = buildSitemapGroups(await getSitemapData());
-    // Always build from the database on each request, so new content shows up immediately
+    // Built fresh every time, so new posts appear right away
     res.set('Cache-Control', 'no-store');
     return res.json({ groups });
   } catch (err) {

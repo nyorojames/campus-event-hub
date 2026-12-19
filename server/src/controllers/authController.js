@@ -19,7 +19,7 @@ const cookieClearOptions = {
   secure: process.env.NODE_ENV === 'production',
 };
 
-// Small Promise wrappers around express-session's callback-based methods
+// express-session uses callbacks; these wrap them so we can use await
 function regenerateSession(req) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => (err ? reject(err) : resolve()));
@@ -38,6 +38,7 @@ function destroySession(req) {
   });
 }
 
+// POST /api/auth/register — create an account and log in
 export async function register(req, res) {
   const { name, email, password } = req.body;
 
@@ -45,7 +46,7 @@ export async function register(req, res) {
     // The User model's beforeValidate hook hashes the password before it is saved
     const user = await createUser({ name, email, password });
 
-    // Issue a fresh session ID and save userId into the Postgres `session` table
+    // Log the new user in: new session ID, store userId in the session table
     await regenerateSession(req); // throw away the old session ID, get a brand-new one
     req.session.userId = user.id; // logs the new user in
     await saveSession(req); // write the session row to PostgreSQL now
@@ -65,6 +66,7 @@ export async function register(req, res) {
   }
 }
 
+// POST /api/auth/login — check email and password, then log in
 export async function login(req, res) {
   const { email, password, rememberMe } = req.body;
 
@@ -74,25 +76,25 @@ export async function login(req, res) {
       ? await bcrypt.compare(password, row.password_hash)
       : false;
 
-    // Same generic error whether email or password was wrong (prevents account enumeration)
+    // Same message for wrong email and wrong password, so nobody can test which emails exist
     if (!row || !passwordMatches) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    // Regenerate session ID on login to prevent session fixation attacks
+    // New session ID on login, so an ID someone planted before login is useless
     await regenerateSession(req);
     req.session.userId = row.id;
     if (rememberMe) {
-      // Persistent HttpOnly cookie: survives closing and reopening the browser
+      // "Remember me": cookie stays after the browser is closed
       req.session.cookie.maxAge = REMEMBER_ME_MAX_AGE;
     } else {
-      // Session-only cookie: survives page refreshes, clears when browser closes
+      // Otherwise: cookie is deleted when the browser closes
       req.session.cookie.expires = false;
     }
     await saveSession(req);
     clearCsrfCookie(res);
 
-    // Return only safe fields — never include password_hash
+    // Never send password_hash to the browser
     const user = {
       id: row.id,
       name: row.name,
@@ -107,6 +109,7 @@ export async function login(req, res) {
   }
 }
 
+// POST /api/auth/logout — delete the session and the cookies
 export async function logout(req, res) {
   try {
     await destroySession(req);
@@ -119,17 +122,18 @@ export async function logout(req, res) {
   }
 }
 
+// GET /api/me — who is logged in? (App.jsx asks this when the site opens)
 export async function me(req, res) {
   if (!req.session.userId) {
     return res.json({ user: null });
   }
 
   try {
-    // Fetch fresh user info so role changes made by an admin take effect right away
+    // Read the user again, so a role change by the admin shows up right away
     const user = await findUserById(req.session.userId);
 
     if (!user) {
-      // User no longer exists in DB — clear the stale session
+      // The user was deleted: log them out
       await destroySession(req);
       res.clearCookie('connect.sid', cookieClearOptions);
       clearCsrfCookie(res);

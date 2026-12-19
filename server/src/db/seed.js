@@ -20,8 +20,10 @@ import { UPLOADS_DIR } from '../middleware/uploadMiddleware.js';
 // Real gallery photos committed with the project (server/uploads/ itself is git-ignored)
 const SEED_IMAGES_DIR = fileURLToPath(new URL('./seed-images', import.meta.url));
 
+// Password of every demo account (local test data)
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || 'Samsun2026!';
 
+// A date N days from today at the given Turkey time
 function daysFromNow(days, hour = 14, minute = 0) {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() + days);
@@ -29,6 +31,7 @@ function daysFromNow(days, hour = 14, minute = 0) {
   return d;
 }
 
+// Make text safe to put inside the SVG
 function escapeXml(text) {
   return String(text)
     .replaceAll('&', '&amp;')
@@ -37,6 +40,7 @@ function escapeXml(text) {
     .replaceAll('"', '&quot;');
 }
 
+// Draw a simple placeholder picture (SVG) for a demo album
 function createGallerySvg({ title, subtitle, campus, accent, secondary }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="${escapeXml(title)}">
   <defs>
@@ -57,6 +61,7 @@ function createGallerySvg({ title, subtitle, campus, accent, secondary }) {
 `;
 }
 
+// Demo data below. The seed can run many times: findOrCreate skips rows that already exist.
 const campuses = [
   { name: 'Ballıca Kampüsü', slug: 'ballica' },
   { name: 'Canik Kampüsü', slug: 'canik' },
@@ -172,8 +177,7 @@ const clubRepAssignments = [
   },
 ];
 
-// Dates are relative to the day the seed runs: negative = past event, positive = upcoming.
-// Upcoming published events start 9+ days out, so they are still upcoming a week after seeding.
+// daysFromNow: negative = past event, positive = upcoming
 const seedPosts = [
   {
     type: 'event',
@@ -526,9 +530,8 @@ const seedPosts = [
   },
 ];
 
-// Gallery albums. A photo with `svg` is a drawn placeholder generated below; any other
-// photo is a real image copied from server/src/db/seed-images/ (sources in CREDITS.md there).
-// Albums with an empty `photos` list are left for club reps to fill from the rep panel.
+// Albums. Photos with `svg` are drawn placeholders; the others are copied from seed-images/.
+// Empty albums are for the reps to fill.
 const seedAlbums = [
   {
     title: 'Ballıca Bahar Hackathonu Hazırlıkları',
@@ -659,8 +662,9 @@ const seedSavedPairs = [
   { email: 'derya.koc@samsun.edu.tr', postSlug: 'kavak-fidan-dikimi-ve-sifir-atik' },
 ];
 
+// Fill the database with the demo data, step by step
 async function seed() {
-  // Ensure database connection & auto-create tables when run against a fresh DB
+  // Connect and create any missing tables
   await sequelize.authenticate();
   await sequelize.sync();
 

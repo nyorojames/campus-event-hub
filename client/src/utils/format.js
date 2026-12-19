@@ -1,20 +1,20 @@
 // Small text and date helpers shared by the pages.
 
-/** Date and time, e.g. "26 Ara 2026 13:00". style: 'medium' (default) or 'full' (with weekday). */
+// Date and time, e.g. "26 Ara 2026 13:00" ('full' adds the weekday)
 export function formatDateTime(value, locale, fallback = '', style = 'medium') {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return fallback;
   return date.toLocaleString(locale, { dateStyle: style, timeStyle: 'short' });
 }
 
-/** Date only, e.g. "26 Ara 2026". style: 'medium' (default) or 'long'. */
+// Date only, e.g. "26 Ara 2026"
 export function formatDate(value, locale, fallback = '', style = 'medium') {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return fallback;
   return date.toLocaleDateString(locale, { dateStyle: style });
 }
 
-/** Cut long text for cards: "first 140 characters..." */
+// Cut long text for cards: "first 140 characters..."
 export function truncateText(text, maxLength) {
   if (!text) return '';
   const trimmed = text.trim();
@@ -22,7 +22,7 @@ export function truncateText(text, maxLength) {
   return `${trimmed.slice(0, maxLength).trimEnd()}...`;
 }
 
-/** Split a post body into paragraphs at its line breaks. */
+// Split a post body into paragraphs at its line breaks
 export function splitParagraphs(text) {
   if (!text) return [];
   return text
@@ -31,7 +31,7 @@ export function splitParagraphs(text) {
     .filter(Boolean);
 }
 
-/** Bootstrap badge colour and label for a post status (draft, pending, published, rejected). */
+// Badge color and label for a post status
 export function getStatusBadgeProps(status, t) {
   switch (status) {
     case 'published':

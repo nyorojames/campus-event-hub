@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-// The order the sections appear in. Each key matches a group returned by GET /api/sitemap.
+// Order of the sections (each name matches a group from GET /api/sitemap)
 const GROUP_ORDER = [
   'events',
   'announcements',
@@ -14,16 +14,13 @@ const GROUP_ORDER = [
   'categories',
 ];
 
-/**
- * HTML sitemap for visitors (/sitemap).
- * The links come from the database through GET /api/sitemap, so a newly
- * published event or new album appears here without changing any code.
- */
+// Sitemap page (/sitemap). Links come from the database, so new content shows up by itself.
 export default function SitemapView() {
   const { t } = useLanguage();
   const [groups, setGroups] = useState(null);
   const [error, setError] = useState('');
 
+  // Load the links once, when the page opens
   useEffect(() => {
     let cancelled = false;
 
@@ -42,7 +39,7 @@ export default function SitemapView() {
     };
   }, [t]);
 
-  // Fixed pages are always shown, even before the database answers
+  // Fixed pages, always shown
   const mainPages = [
     { name: t('nav.events'), path: '/' },
     { name: t('nav.announcements'), path: '/announcements' },
@@ -89,6 +86,7 @@ export default function SitemapView() {
   );
 }
 
+// One box: a title and its list of links
 function SitemapSection({ title, links, emptyText }) {
   return (
     <section className="sitemap-section h-100">

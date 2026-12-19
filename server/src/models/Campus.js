@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `campuses` table: Ballıca, Canik, Kavak
 const Campus = sequelize.define(
   'Campus',
   {

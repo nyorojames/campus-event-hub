@@ -1,4 +1,4 @@
-// Load environment variables from server/.env before reading process.env
+// Read server/.env (database URL, secrets) into process.env
 import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
@@ -30,17 +30,16 @@ import adminRoutes from './routes/adminRoutes.js';
 const app = express();
 const port = process.env.PORT || 3000;
 
-// In development every request arrives through the Vite proxy on this machine.
-// Trusting a loopback proxy makes req.ip the visitor's address from X-Forwarded-For.
+// Requests come through the Vite proxy; trust it so req.ip is the visitor's real IP
 app.set('trust proxy', 'loopback');
 
-// Core middleware (order matters: parse cookies & load session before CSRF)
-app.use(helmet()); // Adds security headers to all responses
-app.use(express.json({ limit: '100kb' })); // Parse JSON request bodies (limit to 100kb)
-app.use(cookieParser()); // Turns the raw Cookie: header into req.cookies
-app.use(sessionMiddleware); // Loads the session from the cookie and attaches it to req.session
+// Middleware runs top to bottom for every request (cookies and session before CSRF)
+app.use(helmet()); // Adds security headers
+app.use(express.json({ limit: '100kb' })); // JSON body → req.body (max 100kb)
+app.use(cookieParser()); // Cookie header → req.cookies
+app.use(sessionMiddleware); // Session from the database → req.session
 
-// Serve uploaded club gallery images read-only with long browser cache (UUID filenames never mutate)
+// Serve uploaded photos as files; browsers may cache them (a file never changes)
 app.use(
   '/uploads',
   express.static(UPLOADS_DIR, {
@@ -51,15 +50,15 @@ app.use(
   })
 );
 
-// Public read / sitemap / CSRF bootstrap endpoints
+// Routes that need no CSRF token
 app.use('/api/sitemap', sitemapRoutes); // data for the HTML page at /sitemap
 app.use('/api/csrf-token', csrfRoutes);
 app.use('/api/visits', visitRoutes);
 
-// Protect all state-changing /api requests with signed double-submit CSRF checks
+// From here on, POST/PUT/PATCH/DELETE must send a valid CSRF token
 app.use('/api', doubleCsrfProtection);
 
-// API routes mounted on dedicated resource prefixes
+// One router per part of the API
 app.use('/api/auth', authRoutes);
 app.get('/api/me', me);
 app.use('/api/campuses', campusRoutes);
@@ -74,15 +73,15 @@ app.use('/api/saved-events', savedEventRoutes);
 app.use('/api/rep', repRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Return JSON 403 for rejected CSRF tokens instead of an HTML error page
+// Bad CSRF token → 403 JSON
 app.use(csrfErrorHandler);
 
-// Return clean JSON 404 for unknown /api routes instead of Express's default HTML page
+// Unknown /api address → 404 JSON
 app.use('/api', (req, res) => {
   return res.status(404).json({ error: 'API endpoint not found' });
 });
 
-// Global JSON error fallback (catches malformed JSON bodies and unexpected errors)
+// Last stop for any other error → 400 (broken JSON) or 500 JSON
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON request body' });
@@ -91,6 +90,7 @@ app.use((err, req, res, next) => {
   return res.status(500).json({ error: 'Internal server error' });
 });
 
+// Connect to the database, create missing tables, then start listening
 async function startServer() {
   try {
     await sequelize.authenticate();

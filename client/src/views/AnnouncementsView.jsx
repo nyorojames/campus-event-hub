@@ -7,6 +7,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 import { formatDate, truncateText } from '../utils/format.js';
 
+// Announcements page, with campus and category filters
 export default function AnnouncementsView() {
   const { locale, t } = useLanguage();
   // FilterBar writes ?campus= and ?category= into the URL; this page only reads them
@@ -18,6 +19,7 @@ export default function AnnouncementsView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Load announcements again every time a filter changes
   useEffect(() => {
     let cancelled = false;
 
@@ -68,6 +70,7 @@ export default function AnnouncementsView() {
         campusLabel={t('announcements.campusAria')}
       />
 
+      {/* Loading → error → none found → the cards */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" aria-hidden="true" />

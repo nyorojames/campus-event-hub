@@ -5,12 +5,8 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { formatDateTime, truncateText } from '../utils/format.js';
 
-/**
- * One event card, used on the home page, a club's page and the saved-events page.
- *
- * - titleAs:  heading tag for the title ('h2' under the page title, 'h3' inside a section)
- * - showClub: show "Düzenleyen: <club>" (hidden on the club's own page)
- */
+// One event card (home page, club page, saved events page).
+// titleAs: 'h2' or 'h3' for the title. showClub: false on the club's own page.
 export default function EventCard({
   event,
   user,
@@ -21,11 +17,12 @@ export default function EventCard({
 }) {
   const { locale, t } = useLanguage();
   const excerpt = truncateText(event.body, 140);
+  // The event already started → "Geçmiş" badge
   const isPastEvent =
     Boolean(event.starts_at) && new Date(event.starts_at) < new Date();
 
   return (
-    // campus-card + campus-<slug> draw the coloured strip on top (styles/app.css)
+    // campus-<slug> gives the card its colored top strip (app.css)
     <Card
       as="article"
       className={`h-100 shadow-sm card-hover campus-card campus-${event.campus_slug}`}

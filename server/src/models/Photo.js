@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `photos` table: one row per uploaded photo
 const Photo = sequelize.define(
   'Photo',
   {
@@ -9,12 +10,14 @@ const Photo = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
+    // Deleting the album deletes its photos too (CASCADE)
     album_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: { model: 'albums', key: 'id' },
       onDelete: 'CASCADE',
     },
+    // Where the file is, e.g. /uploads/gallery/<random>.jpg
     path: {
       type: DataTypes.TEXT,
       allowNull: false,

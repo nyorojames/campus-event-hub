@@ -20,8 +20,10 @@ import {
 const router = Router();
 
 // Mounted at /api/posts in index.js
+// Every route below needs a logged-in user
 router.use(requireLogin);
 
+// Rep creates an event or announcement (saved as draft or pending)
 router.post(
   '/',
   requireClubOwnership(getClubIdFromBody),
@@ -29,6 +31,7 @@ router.post(
   handleValidationErrors,
   addPost
 );
+// Rep edits a post
 router.put(
   '/:postId',
   requireClubOwnership(getClubIdFromPostParam),
@@ -37,6 +40,7 @@ router.put(
   handleValidationErrors,
   editPost
 );
+// Rep sends a draft to the admin for approval
 router.post(
   '/:postId/submit',
   requireClubOwnership(getClubIdFromPostParam),

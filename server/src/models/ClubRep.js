@@ -1,6 +1,7 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../db/sequelize.js';
 
+// The `club_reps` table: which user is a rep of which club (many-to-many)
 const ClubRep = sequelize.define(
   'ClubRep',
   {

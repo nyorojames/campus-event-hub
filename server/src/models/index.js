@@ -11,6 +11,9 @@ import SavedEvent from './SavedEvent.js';
 import Visit from './Visit.js';
 import VisitorIp from './VisitorIp.js';
 
+// Relations between the tables. They let us write `include: [{ model: Club, as: 'club' }]`
+// to get joined data in one query. `as` is the name we use in those includes.
+
 // Campus <-> Club
 Campus.hasMany(Club, {
   foreignKey: { name: 'campus_id', allowNull: false },

@@ -1,6 +1,6 @@
 import { User, Club, ClubRep } from '../models/index.js';
 
-// Always force role = 'student' on self-registration; never return password_hash
+// New accounts are always students
 export async function createUser({ name, email, password }) {
   const created = await User.create({
     name,
@@ -16,7 +16,7 @@ export async function createUser({ name, email, password }) {
   };
 }
 
-// Used by login so the controller can compare bcrypt password_hash
+// For login: includes password_hash so we can compare the password
 export async function findUserByEmail(email) {
   const user = await User.findOne({
     where: { email },
@@ -26,7 +26,7 @@ export async function findUserByEmail(email) {
   return user || null;
 }
 
-// Used by /api/me; selects only safe public fields (omits password_hash)
+// One user without the password_hash
 export async function findUserById(id) {
   const user = await User.findByPk(id, {
     attributes: ['id', 'name', 'email', 'role'],
@@ -35,7 +35,7 @@ export async function findUserById(id) {
   return user || null;
 }
 
-// List all users safely with their assigned clubs for admin user/rep management
+// Every user with the clubs they are a rep of (admin)
 export async function findAllUsers() {
   const users = await User.findAll({
     attributes: ['id', 'name', 'email', 'role', 'created_at'],
@@ -67,10 +67,8 @@ export async function findAllUsers() {
   });
 }
 
-/**
- * Change a user's role from the admin panel. Two safety rules: an admin cannot
- * demote themself, and the last remaining admin cannot be demoted.
- */
+// Admin changes a user's role.
+// Rules: an admin cannot demote themselves, and there must always be one admin.
 export async function updateUserRoleByAdmin({
   targetUserId,
   nextRole,
@@ -98,12 +96,12 @@ export async function updateUserRoleByAdmin({
   target.role = nextRole;
   await target.save();
 
-  // A student manages no clubs, so remove their club_reps links
+  // Students manage no clubs, so remove their rep links
   if (nextRole === 'student') {
     await ClubRep.destroy({ where: { user_id: target.id } });
   }
 
-  // Return the user in the same shape as the admin users list (with their clubs)
+  // Send back the user like the admin list shows it (with clubs)
   const clubs = await target.getClubs({
     attributes: ['id', 'name', 'slug'],
     joinTableAttributes: [],

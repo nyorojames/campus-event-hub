@@ -6,15 +6,17 @@ import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 
+// Clubs page, with a campus filter
 export default function ClubsView() {
   const { t } = useLanguage();
-  // The campus filter lives in the URL (/clubs?campus=canik), like the events filter on the home page
+  // The campus filter is in the URL: /clubs?campus=canik
   const [searchParams] = useSearchParams();
   const selectedCampus = searchParams.get('campus') || '';
   const [clubs, setClubs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Load clubs again when the campus filter changes
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -58,6 +60,7 @@ export default function ClubsView() {
         showCategory={false}
       />
 
+      {/* Loading → error → no clubs → the club cards */}
       {loading && (
         <div className="d-flex align-items-center gap-2 text-muted my-4">
           <Spinner animation="border" size="sm" role="status" aria-hidden="true" />

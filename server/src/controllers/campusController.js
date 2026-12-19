@@ -1,6 +1,6 @@
 import { findAllCampuses } from '../services/campusService.js';
 
-/** Return all predefined campuses sorted alphabetically. */
+// GET /api/campuses — the 3 campuses, A to Z
 export async function listCampuses(req, res) {
   try {
     const campuses = await findAllCampuses();

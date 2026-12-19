@@ -4,7 +4,8 @@ import {
   getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
-/** Admin-only role change handler protecting against self-demotion and last-admin removal. */
+// PATCH /api/admin/users/:userId/role — change a user's role
+// (an admin cannot demote themselves, and the last admin cannot be removed)
 export async function changeUserRole(req, res) {
   try {
     const result = await updateUserRoleByAdmin({
@@ -13,6 +14,7 @@ export async function changeUserRole(req, res) {
       actorUserId: req.user.id,
     });
 
+    // The service returns { status, error } when the change is not allowed
     if (result.error) {
       return res.status(result.status).json({ error: result.error });
     }
