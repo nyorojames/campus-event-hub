@@ -95,6 +95,6 @@ Vite runs at `http://localhost:5173` and proxies `/api/*` and `/uploads/*` reque
 - `client/src/components/` — reusable React components (`ProtectedRoute.jsx`, `EventCard.jsx`, `AnnouncementCard.jsx`, `ClubSocialLinks.jsx`, `FilterBar.jsx`, `SaveEventButton.jsx`, `admin/CategoryManager.jsx`, `admin/ClubsManager.jsx`, `admin/ApprovalQueue.jsx`, `admin/UsersManager.jsx`, `rep/CreatePostForm.jsx`, `rep/RepPostsList.jsx`, `rep/AlbumManager.jsx`)
 - `client/src/styles/` — lightweight CSS enhancements layered on Bootstrap (`app.css`)
 - `client/src/utils/` — client helpers (`api.js` CSRF-aware `apiFetch` wrapper, `format.js` shared date/text/status helpers, `campusBadge.js` shared campus badge mapping, `useSiteStats.js` visitor ping)
-- `docs/` — per-feature documentation (`docs/README.md` and `docs/01`–`11` feature guides covering architecture, auth, CSRF, slugify, approval workflow, gallery uploads, saved events, analytics/sitemap, and Admin/UI)
+- `docs/` — per-feature documentation (`docs/README.md` and `docs/01`–`12` feature guides covering architecture, auth, CSRF, slugify, approval workflow, gallery uploads, saved events, analytics/sitemap, Admin/UI, and every background request)
 - `schema.sql`, `ER_DIAGRAM.md` — PostgreSQL schema and entity-relationship diagram
 - `QA_PREP.md` — oral-exam quick reference
