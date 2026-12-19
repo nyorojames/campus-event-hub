@@ -17,6 +17,12 @@ export default function SaveEventButton({
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
+  // Only students save events: hide the button for reps and admins
+  // (logged-out visitors still see it; clicking sends them to the login page)
+  if (user && user.role !== 'student') {
+    return null;
+  }
+
   const active = Boolean(user && isSaved); // yellow "Kaydedildi" only if logged in AND saved
   const idleLabel = label || t("common.save");
 

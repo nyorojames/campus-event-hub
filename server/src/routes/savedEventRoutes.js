@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireLogin } from '../middleware/authMiddleware.js';
+import { requireLogin, requireRole } from '../middleware/authMiddleware.js';
 import { handleValidationErrors } from '../middleware/validators/common.js';
 import { postIdParamRule } from '../middleware/validators/postValidator.js';
 import {
@@ -11,8 +11,8 @@ import {
 const router = Router();
 
 // Mounted at /api/saved-events in index.js
-// Saving events needs a logged-in user
-router.use(requireLogin);
+// Only students can save events
+router.use(requireLogin, requireRole('student'));
 
 // The user's saved events (and their IDs, for the "Kaydedildi" buttons)
 router.get('/', listSavedEvents);

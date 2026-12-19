@@ -1,9 +1,10 @@
 # 09 — Saved Events (Bookmarks)
 
 ## 1. Overview (What & Why)
-Any logged-in user (`student`, `club_rep`, or `admin`) can bookmark published upcoming events and view them sorted soonest-first on `/saved` (`Kaydedilenler`):
+Only students (`student`) can bookmark published upcoming events and view them sorted soonest-first on `/saved` (`Kaydedilenler`):
 - Logged-out visitors clicking **Kaydet** / **Save** are redirected to `/login` and returned automatically to the exact event page once signed in.
 - Each user's saved list is strictly private to `req.user.id`.
+- Club reps and admins do not see the save button or the `Kaydedilenler` link; the API answers them with 403.
 
 ---
 
@@ -29,10 +30,10 @@ Every route runs `requireLogin` (and writes require a valid `X-CSRF-Token`):
 - `server/src/models/SavedEvent.js` — Composite PK model & `ON DELETE CASCADE` definitions
 - `server/src/services/savedEventService.js` — `isPublishedActiveEvent`, `saveEventForUser`, `unsaveEventForUser`, `findSavedEventsByUser`
 - `server/src/controllers/savedEventController.js` — Takes `userId` exclusively from `req.user.id` (never `req.body.userId`)
-- `server/src/routes/savedEventRoutes.js` — Mounts routes under `/api/saved-events` behind `requireLogin`
+- `server/src/routes/savedEventRoutes.js` — Mounts routes under `/api/saved-events` behind `requireLogin` and `requireRole('student')`
 - `client/src/App.jsx` — Holds shared `savedEventIds` `Set`, passes navbar `savedCount` badge and `handleToggleSaveEvent`
 - `client/src/components/EventCard.jsx` — The event card used on the home page, club pages and saved events (badges, date, venue, the "past event" badge, and the save button)
-- `client/src/components/SaveEventButton.jsx` — Reusable toggle button; redirects logged-out clicks to `/login` with `{ state: { from } }`
+- `client/src/components/SaveEventButton.jsx` — Reusable toggle button; redirects logged-out clicks to `/login` with `{ state: { from } }`; hidden for reps and admins
 - `client/src/views/LoginView.jsx` — Validates internal `from` path (starting with `/` and not `//`) to redirect back after login
 - `client/src/views/SavedEventsView.jsx` — Lists the user's saved events as `EventCard`s and removes a card as soon as it is unsaved
 

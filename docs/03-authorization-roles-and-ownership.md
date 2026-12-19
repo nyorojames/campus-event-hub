@@ -13,7 +13,7 @@ Every action in Campus Event Hub is governed by **four roles** (`visitor` / logg
 | --- | :---: | :---: | :---: | :---: |
 | View published events, announcements, clubs, albums | Yes | Yes | Yes | Yes |
 | Register / sign in | Yes | — | — | — |
-| Save / unsave published events, view `/saved` | No | Yes | Yes | Yes |
+| Save / unsave published events, view `/saved` | No | Yes | No | No |
 | Create / edit / submit posts for a club | No | No | **Own clubs only** | Any club |
 | Create / delete albums, upload / delete photos | No | No | **Own clubs only** | Any club |
 | Approve / reject pending posts | No | No | No | **Yes** |
@@ -56,7 +56,7 @@ Used on post mutations (`/api/posts`) and gallery mutations (`/api/albums`, `/ap
 - `server/src/routes/repRoutes.js` — Enforces `requireLogin, requireRole('club_rep', 'admin')` across `/api/rep/*`
 - `server/src/routes/postRoutes.js`, `albumRoutes.js`, `photoRoutes.js` — Enforces `requireClubOwnership(...)` per route
 - `client/src/components/ProtectedRoute.jsx` — React route guard redirecting unauthenticated users to `/login` and showing a localized "Access denied" message for insufficient roles
-- `client/src/partials/Navbar.jsx` — Conditionally renders `Saved Events`, `Club Panel`, and `Admin` links
+- `client/src/partials/Navbar.jsx` — Conditionally renders `Saved Events` (students), `Club Panel`, and `Admin` links
 
 ---
 

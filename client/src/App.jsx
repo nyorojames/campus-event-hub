@@ -62,8 +62,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Load the saved event IDs whenever the user logs in or out
-    if (!user) {
+    // Load the saved event IDs whenever the user logs in or out (students only)
+    if (user?.role !== 'student') {
       setSavedEventIds(new Set());
       return undefined;
     }
@@ -187,7 +187,11 @@ export default function App() {
           <Route
             path="/saved"
             element={
-              <ProtectedRoute user={user} authLoading={authLoading}>
+              <ProtectedRoute
+                user={user}
+                authLoading={authLoading}
+                allowedRoles={["student"]}
+              >
                 <SavedEventsView
                   user={user}
                   savedEventIds={savedEventIds}

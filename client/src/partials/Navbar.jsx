@@ -77,7 +77,7 @@ export default function Navbar({
                 {t("nav.clubs")}
               </Nav.Link>
               {/* Links that only some users see */}
-              {user && (
+              {user?.role === "student" && (
                 <Nav.Link as={NavLink} to="/saved" onClick={closeMenu}>
                   {t("nav.saved")}
                   {savedCount > 0 && (
