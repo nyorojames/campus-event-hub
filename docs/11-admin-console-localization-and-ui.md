@@ -33,7 +33,7 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 The validator only accepts `'student'` or `'admin'`. Nobody is made `club_rep` here: a user becomes a rep when assigned to a club, and goes back to student when their last club is removed.
 
 ### The admin pages
-- **`ApprovalQueue.jsx` (`Onay Kuyruğu`):** three short steps explain the flow, then a table of pending posts (oldest first). **İncele** opens the whole post in a window with two choices: **Onayla ve yayınla** (`published`) or **Reddet**. Reddet only then shows the reason box (5–500 characters) and **Reddet ve geri gönder**; the rep sees the reason in the club panel.
+- **`ApprovalQueue.jsx` (`Onay Kuyruğu`):** three short steps explain the flow, then a table of pending posts (oldest first). **İncele** opens the whole post in a window with two choices: **Onayla ve yayınla** (`published`) or **Reddet**. Reddet only then shows the reason box (5–500 characters) and **Reddet ve geri gönder**; the rep sees the reason in the club panel. Both final buttons first ask "Emin misiniz?" with `window.confirm` (like the delete buttons); Cancel sends nothing. The address bar stays the same because the decision is a background `POST` (`/api/admin/posts/:postId/approve` or `/reject`) sent by `apiFetch`; DevTools → Network shows it.
 - **`UsersManager.jsx` (`Kullanıcılar`):** a search box, a role dropdown and a short table (name, role, **Yönet**). **Yönet** opens a window with the email, the role, a rep's clubs and the one role change that fits: students get **`Yönetici Yap`**, reps and other admins get **`Öğrenciye Döndür`**, and your own account only shows a note.
 - **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):** a table (club + campus, reps, status, **Düzenle**). **Düzenle** opens one window with the club form, the **Aktif** switch (hides the club from public pages), the reps (**Çıkar** / **Temsilci ata**) and **Kulübü sil** (asks first). A new club stays open in the window so reps can be assigned right away. All its requests go through one helper, `runRequest`.
 - **`CategoryManager.jsx` (`Kategoriler`):** one field and **Kategori Ekle** at the top; **Yeniden adlandır** turns the row into a field with **Kaydet** / **İptal**; **Sil** asks first.
@@ -61,7 +61,7 @@ The validator only accepts `'student'` or `'admin'`. Nobody is made `club_rep` h
 ## 5. Files & Responsibilities
 - `client/src/i18n/{translations.js,LanguageContext.jsx}` — Turkish-first `{ tr, en }` dictionary and Context hook
 - `client/src/partials/AdminBar.jsx` — The admin bar under the navbar (admins only)
-- `client/src/views/AdminView.jsx` — The four admin pages (`section` prop), loads clubs, users, campuses and categories
+- `client/src/views/AdminView.jsx` — The four admin pages (`section` prop). Each page loads only its own lists (`LISTS_BY_SECTION`): Kulüpler loads campuses, clubs and users; Kullanıcılar loads users; Kategoriler loads categories; Onay Kuyruğu loads nothing here, because `ApprovalQueue` fetches its own posts. `App.jsx` gives each page its own instance (`key={section}`), so switching pages loads fresh data
 - `client/src/components/admin/{ApprovalQueue,ClubsManager,UsersManager,CategoryManager}.jsx` — One component per admin page
 - `client/src/styles/app.css` — Responsive typography, focus rings, active nav indicator, admin bar, card hover animations
 - `client/src/App.jsx` — Routes (including `/admin/...`), the pending count for the admin bar, `<Route path="*">` 404 fallback

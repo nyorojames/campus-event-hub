@@ -5,6 +5,7 @@ import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import SaveEventButton from '../components/SaveEventButton.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
+import ClubSocialLinks from '../components/ClubSocialLinks.jsx';
 import { formatDateTime, splitParagraphs } from '../utils/format.js';
 
 // One event's page (/events/:slug)
@@ -232,35 +233,11 @@ export default function EventDetailView({
                       {t('event.viewClub')}
                     </Link>
 
-                    {event.club_instagram_url && (
-                      <a
-                        href={event.club_instagram_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-outline-secondary btn-sm"
-                      >
-                        {t('event.followInstagram')}
-                        <span className="visually-hidden">
-                          {' '}
-                          — {event.club_name} {t('event.opensNewTab')}
-                        </span>
-                      </a>
-                    )}
-
-                    {event.club_whatsapp_url && (
-                      <a
-                        href={event.club_whatsapp_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-outline-success btn-sm"
-                      >
-                        {t('event.joinWhatsapp')}
-                        <span className="visually-hidden">
-                          {' '}
-                          — {event.club_name} {t('event.opensNewTab')}
-                        </span>
-                      </a>
-                    )}
+                    <ClubSocialLinks
+                      clubName={event.club_name}
+                      instagramUrl={event.club_instagram_url}
+                      whatsappUrl={event.club_whatsapp_url}
+                    />
                   </div>
 
                   <p className="text-muted small mt-3 mb-0">

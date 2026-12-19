@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
+import { Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
-import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import EventCard from '../components/EventCard.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
-import { formatDate, truncateText } from '../utils/format.js';
+import AnnouncementCard from '../components/AnnouncementCard.jsx';
 
 // Home page: upcoming events (with filters) and the 3 newest announcements
 export default function HomeView({
@@ -14,7 +13,7 @@ export default function HomeView({
   savedEventIds = new Set(),
   onToggleSave,
 }) {
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   // FilterBar writes ?campus= and ?category= into the URL; this page only reads them
   const [searchParams] = useSearchParams();
   const selectedCampus = searchParams.get("campus") || "";
@@ -162,69 +161,11 @@ export default function HomeView({
 
         {!announcementsLoading && latestAnnouncements.length > 0 && (
           <Row xs={1} md={3} className="g-3">
-            {latestAnnouncements.map((item) => {
-              const badgeProps = item.campus_slug
-                ? getCampusBadgeProps(item.campus_slug)
-                : null;
-              const excerpt = truncateText(item.body, 100);
-
-              return (
-                <Col key={item.id}>
-                  <Card as="article" className="h-100 card-hover">
-                    <Card.Body className="d-flex flex-column">
-                      <div className="d-flex flex-wrap gap-2 mb-2">
-                        {item.campus_name ? (
-                          <Badge {...badgeProps}>{item.campus_name}</Badge>
-                        ) : (
-                          <Badge bg="secondary">
-                            {t("common.allCampuses")}
-                          </Badge>
-                        )}
-                      </div>
-
-                      <Card.Title as="h3" className="h6 mb-1">
-                        <Link
-                          to={`/announcements/${item.slug}`}
-                          className="text-decoration-none text-dark"
-                        >
-                          {item.title}
-                        </Link>
-                      </Card.Title>
-
-                      <div className="small text-muted mb-2">
-                        {item.club_name} &middot;{" "}
-                        <time dateTime={item.created_at}>
-                          {formatDate(
-                            item.created_at,
-                            locale,
-                            t("common.recently"),
-                          )}
-                        </time>
-                      </div>
-
-                      {excerpt && (
-                        <Card.Text className="text-muted small mb-0">
-                          {excerpt}
-                        </Card.Text>
-                      )}
-                    </Card.Body>
-
-                    <Card.Footer
-                      as="footer"
-                      className="bg-transparent border-top-0 pt-0"
-                    >
-                      <Link
-                        to={`/announcements/${item.slug}`}
-                        className="btn btn-link btn-sm p-0 text-decoration-none"
-                      >
-                        {t("home.readMore")}
-                        <span className="visually-hidden"> — {item.title}</span>
-                      </Link>
-                    </Card.Footer>
-                  </Card>
-                </Col>
-              );
-            })}
+            {latestAnnouncements.map((item) => (
+              <Col key={item.id}>
+                <AnnouncementCard announcement={item} titleAs="h3" />
+              </Col>
+            ))}
           </Row>
         )}
       </section>

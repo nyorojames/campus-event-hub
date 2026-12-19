@@ -163,7 +163,7 @@ details p{color:var(--ink)}
   </div>
 </section>
 
-<footer class="band foot"><div class="wrap">Drawn from the code at commit f2099e5 (9 December 2026). File names are relative to the project folder.</div></footer>
+<footer class="band foot"><div class="wrap">Drawn from the code as of 19 December 2026. File names are relative to the project folder.</div></footer>
 
 <script>
 {
@@ -180,7 +180,6 @@ const ST = [
   {id:'json',n:'express.json',z:'e',f:'server/src/index.js'},
   {id:'cookies',n:'cookieParser',z:'e',f:'server/src/index.js'},
   {id:'session',n:'session',z:'e',f:'server/src/middleware/session.js'},
-  {id:'touch',n:'lastSeen',z:'e',f:'server/src/middleware/visitMiddleware.js'},
   {id:'csrf',n:'CSRF check',z:'e',f:'server/src/middleware/csrfMiddleware.js',x:'403',xw:'if the X-CSRF-Token header is missing or does not match the signed cookie.'},
   {id:'router',n:'router',z:'r'},
   {id:'login',n:'requireLogin',z:'r',f:AUTH,x:'401',xw:'if there is no logged-in session.'},
@@ -192,7 +191,7 @@ const ST = [
   {id:'db',n:'PostgreSQL',z:'w'},
   {id:'resp',n:'JSON back',z:'b'}
 ];
-const SKIP = {touch:'Only runs for logged-in users.', csrf:'GET requests are never checked; only POST, PUT, PATCH and DELETE are.', login:'Public route: no login needed.', role:'No role check on this route.', owner:'Not tied to one club.', valid:'Nothing to validate.'};
+const SKIP = {csrf:'GET requests are never checked; only POST, PUT, PATCH and DELETE are.', login:'Public route: no login needed.', role:'No role check on this route.', owner:'Not tied to one club.', valid:'Nothing to validate.'};
 const J = [
  {id:'event',t:'Visitor opens an event',m:'GET',u:'/api/events/:slug',who:'Anyone. No login and no CSRF token.',ret:'{ event } with its club, campus and category, or 404.',
   s:{view:['EventDetailView reads :slug from the URL and asks the server for that event in a useEffect.','client/src/views/EventDetailView.jsx'],
@@ -233,7 +232,6 @@ const J = [
    json:['No body: the post id is in the URL.'],
    cookies:['Reads connect.sid and the CSRF cookie.'],
    session:['connect.sid points to a row in the session table, which gives req.session.userId.'],
-   touch:['Sets req.session.lastSeen, at most once a minute. The online-users count reads it.'],
    csrf:['The header must match the signed cookie. After login the token is bound to this session\'s ID.'],
    router:['savedEventRoutes.js uses router.use(requireLogin, requireRole(\'student\')) for every route in the file.','server/src/routes/savedEventRoutes.js'],
    login:['Loads the user from the users table by session userId and puts it on req.user.'],
@@ -253,7 +251,6 @@ const J = [
    json:['Parses the post fields into req.body.'],
    cookies:['Reads connect.sid and the CSRF cookie.'],
    session:['Loads req.session.userId from the session table.'],
-   touch:['Updates lastSeen at most once a minute.'],
    csrf:['Header and cookie must match and belong to this session.'],
    router:['postRoutes.js: router.use(requireLogin), then the ownership check for POST /.','server/src/routes/postRoutes.js'],
    login:['Loads req.user from the users table.'],
@@ -273,7 +270,6 @@ const J = [
    json:['No body: the post id is in the URL.'],
    cookies:['Reads connect.sid and the CSRF cookie.'],
    session:['Loads req.session.userId from the session table.'],
-   touch:['Updates lastSeen at most once a minute.'],
    csrf:['Header and cookie must match and belong to this session.'],
    router:['adminRoutes.js: router.use(requireLogin, requireRole(\'admin\')) guards every /api/admin route at once.','server/src/routes/adminRoutes.js'],
    login:['Loads req.user, with the role as it is in the database right now.'],
@@ -293,7 +289,6 @@ const J = [
    json:['Skips the body: it is multipart form data, not JSON.'],
    cookies:['Reads connect.sid and the CSRF cookie.'],
    session:['Loads req.session.userId from the session table.'],
-   touch:['Updates lastSeen at most once a minute.'],
    csrf:['Header and cookie must match and belong to this session.'],
    router:['albumRoutes.js matches POST /:albumId/photos.','server/src/routes/albumRoutes.js'],
    login:['Loads req.user from the users table.'],

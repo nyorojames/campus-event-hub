@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
+import ClubSocialLinks from '../components/ClubSocialLinks.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 
 // Clubs page, with a campus filter
@@ -119,34 +120,12 @@ export default function ClubsView() {
                       {t('clubs.viewClub')}
                       <span className="visually-hidden"> — {club.name}</span>
                     </Link>
-                    {club.instagram_url && (
-                      <a
-                        href={club.instagram_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm btn-outline-secondary"
-                      >
-                        Instagram
-                        <span className="visually-hidden">
-                          {' '}
-                          — {club.name} {t('event.opensNewTab')}
-                        </span>
-                      </a>
-                    )}
-                    {club.whatsapp_url && (
-                      <a
-                        href={club.whatsapp_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm btn-outline-success"
-                      >
-                        WhatsApp
-                        <span className="visually-hidden">
-                          {' '}
-                          — {club.name} {t('event.opensNewTab')}
-                        </span>
-                      </a>
-                    )}
+                    <ClubSocialLinks
+                      clubName={club.name}
+                      instagramUrl={club.instagram_url}
+                      whatsappUrl={club.whatsapp_url}
+                      short
+                    />
                   </Card.Footer>
                 </Card>
               </Col>

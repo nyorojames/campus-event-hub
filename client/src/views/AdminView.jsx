@@ -7,30 +7,39 @@ import UsersManager from '../components/admin/UsersManager.jsx';
 import CategoryManager from '../components/admin/CategoryManager.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
+// Where each list comes from (the JSON answer uses the same name: { clubs: [...] })
+const LIST_URLS = {
+  campuses: '/api/campuses',
+  categories: '/api/categories',
+  clubs: '/api/admin/clubs',
+  users: '/api/admin/users',
+};
+
+// The lists each page needs. The approval queue loads its own posts.
+const LISTS_BY_SECTION = {
+  approval: [],
+  clubs: ['campuses', 'clubs', 'users'],
+  users: ['users'],
+  categories: ['categories'],
+};
+
 // The admin pages: /admin/approval, /admin/clubs, /admin/users, /admin/categories.
 // They use the normal site layout; the admin bar under the navbar links to them.
 // section = which page to show. onPendingChange = refresh the number on the admin bar.
+// App gives each page its own AdminView (key={section}), so it loads once per page.
 export default function AdminView({ section, user, onPendingChange }) {
   const { t } = useLanguage();
-  // The data the clubs, users and categories pages need
-  const [campuses, setCampuses] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [clubs, setClubs] = useState([]);
-  const [users, setUsers] = useState([]);
+  // { campuses: [], categories: [], clubs: [], users: [] }; only this page's lists get filled
+  const [lists, setLists] = useState({ campuses: [], categories: [], clubs: [], users: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Load the lists with 4 requests at the same time.
+  // Load this page's lists at the same time.
   // Called when the page opens and again after every change.
   const loadAdminData = useCallback(async () => {
-    const responses = await Promise.all([
-      apiFetch('/api/campuses'),
-      apiFetch('/api/categories'),
-      apiFetch('/api/admin/clubs'),
-      apiFetch('/api/admin/users'),
-    ]);
-    const [campusesData, categoriesData, clubsData, usersData] =
-      await Promise.all(responses.map((res) => res.json()));
+    const names = LISTS_BY_SECTION[section];
+    const responses = await Promise.all(names.map((name) => apiFetch(LIST_URLS[name])));
+    const bodies = await Promise.all(responses.map((res) => res.json()));
 
     // Stop at the first request that failed
     const failed = responses.find((res) => !res.ok);
@@ -38,11 +47,14 @@ export default function AdminView({ section, user, onPendingChange }) {
       throw new Error(`HTTP ${failed.status}`);
     }
 
-    setCampuses(campusesData.campuses || []);
-    setCategories(categoriesData.categories || []);
-    setClubs(clubsData.clubs || []);
-    setUsers(usersData.users || []);
-  }, []);
+    setLists((prev) => {
+      const next = { ...prev };
+      names.forEach((name, i) => {
+        next[name] = bodies[i][name] || [];
+      });
+      return next;
+    });
+  }, [section]);
 
   // Load the data once, when the admin opens one of these pages
   useEffect(() => {
@@ -92,23 +104,23 @@ export default function AdminView({ section, user, onPendingChange }) {
         <>
           {section === 'clubs' && (
             <ClubsManager
-              clubs={clubs}
-              campuses={campuses}
-              users={users}
+              clubs={lists.clubs}
+              campuses={lists.campuses}
+              users={lists.users}
               onChanged={loadAdminData}
             />
           )}
 
           {section === 'users' && (
             <UsersManager
-              users={users}
+              users={lists.users}
               currentUserId={user?.id}
               onChanged={loadAdminData}
             />
           )}
 
           {section === 'categories' && (
-            <CategoryManager items={categories} onChanged={loadAdminData} />
+            <CategoryManager items={lists.categories} onChanged={loadAdminData} />
           )}
         </>
       )}

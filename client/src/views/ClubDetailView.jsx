@@ -13,7 +13,9 @@ import { apiFetch } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import EventCard from '../components/EventCard.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
-import { formatDate, formatDateTime, truncateText } from '../utils/format.js';
+import ClubSocialLinks from '../components/ClubSocialLinks.jsx';
+import { formatDateTime } from '../utils/format.js';
+import AnnouncementCard from '../components/AnnouncementCard.jsx';
 
 // One club's page: info, upcoming events, past events, announcements, albums
 export default function ClubDetailView({
@@ -145,34 +147,11 @@ export default function ClubDetailView({
 
               {hasSocialLinks && (
                 <div className="d-flex flex-wrap gap-2 mt-3">
-                  {club.instagram_url && (
-                    <a
-                      href={club.instagram_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-outline-secondary btn-sm"
-                    >
-                      {t('event.followInstagram')}
-                      <span className="visually-hidden">
-                        {' '}
-                        — {club.name} {t('event.opensNewTab')}
-                      </span>
-                    </a>
-                  )}
-                  {club.whatsapp_url && (
-                    <a
-                      href={club.whatsapp_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-outline-success btn-sm"
-                    >
-                      {t('event.joinWhatsapp')}
-                      <span className="visually-hidden">
-                        {' '}
-                        — {club.name} {t('event.opensNewTab')}
-                      </span>
-                    </a>
-                  )}
+                  <ClubSocialLinks
+                    clubName={club.name}
+                    instagramUrl={club.instagram_url}
+                    whatsappUrl={club.whatsapp_url}
+                  />
                 </div>
               )}
             </Card.Body>
@@ -284,77 +263,11 @@ export default function ClubDetailView({
               </Alert>
             ) : (
               <Row xs={1} md={2} lg={3} className="g-4">
-                {announcements.map((item) => {
-                  const badgeProps = item.campus_slug
-                    ? getCampusBadgeProps(item.campus_slug)
-                    : null;
-                  const excerpt = truncateText(item.body, 140);
-
-                  return (
-                    <Col key={item.id}>
-                      <Card as="article" className="h-100 shadow-sm card-hover">
-                        <Card.Body className="d-flex flex-column">
-                          <div className="d-flex flex-wrap gap-2 mb-2">
-                            {item.campus_name ? (
-                              <Badge {...badgeProps}>{item.campus_name}</Badge>
-                            ) : (
-                              <Badge bg="secondary">
-                                {t('common.allCampuses')}
-                              </Badge>
-                            )}
-                            {item.category_name && (
-                              <Badge bg="light" text="dark" className="border">
-                                {item.category_name}
-                              </Badge>
-                            )}
-                          </div>
-
-                          <Card.Title as="h3" className="h5 mb-2">
-                            <Link
-                              to={`/announcements/${item.slug}`}
-                              className="text-decoration-none text-dark"
-                            >
-                              {item.title}
-                            </Link>
-                          </Card.Title>
-
-                          <div className="small text-muted mb-2">
-                            <strong>{t('announcements.posted')}</strong>{' '}
-                            <time dateTime={item.created_at}>
-                              {formatDate(
-                                item.created_at,
-                                locale,
-                                t('common.recently')
-                              )}
-                            </time>
-                          </div>
-
-                          {excerpt && (
-                            <Card.Text className="text-muted small mb-0">
-                              {excerpt}
-                            </Card.Text>
-                          )}
-                        </Card.Body>
-
-                        <Card.Footer
-                          as="footer"
-                          className="bg-transparent border-top-0 pt-0"
-                        >
-                          <Link
-                            to={`/announcements/${item.slug}`}
-                            className="btn btn-outline-primary btn-sm"
-                          >
-                            {t('announcements.read')}
-                            <span className="visually-hidden">
-                              {' '}
-                              — {item.title}
-                            </span>
-                          </Link>
-                        </Card.Footer>
-                      </Card>
-                    </Col>
-                  );
-                })}
+                {announcements.map((item) => (
+                  <Col key={item.id}>
+                    <AnnouncementCard announcement={item} titleAs="h3" showClub={false} />
+                  </Col>
+                ))}
               </Row>
             )}
           </section>

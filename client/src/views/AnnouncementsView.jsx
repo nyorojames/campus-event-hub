@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Alert, Col, Row, Spinner } from 'react-bootstrap';
+import { useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../utils/api.js';
-import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
-import { formatDate, truncateText } from '../utils/format.js';
+import AnnouncementCard from '../components/AnnouncementCard.jsx';
 
 // Announcements page, with campus and category filters
 export default function AnnouncementsView() {
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   // FilterBar writes ?campus= and ?category= into the URL; this page only reads them
   const [searchParams] = useSearchParams();
   const selectedCampus = searchParams.get('campus') || '';
@@ -99,88 +98,11 @@ export default function AnnouncementsView() {
 
       {!loading && !error && announcements.length > 0 && (
         <Row xs={1} md={2} lg={3} className="g-4">
-          {announcements.map((announcement) => {
-            const badgeProps = announcement.campus_slug
-              ? getCampusBadgeProps(announcement.campus_slug)
-              : null;
-            const excerpt = truncateText(announcement.body, 160);
-
-            return (
-              <Col key={announcement.id}>
-                <Card as="article" className="h-100 shadow-sm card-hover">
-                  <Card.Body className="d-flex flex-column">
-                    <div className="d-flex flex-wrap gap-2 mb-2">
-                      {announcement.campus_name ? (
-                        <Badge {...badgeProps}>
-                          {announcement.campus_name}
-                        </Badge>
-                      ) : (
-                        <Badge bg="secondary">{t('common.allCampuses')}</Badge>
-                      )}
-                      {announcement.category_name && (
-                        <Badge bg="light" text="dark" className="border">
-                          {announcement.category_name}
-                        </Badge>
-                      )}
-                    </div>
-
-                    <Card.Title as="h2" className="h5 mb-2">
-                      <Link
-                        to={`/announcements/${announcement.slug}`}
-                        className="text-decoration-none text-dark"
-                      >
-                        {announcement.title}
-                      </Link>
-                    </Card.Title>
-
-                    <div className="small text-muted mb-2">
-                      <div>
-                        <strong>{t('announcements.posted')}</strong>{' '}
-                        <time dateTime={announcement.created_at}>
-                          {formatDate(
-                            announcement.created_at,
-                            locale,
-                            t('common.recently')
-                          )}
-                        </time>
-                      </div>
-                      <div>
-                        <strong>{t('announcements.by')}</strong>{' '}
-                        <Link
-                          to={`/clubs/${announcement.club_slug}`}
-                          className="text-decoration-none"
-                        >
-                          {announcement.club_name}
-                        </Link>
-                      </div>
-                    </div>
-
-                    {excerpt && (
-                      <Card.Text className="text-muted small mb-0">
-                        {excerpt}
-                      </Card.Text>
-                    )}
-                  </Card.Body>
-
-                  <Card.Footer
-                    as="footer"
-                    className="bg-transparent border-top-0 pt-0"
-                  >
-                    <Link
-                      to={`/announcements/${announcement.slug}`}
-                      className="btn btn-outline-primary btn-sm"
-                    >
-                      {t('announcements.read')}
-                      <span className="visually-hidden">
-                        {' '}
-                        — {announcement.title}
-                      </span>
-                    </Link>
-                  </Card.Footer>
-                </Card>
-              </Col>
-            );
-          })}
+          {announcements.map((announcement) => (
+            <Col key={announcement.id}>
+              <AnnouncementCard announcement={announcement} />
+            </Col>
+          ))}
         </Row>
       )}
     </div>

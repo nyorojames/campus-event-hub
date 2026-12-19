@@ -46,16 +46,21 @@ function buildAlbumIncludes({ activeClubOnly = false, repUserId = null } = {}) {
   ];
 }
 
-// Turn a Sequelize album into the plain object the client uses
-function formatAlbum(albumInstance, { includePhotos = false } = {}) {
-  const plain = albumInstance.get({ plain: true });
-  const photos = (plain.photos || []).map((photo) => ({
+// One photo as the client gets it
+function formatPhoto(photo) {
+  return {
     id: photo.id,
     album_id: photo.album_id,
     path: photo.path,
     caption: photo.caption,
     created_at: photo.created_at,
-  }));
+  };
+}
+
+// Turn a Sequelize album into the plain object the client uses
+function formatAlbum(albumInstance, { includePhotos = false } = {}) {
+  const plain = albumInstance.get({ plain: true });
+  const photos = (plain.photos || []).map(formatPhoto);
 
   const formatted = {
     id: plain.id,
@@ -183,13 +188,7 @@ export async function createPhotos(albumId, items) {
     { validate: true, returning: true }
   );
 
-  return created.map((photo) => ({
-    id: photo.id,
-    album_id: photo.album_id,
-    path: photo.path,
-    caption: photo.caption,
-    created_at: photo.created_at,
-  }));
+  return created.map(formatPhoto);
 }
 
 // Delete one photo row; returns its path so the file can be deleted too
@@ -224,10 +223,5 @@ export async function updatePhotoCaption(photoId, caption) {
   }
   photo.caption = caption || null;
   await photo.save();
-  return {
-    id: photo.id,
-    album_id: photo.album_id,
-    path: photo.path,
-    caption: photo.caption,
-  };
+  return formatPhoto(photo);
 }

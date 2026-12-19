@@ -65,6 +65,8 @@ export default function ApprovalQueue({ onChanged }) {
 
   // Send approve or reject. On success: close the window, show a message,
   // reload the list and the number on the admin bar.
+  // The address bar does not change: apiFetch sends a POST in the background
+  // (see it in DevTools → Network), only the data on the page changes.
   async function sendDecision(url, options, successText) {
     setActionError('');
     setBusy(true);
@@ -88,8 +90,16 @@ export default function ApprovalQueue({ onChanged }) {
     }
   }
 
-  // Approve → the post becomes public
+  // Approve → the post becomes public.
+  // Asks "are you sure?" first; Cancel stops here and nothing is sent.
   function handleApprove() {
+    const question = t('admin.approval.confirmApprove', {
+      title: selectedPost.title,
+      type: typeLabel(selectedPost),
+    });
+    if (!window.confirm(question)) return;
+
+    // POST /api/admin/posts/:postId/approve
     sendDecision(
       `/api/admin/posts/${selectedPost.id}/approve`,
       {},
@@ -97,9 +107,17 @@ export default function ApprovalQueue({ onChanged }) {
     );
   }
 
-  // Reject with the reason; the rep sees it in the club panel
+  // Reject with the reason; the rep sees it in the club panel.
+  // Asks "are you sure?" first; Cancel keeps the form and the reason.
   function handleReject(e) {
     e.preventDefault();
+    const question = t('admin.approval.confirmReject', {
+      title: selectedPost.title,
+      type: typeLabel(selectedPost),
+    });
+    if (!window.confirm(question)) return;
+
+    // POST /api/admin/posts/:postId/reject, with { reason } in the body
     sendDecision(
       `/api/admin/posts/${selectedPost.id}/reject`,
       {

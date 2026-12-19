@@ -150,7 +150,8 @@ export default function App() {
   function adminPage(section) {
     return (
       <ProtectedRoute user={user} authLoading={authLoading} allowedRoles={["admin"]}>
-        <AdminView section={section} user={user} onPendingChange={loadPendingCount} />
+        {/* key: a new AdminView per page, so each page loads its own data */}
+        <AdminView key={section} section={section} user={user} onPendingChange={loadPendingCount} />
       </ProtectedRoute>
     );
   }
