@@ -80,14 +80,14 @@ export default function UsersManager({ users, currentUserId, onChanged }) {
     );
   }
 
-  // Filter the list by role and by the search text (name or email)
+  // Filter the list by role and by the search text (the name only).
+  // Turkish lower-casing, so "İrem" is found by typing "irem".
   const normalizedQuery = userQuery.trim().toLocaleLowerCase('tr-TR');
   const filteredUsers = users.filter((u) => {
     if (roleFilter !== 'all' && u.role !== roleFilter) {
       return false;
     }
-    const haystack = `${u.name} ${u.email}`.toLocaleLowerCase('tr-TR');
-    return haystack.includes(normalizedQuery);
+    return u.name.toLocaleLowerCase('tr-TR').includes(normalizedQuery);
   });
 
   return (

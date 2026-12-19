@@ -331,7 +331,7 @@ export const translations = {
     'admin.approval.reasonPlaceholder': 'Örn. Etkinlik saati eksik, lütfen ekleyip tekrar gönderin.',
     'admin.approval.reasonHint': 'En az 5 karakter. Temsilci bu nedeni Kulüp Panelinde görür, paylaşımı düzeltip tekrar gönderebilir.',
 
-    'admin.users.searchPlaceholder': 'Ad veya e-posta ile ara...',
+    'admin.users.searchPlaceholder': 'Ada göre ara...',
     'admin.users.filterAll': 'Tüm roller',
     'admin.users.manage': 'Yönet',
     'admin.users.email': 'E-posta',
@@ -727,7 +727,7 @@ export const translations = {
     'admin.approval.reasonPlaceholder': 'E.g. The start time is missing, please add it and resend.',
     'admin.approval.reasonHint': 'At least 5 characters. The rep sees this reason in the club panel and can fix and resend the post.',
 
-    'admin.users.searchPlaceholder': 'Search by name or email...',
+    'admin.users.searchPlaceholder': 'Search by name...',
     'admin.users.filterAll': 'All roles',
     'admin.users.manage': 'Manage',
     'admin.users.email': 'Email',
