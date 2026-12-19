@@ -25,16 +25,7 @@ export async function findClubsByRep(userId) {
       },
     ],
     order: [['name', 'ASC']],
-    raw: true, // plain objects, like findAllClubs below
-  });
-}
-
-// Every club (admins manage all of them)
-export async function findAllClubs() {
-  return Club.findAll({
-    attributes: ['id', 'name', 'slug', 'campus_id', 'is_active'],
-    order: [['name', 'ASC']],
-    raw: true,
+    raw: true, // plain objects, not Sequelize models
   });
 }
 

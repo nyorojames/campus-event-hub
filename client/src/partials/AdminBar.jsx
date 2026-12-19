@@ -19,9 +19,6 @@ export default function AdminBar({ pendingCount }) {
               </Badge>
             )}
           </Nav.Link>
-          <Nav.Link as={NavLink} to="/rep">
-            {t('admin.nav.posts')}
-          </Nav.Link>
           <Nav.Link as={NavLink} to="/admin/clubs">
             {t('admin.nav.clubs')}
           </Nav.Link>

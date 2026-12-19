@@ -10,13 +10,13 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 ## 2. Status Flow & Roles
 
 ```text
-  [draft] ──(submit: owning club_rep or admin)──▶ [pending]
+  [draft] ──(submit: owning club_rep)──▶ [pending]
                                                       │
          ┌──(approve: admin only)─────────────────────┼──(reject with reason >= 5 chars: admin only)──┐
          ▼                                                                                            ▼
     [published]                                                                                  [rejected]
          │                                                                                            │
-         └──────────────(edit: owning club_rep or admin)──▶ [pending] ◀──(edit/resubmit)──────────────┘
+         └──────────────(edit: owning club_rep)──▶ [pending] ◀──(edit/resubmit)──────────────┘
 ```
 
 - **Why does editing a `published` post return it to `pending`?** So a club rep cannot get an innocent post approved and then silently alter it to unapproved content without re-review (`reviewed_by` and `rejection_reason` are cleared when reset to `pending`).
@@ -32,7 +32,7 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 | `/api/events/:slug` | `GET` | Public | Published event detail by slug |
 | `/api/announcements` | `GET` | Public | Published announcements (`?campus=`, `?category=`, `?limit=`) |
 | `/api/announcements/:slug` | `GET` | Public | Published announcement detail by slug |
-| `/api/rep/posts` | `GET` | `club_rep` / `admin` | All posts (`draft`, `pending`, `published`, `rejected`) for caller's managed clubs |
+| `/api/rep/posts` | `GET` | `club_rep` | All posts (`draft`, `pending`, `published`, `rejected`) for caller's managed clubs |
 | `/api/posts` | `POST` | `requireClubOwnership(getClubIdFromBody)` | Create post as `draft` or `pending` |
 | `/api/posts/:postId` | `PUT` | `requireClubOwnership(getClubIdFromPostParam)` | Update post; editing `published` post forces `status = 'pending'` |
 | `/api/posts/:postId/submit` | `POST` | `requireClubOwnership(getClubIdFromPostParam)` | Submit a `draft` or `rejected` post into `pending` |
@@ -50,7 +50,7 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 - `server/src/middleware/validators/postValidator.js` — Validation rules for creating, updating, filtering, and rejecting posts (`reason` 5–500 chars)
 - `server/src/routes/{event,announcement,post,rep,admin}Routes.js` — Mounted resource routers
 - `client/src/views/{HomeView,EventDetailView,AnnouncementsView,AnnouncementDetailView,RepPanelView}.jsx` — Public feeds/details & Club Panel host (the home and announcements pages use `components/FilterBar.jsx` for the campus/category filter, kept in the URL as `?campus=` and `?category=`)
-- `client/src/components/rep/{CreatePostForm,RepPostsList}.jsx` — Post creation/editing UI with campus pill selector
+- `client/src/components/rep/{CreatePostForm,RepPostsList}.jsx` — The post list, and the create/edit form that `RepPanelView` opens in a window (`Modal`)
 - `client/src/components/admin/ApprovalQueue.jsx` — Admin approve/reject queue with required rejection reason input
 
 ---

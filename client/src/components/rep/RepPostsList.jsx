@@ -5,12 +5,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { getStatusBadgeProps } from '../../utils/format.js';
 
 // Rep Panel list of my posts, with status badges and edit/submit buttons
-export default function RepPostsList({
-  posts,
-  editingPostId,
-  onEdit,
-  onSubmitted,
-}) {
+export default function RepPostsList({ posts, onEdit, onSubmitted }) {
   const { locale, t } = useLanguage();
   const [busyPostId, setBusyPostId] = useState(null);
   const [error, setError] = useState('');
@@ -40,12 +35,8 @@ export default function RepPostsList({
   }
 
   return (
-    <Card className="shadow-sm mt-4">
+    <Card className="shadow-sm">
       <Card.Body>
-        <h2 className="h5 mb-3">
-          {t('rep.postsHeading', { count: posts.length })}
-        </h2>
-
         {error && (
           <Alert variant="danger" role="alert">
             {error}
@@ -104,12 +95,10 @@ export default function RepPostsList({
                         type="button"
                         size="sm"
                         variant="outline-secondary"
-                        disabled={isBusy || editingPostId === post.id}
+                        disabled={isBusy}
                         onClick={() => onEdit(post)}
                       >
-                        {editingPostId === post.id
-                          ? t('common.editing')
-                          : t('common.edit')}
+                        {t('common.edit')}
                         <span className="visually-hidden"> {post.title}</span>
                       </Button>
 

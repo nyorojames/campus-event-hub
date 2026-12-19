@@ -7,7 +7,6 @@ import {
 import { categoryRules } from '../middleware/validators/categoryValidator.js';
 import {
   clubRules,
-  clubStatusRules,
   clubIdParamRule,
   assignRepRules,
   removeRepParamRules,
@@ -27,7 +26,6 @@ import {
   listAdminUsers,
   addClub,
   editClub,
-  toggleClubStatus,
   removeClub,
   assignClubRep,
   removeClubRep,
@@ -71,16 +69,9 @@ router.delete(
 
 // All clubs, including hidden ones, with their reps
 router.get('/clubs', listAdminClubs);
-// Add, edit, hide/show and delete clubs
+// Add, edit and delete clubs (editing also hides/shows a club with isActive)
 router.post('/clubs', clubRules, handleValidationErrors, addClub);
 router.put('/clubs/:id', idParamRule, clubRules, handleValidationErrors, editClub);
-router.patch(
-  '/clubs/:id/status',
-  idParamRule,
-  clubStatusRules,
-  handleValidationErrors,
-  toggleClubStatus
-);
 router.delete('/clubs/:id', idParamRule, handleValidationErrors, removeClub);
 // Make a user a rep of a club, or remove them
 router.post(

@@ -19,6 +19,7 @@ export default function Navbar({
 }) {
   const [expanded, setExpanded] = useState(false); // is the mobile menu open?
   const { lang, toggleLang, t } = useLanguage();
+  const isAdmin = user?.role === "admin";
 
   // Close the mobile menu after a link is clicked
   function closeMenu() {
@@ -44,7 +45,12 @@ export default function Navbar({
         className="site-navbar"
       >
         <Container>
-          <BootstrapNavbar.Brand as={Link} to="/" onClick={closeMenu}>
+          {/* The logo takes admins to their first page, everyone else home */}
+          <BootstrapNavbar.Brand
+            as={Link}
+            to={isAdmin ? "/admin/approval" : "/"}
+            onClick={closeMenu}
+          >
             {/* Calendar icon drawn with SVG, so no image file is needed */}
             <span className="brand-mark" aria-hidden="true">
               <svg
@@ -69,15 +75,20 @@ export default function Navbar({
           />
           <BootstrapNavbar.Collapse id="main-nav">
             <Nav className="me-auto">
-              <Nav.Link as={NavLink} to="/" end onClick={closeMenu}>
-                {t("nav.events")}
-              </Nav.Link>
-              <Nav.Link as={NavLink} to="/announcements" onClick={closeMenu}>
-                {t("nav.announcements")}
-              </Nav.Link>
-              <Nav.Link as={NavLink} to="/clubs" onClick={closeMenu}>
-                {t("nav.clubs")}
-              </Nav.Link>
+              {/* Public pages; admins only get their admin bar below */}
+              {!isAdmin && (
+                <>
+                  <Nav.Link as={NavLink} to="/" end onClick={closeMenu}>
+                    {t("nav.events")}
+                  </Nav.Link>
+                  <Nav.Link as={NavLink} to="/announcements" onClick={closeMenu}>
+                    {t("nav.announcements")}
+                  </Nav.Link>
+                  <Nav.Link as={NavLink} to="/clubs" onClick={closeMenu}>
+                    {t("nav.clubs")}
+                  </Nav.Link>
+                </>
+              )}
               {/* Links that only some users see */}
               {user?.role === "student" && (
                 <Nav.Link as={NavLink} to="/saved" onClick={closeMenu}>
@@ -156,7 +167,7 @@ export default function Navbar({
       </BootstrapNavbar>
 
       {/* Admins get a second bar with all their pages */}
-      {user?.role === "admin" && <AdminBar pendingCount={pendingCount} />}
+      {isAdmin && <AdminBar pendingCount={pendingCount} />}
     </header>
   );
 }

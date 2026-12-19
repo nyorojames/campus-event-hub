@@ -2,9 +2,10 @@
 
 ## 1. Overview (What & Why)
 The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish focused on clarity, mobile responsiveness, and Turkish-first usability:
-- **No separate admin console:** An admin uses the normal site (same `Navbar` and `Footer` as everyone). Under the navbar, admins get a second bar (`AdminBar.jsx`) with all their pages, so every page is one click away from anywhere on the site.
+- **No separate admin console:** An admin uses the same `Navbar` and `Footer` as everyone, but sees only management pages. The public links (Etkinlikler, Duyurular, Kulüpler) are hidden for admins; instead a second bar under the navbar (`AdminBar.jsx`) lists their four pages.
 - **Turkish-First Bilingual UI (`TR` / `EN`):** Plain React Context (`LanguageContext.jsx`) + `{ tr, en }` dictionary (`translations.js`)—no heavy external i18n dependency.
 - **Only what the admin acts on:** no count cards, no slugs, and no read-only campus table. The approval queue shows pending posts only.
+- **Admins don't create content:** posts and photo albums belong to club reps. The admin approves or rejects posts but cannot create, edit or upload; the server enforces this in `requireClubOwnership` (`403` for admins) and `requireRole('club_rep')` on `/api/rep/*`.
 
 ---
 
@@ -14,12 +15,12 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 | Link | Route | What the admin does there |
 | --- | --- | --- |
 | Onay Kuyruğu (yellow number) | `/admin/approval` | Approve or reject pending posts |
-| Etkinlik & Duyurular | `/rep` | Create and edit posts and albums for any club (the same panel reps use) |
 | Kulüpler & Temsilciler | `/admin/clubs` | Add, edit, hide and delete clubs; assign and remove reps |
 | Kullanıcılar | `/admin/users` | Search users and change their role |
 | Kategoriler | `/admin/categories` | Add, rename and delete categories |
 
-- `/admin` simply redirects to `/admin/approval`.
+- `/admin` and `/` both redirect an admin to `/admin/approval`, so that is the first page after login. The logo links there too.
+- Public pages are only hidden from the menu, not blocked: they are public, so an admin can still open them by URL or from the footer.
 - The yellow number comes from `GET /api/admin/pending-count`. `App.jsx` asks for it whenever the admin opens a page, and `ApprovalQueue` asks again right after an approve or reject.
 - Every `/admin/...` route is wrapped in `<ProtectedRoute allowedRoles={["admin"]}>`, and every `/api/admin` route uses `requireLogin, requireRole('admin')`.
 
@@ -27,11 +28,14 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 `PATCH /api/admin/users/:userId/role` checks three things in order:
 1. Blocks self-demotion (`Number(targetUserId) === Number(actorUserId) && nextRole !== 'admin'` → `400`).
 2. Loads the target with `User.findByPk` (`404` if missing). If the target is an admin being demoted, `User.count({ where: { role: 'admin' } })` must be more than 1, otherwise `409` (the last admin cannot be removed).
-3. Saves the new role; when it is `'student'`, removes all their `ClubRep` rows (`ClubRep.destroy`), then returns the user with their clubs (`target.getClubs()`).
+3. Saves the new role and removes all their `ClubRep` rows (`ClubRep.destroy`), then returns the user with their clubs (`target.getClubs()`).
+
+The validator only accepts `'student'` or `'admin'`. Nobody is made `club_rep` here: a user becomes a rep when assigned to a club, and goes back to student when their last club is removed.
 
 ### Users and clubs
-- **`UsersManager.jsx` (`Kullanıcılar`):** search by name/email, role filter buttons, and role buttons: students and reps get **`Yönetici Yap`**; reps and other admins get **`Öğrenciye Döndür`**. The clubs a rep manages are listed as plain text.
-- **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):** the only place reps are assigned. Each club card has a user dropdown and **Temsilci ata**; assigning a student promotes them to `club_rep` (said once above the list).
+- **`UsersManager.jsx` (`Kullanıcılar`):** a search box, a role dropdown and a short table (name, role, **Yönet**). **Yönet** opens a window with the email, the role, a rep's clubs and the one role change that fits: students get **`Yönetici Yap`**, reps and other admins get **`Öğrenciye Döndür`**, and your own account only shows a note.
+- **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):** a table (club + campus, reps, status, **Düzenle**). **Düzenle** opens one window with the club form, the **Aktif** switch (hides the club from public pages), the reps (**Çıkar** / **Temsilci ata**) and **Kulübü sil** (asks first). A new club stays open in the window so reps can be assigned right away. All its requests go through one helper, `runRequest`.
+- **Club panel (`/rep`):** the posts list comes first; **+ Yeni Etkinlik / Duyuru** and **Düzenle** open `CreatePostForm` in a window. Albums work the same way: **+ Yeni Albüm** shows the album form, and each album's upload form opens with its own **Fotoğraf ekle** button. Deleting an album or photo asks first.
 
 ---
 
@@ -63,6 +67,6 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 ---
 
 ## 6. 60-Second Oral-Exam Summary
-- **No separate admin layout:** admins see the normal site plus an admin bar with five links; each admin page is an ordinary route protected by `ProtectedRoute` on the client and `requireRole('admin')` on the server.
+- **No separate admin layout:** admins get the same navbar without the public links, plus an admin bar with four links; each admin page is an ordinary route protected by `ProtectedRoute` on the client and `requireRole('admin')` on the server.
 - **The last admin cannot be demoted:** `updateUserRoleByAdmin` counts the admins with `User.count` and answers `409` if the target is the only one; admins also cannot demote themselves (`400`).
 - **Turkish-first i18n uses one tiny React Context + dictionary (`TR` / `EN`)** while backend API contracts stay clean English enums.

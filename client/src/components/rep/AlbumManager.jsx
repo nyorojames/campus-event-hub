@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   Col,
@@ -214,6 +213,9 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   const [createError, setCreateError] = useState('');
   const [createSuccess, setCreateSuccess] = useState('');
   // Errors and busy buttons for delete actions
+  // Forms stay hidden until their button is clicked
+  const [showCreate, setShowCreate] = useState(false);
+  const [uploadAlbumId, setUploadAlbumId] = useState(null); // album whose upload form is open
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
   // What is being edited right now, e.g. "album-5" or "photo-12" (only one at a time)
@@ -261,10 +263,11 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
       setTitle('');
       setPostId('');
+      setShowCreate(false);
+      setUploadAlbumId(data.album.id); // next step: add photos to the new album
       setCreateSuccess(
         t('albumMgr.createdMsg', {
           title: data.album.title,
-          slug: data.album.slug,
         })
       );
       await onChanged();
@@ -276,11 +279,14 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
   }
 
   // Delete an album with all its photos (after a confirm box)
-  async function handleDeleteAlbum(albumId) {
+  async function handleDeleteAlbum(album) {
+    if (!window.confirm(t('albumMgr.confirmDeleteAlbum', { title: album.title }))) {
+      return;
+    }
     setActionError('');
-    setBusyId(`album-${albumId}`);
+    setBusyId(`album-${album.id}`);
     try {
-      const res = await apiFetch(`/api/albums/${albumId}`, {
+      const res = await apiFetch(`/api/albums/${album.id}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -297,6 +303,9 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
   // Delete one photo (after a confirm box)
   async function handleDeletePhoto(photoId) {
+    if (!window.confirm(t('albumMgr.confirmDeletePhoto'))) {
+      return;
+    }
     setActionError('');
     setBusyId(`photo-${photoId}`);
     try {
@@ -317,85 +326,98 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
 
   return (
     <div>
-      <Card className="mb-4">
-        <Card.Body>
-          <h2 className="h5 mb-3">{t('albumMgr.createHeading')}</h2>
+      <Button
+        type="button"
+        className="mb-3"
+        variant={showCreate ? 'outline-secondary' : 'primary'}
+        onClick={() => setShowCreate(!showCreate)}
+      >
+        {showCreate ? t('common.cancel') : t('albumMgr.newAlbumBtn')}
+      </Button>
 
-          {createError && (
-            <Alert variant="danger" role="alert">
-              {createError}
-            </Alert>
-          )}
-          {createSuccess && (
-            <Alert variant="success" role="status">
-              {createSuccess}
-            </Alert>
-          )}
+      {createSuccess && (
+        <Alert variant="success" role="status">
+          {createSuccess}
+        </Alert>
+      )}
 
-          {/* New album form */}
-          <Form onSubmit={handleCreateAlbum}>
-            <Row className="g-3">
-              <Col xs={12} md={4}>
-                <Form.Group controlId="album-club">
-                  <Form.Label>{t('albumMgr.club')}</Form.Label>
-                  <Form.Select
-                    value={clubId}
-                    onChange={(e) => {
-                      setClubId(e.target.value);
-                      setPostId('');
-                    }}
-                    required
-                  >
-                    {clubs.map((club) => (
-                      <option key={club.id} value={club.id}>
-                        {club.name}
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-              </Col>
+      {/* New album form (hidden until "+ New album" is clicked) */}
+      {showCreate && (
+        <Card className="mb-4">
+          <Card.Body>
+            <h2 className="h5 mb-3">{t('albumMgr.createHeading')}</h2>
 
-              <Col xs={12} md={4}>
-                <Form.Group controlId="album-title">
-                  <Form.Label>{t('albumMgr.title')}</Form.Label>
-                  <Form.Control
-                    type="text"
-                    minLength={3}
-                    maxLength={160}
-                    placeholder={t('albumMgr.titlePlaceholder')}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Col>
+            {createError && (
+              <Alert variant="danger" role="alert">
+                {createError}
+              </Alert>
+            )}
 
-              <Col xs={12} md={4}>
-                <Form.Group controlId="album-post">
-                  <Form.Label>{t('albumMgr.linkedEvent')}</Form.Label>
-                  <Form.Select
-                    value={postId}
-                    onChange={(e) => setPostId(e.target.value)}
-                  >
-                    <option value="">{t('albumMgr.noEvent')}</option>
-                    {clubEvents.map((ev) => (
-                      <option key={ev.id} value={ev.id}>
-                        {ev.title}
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-            </Row>
+            {/* New album form */}
+            <Form onSubmit={handleCreateAlbum}>
+              <Row className="g-3">
+                <Col xs={12} md={4}>
+                  <Form.Group controlId="album-club">
+                    <Form.Label>{t('albumMgr.club')}</Form.Label>
+                    <Form.Select
+                      value={clubId}
+                      onChange={(e) => {
+                        setClubId(e.target.value);
+                        setPostId('');
+                      }}
+                      required
+                    >
+                      {clubs.map((club) => (
+                        <option key={club.id} value={club.id}>
+                          {club.name}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
 
-            <div className="mt-3">
-              <Button type="submit" variant="primary" disabled={creating}>
-                {creating ? t('albumMgr.creating') : t('albumMgr.createBtn')}
-              </Button>
-            </div>
-          </Form>
-        </Card.Body>
-      </Card>
+                <Col xs={12} md={4}>
+                  <Form.Group controlId="album-title">
+                    <Form.Label>{t('albumMgr.title')}</Form.Label>
+                    <Form.Control
+                      type="text"
+                      minLength={3}
+                      maxLength={160}
+                      placeholder={t('albumMgr.titlePlaceholder')}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      required
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col xs={12} md={4}>
+                  <Form.Group controlId="album-post">
+                    <Form.Label>{t('albumMgr.linkedEvent')}</Form.Label>
+                    <Form.Select
+                      value={postId}
+                      onChange={(e) => setPostId(e.target.value)}
+                    >
+                      <option value="">{t('albumMgr.noEvent')}</option>
+                      {clubEvents.map((ev) => (
+                        <option key={ev.id} value={ev.id}>
+                          {ev.title}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+              </Row>
+
+              <div className="mt-3">
+                <Button type="submit" variant="primary" disabled={creating}>
+                  {creating ? t('albumMgr.creating') : t('albumMgr.createBtn')}
+                </Button>
+              </div>
+            </Form>
+          </Card.Body>
+        </Card>
+      )}
 
       {/* The list of albums with their photos */}
       {actionError && (
@@ -438,13 +460,25 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                           &middot; {t('club.linkedEvent')} {album.post_title}
                         </span>
                       )}
+                      <span>
+                        {' '}
+                        &middot; {t('common.photosCount', { count: album.photo_count })}
+                      </span>
                     </div>
                   </div>
 
                   <div className="d-flex flex-wrap align-items-center gap-2">
-                    <Badge bg="secondary">
-                      {t('common.photosCount', { count: album.photo_count })}
-                    </Badge>
+                    {/* Opens or closes this album's upload form */}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={uploadAlbumId === album.id ? 'secondary' : 'primary'}
+                      onClick={() =>
+                        setUploadAlbumId(uploadAlbumId === album.id ? null : album.id)
+                      }
+                    >
+                      {t('albumMgr.addPhotos')}
+                    </Button>
                     <Link
                       to={`/albums/${album.slug}`}
                       className="btn btn-outline-primary btn-sm"
@@ -464,18 +498,20 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
                       variant="outline-danger"
                       size="sm"
                       disabled={busyId === `album-${album.id}`}
-                      onClick={() => handleDeleteAlbum(album.id)}
+                      onClick={() => handleDeleteAlbum(album)}
                     >
                       {t('albumMgr.deleteAlbum')}
                     </Button>
                   </div>
                 </div>
 
-                <AlbumUploadForm
-                  albumId={album.id}
-                  albumTitle={album.title}
-                  onUploaded={onChanged}
-                />
+                {uploadAlbumId === album.id && (
+                  <AlbumUploadForm
+                    albumId={album.id}
+                    albumTitle={album.title}
+                    onUploaded={onChanged}
+                  />
+                )}
 
                 {photos.length > 0 && (
                   <Row xs={2} sm={3} md={4} className="g-3 mt-2">

@@ -33,7 +33,7 @@ Never trust file extensions or `Content-Type` headers—an attacker can rename `
 | Endpoint | Method | Access | Purpose |
 | --- | --- | --- | --- |
 | `/api/albums/:slug` | `GET` | Public | Album details + ordered photos for active clubs |
-| `/api/rep/albums` | `GET` | `club_rep` / `admin` | Club Panel album list with photos |
+| `/api/rep/albums` | `GET` | `club_rep` | Club Panel album list with photos |
 | `/api/albums` | `POST` | `requireClubOwnership(getClubIdFromBody)` | Create album (optionally linked to club event) with auto-slug |
 | `/api/albums/:albumId` | `PATCH` | `requireClubOwnership(getClubIdFromAlbumParam)` | Rename album `{ title }` (3–160 chars). The slug stays the same so links keep working |
 | `/api/albums/:albumId` | `DELETE` | `requireClubOwnership(getClubIdFromAlbumParam)` | Delete album DB rows + unlink files from disk |
@@ -49,7 +49,7 @@ Never trust file extensions or `Content-Type` headers—an attacker can rename `
 - `server/src/middleware/validators/albumValidator.js` — Album title & optional `postId` validation (`postId` verified to belong to same club), plus `updateAlbumRules` / `updatePhotoRules` for edits
 - `server/src/services/albumService.js` — Sequelize album/photo queries, `updateAlbumTitle` / `updatePhotoCaption`, and deletion helpers returning disk paths to clean up
 - `server/src/controllers/albumController.js` — Validates magic bytes, saves images, inserts `Photo` records, cleans up orphaned files on error or deletion
-- `client/src/components/rep/AlbumManager.jsx` — Create album, pick linked event, multi-file upload form, rename album, edit captions (`InlineEditForm`), delete album/photos
+- `client/src/components/rep/AlbumManager.jsx` — **+ Yeni Albüm** opens the create form (pick linked event); each album's **Fotoğraf ekle** opens its multi-file upload form; rename album, edit captions (`InlineEditForm`), delete album/photos (both ask with `window.confirm`)
 - `client/src/views/AlbumDetailView.jsx` — Responsive public photo grid with `loading="lazy"` (`idx > 0`); clicking a photo opens `PhotoViewer` (Bootstrap `Modal` + `Carousel`) with prev/next buttons, arrow keys, swipe and the caption
 
 ---

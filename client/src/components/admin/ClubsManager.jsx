@@ -1,41 +1,46 @@
-import { useRef, useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
+import { useState } from 'react';
+import {
+  Alert,
+  Badge,
+  Button,
+  Col,
+  Form,
+  ListGroup,
+  Modal,
+  Row,
+  Table,
+} from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-// Admin "Kulüpler": add/edit/hide/delete clubs and assign their reps
+// Admin "Kulüpler": a table of clubs. "Düzenle" opens one window with the
+// club's details, its reps and the delete button.
 export default function ClubsManager({ clubs, campuses, users, onChanged }) {
   const { t } = useLanguage();
-  const nameInputRef = useRef(null);
 
-  // The club form (hidden until "add" or "edit" is clicked)
-  const [showForm, setShowForm] = useState(false);
+  // The window: closed, open for a new club (editingId = null) or for one club
+  const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
+
+  // Form fields
   const [name, setName] = useState('');
   const [campusId, setCampusId] = useState('');
   const [description, setDescription] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
   const [whatsappUrl, setWhatsappUrl] = useState('');
   const [isActive, setIsActive] = useState(true);
+  // The user picked in the "assign rep" dropdown
+  const [selectedUserId, setSelectedUserId] = useState('');
 
-
-  // Which button is busy right now, and the rep picked in each club's dropdown
-  const [submitting, setSubmitting] = useState(false);
-  const [busyClubId, setBusyClubId] = useState(null);
-  const [busyRepKey, setBusyRepKey] = useState('');
-  const [selectedRepByClub, setSelectedRepByClub] = useState({});
+  const [busy, setBusy] = useState(false); // a request is running
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Open an empty form for a new club
-  function openNewClubForm() {
-    resetForm();
-    setShowForm(true);
-    setTimeout(() => nameInputRef.current?.focus(), 0); // put the cursor in the name field
-  }
+  // The club open in the window, taken from the latest list so its reps stay current
+  const editingClub = clubs.find((c) => c.id === editingId) || null;
 
-  // Empty the form and close it
-  function resetForm() {
+  // Open the window with an empty form
+  function openNew() {
     setEditingId(null);
     setName('');
     setCampusId(campuses[0] ? String(campuses[0].id) : '');
@@ -43,13 +48,11 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setInstagramUrl('');
     setWhatsappUrl('');
     setIsActive(true);
-    setShowForm(false);
+    openModal();
   }
 
-  // Open the form filled with this club
-  function startEdit(club) {
-    setError('');
-    setSuccess('');
+  // Open the window filled with this club
+  function openEdit(club) {
     setEditingId(club.id);
     setName(club.name);
     setCampusId(String(club.campus_id));
@@ -57,189 +60,120 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
     setInstagramUrl(club.instagram_url || '');
     setWhatsappUrl(club.whatsapp_url || '');
     setIsActive(Boolean(club.is_active));
-    setShowForm(true);
-    setTimeout(() => nameInputRef.current?.focus(), 0);
+    openModal();
   }
 
-  // Add (POST) or edit (PUT) a club
-  async function handleSubmit(e) {
-    e.preventDefault();
+  function openModal() {
+    setSelectedUserId('');
     setError('');
     setSuccess('');
-    setSubmitting(true);
+    setShowModal(true);
+  }
 
-    const isEditing = editingId !== null;
-    const url = isEditing ? `/api/admin/clubs/${editingId}` : '/api/admin/clubs';
-    const method = isEditing ? 'PUT' : 'POST';
+  function closeModal() {
+    setShowModal(false);
+    setError('');
+  }
+
+  // Send one request. On success: show successText, reload the lists and
+  // return the server's answer. On failure: show the error and return null.
+  async function runRequest(url, options, successText) {
+    setError('');
+    setSuccess('');
+    setBusy(true);
 
     try {
-      const payload = {
-        name,
-        campusId: Number(campusId),
-        description,
-        instagramUrl,
-        whatsappUrl,
-        ...(isEditing ? { isActive } : {}),
-      };
-
-      const res = await apiFetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const res = await apiFetch(url, options);
       const data = await res.json();
 
       if (!res.ok) {
         setError(data.error || t('app.serverError'));
-        return;
+        return null;
       }
 
-      const savedName = data.club?.name || name;
-      resetForm();
-      setSuccess(
-        t(isEditing ? 'admin.clubs.updatedMsg' : 'admin.clubs.createdMsg', {
-          name: savedName,
-        })
-      );
+      setSuccess(successText);
       await onChanged();
+      return data;
     } catch {
       setError(t('app.serverError'));
+      return null;
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
-  // Hide or show the club on public pages
-  async function handleToggleStatus(club) {
-    setError('');
-    setSuccess('');
-    setBusyClubId(club.id);
+  // Add (POST) or save (PUT) the club
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const isEditing = editingId !== null;
 
-    try {
-      const nextActive = !club.is_active;
-      const res = await apiFetch(`/api/admin/clubs/${club.id}/status`, {
-        method: 'PATCH',
+    const data = await runRequest(
+      isEditing ? `/api/admin/clubs/${editingId}` : '/api/admin/clubs',
+      {
+        method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: nextActive }),
-      });
-      const data = await res.json();
+        body: JSON.stringify({
+          name,
+          campusId: Number(campusId),
+          description,
+          instagramUrl,
+          whatsappUrl,
+          ...(isEditing ? { isActive } : {}),
+        }),
+      },
+      t(isEditing ? 'admin.clubs.updatedMsg' : 'admin.clubs.createdMsg', { name })
+    );
+    if (!data) return;
 
-      if (!res.ok) {
-        setError(data.error || t('app.serverError'));
-        return;
-      }
-
-      setSuccess(
-        t('admin.clubs.statusMsg', {
-          name: club.name,
-          status: nextActive ? t('status.active') : t('status.inactive'),
-        })
-      );
-      await onChanged();
-    } catch {
-      setError(t('app.serverError'));
-    } finally {
-      setBusyClubId(null);
+    if (isEditing) {
+      closeModal();
+    } else {
+      // New club: keep the window open so reps can be assigned right away
+      setEditingId(data.club.id);
     }
   }
 
   // Delete after a confirm box (the server refuses if the club has posts)
-  async function handleDeleteClub(club) {
-    setError('');
-    setSuccess('');
-    setBusyClubId(club.id);
-
-    try {
-      const res = await apiFetch(`/api/admin/clubs/${club.id}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || t('app.serverError'));
-        return;
-      }
-
-      if (editingId === club.id) {
-        resetForm();
-      }
-      setSuccess(t('admin.clubs.deletedMsg', { name: club.name }));
-      await onChanged();
-    } catch {
-      setError(t('app.serverError'));
-    } finally {
-      setBusyClubId(null);
+  async function handleDelete() {
+    if (!window.confirm(t('admin.clubs.confirmDelete', { name: editingClub.name }))) {
+      return;
     }
+
+    const data = await runRequest(
+      `/api/admin/clubs/${editingClub.id}`,
+      { method: 'DELETE' },
+      t('admin.clubs.deletedMsg', { name: editingClub.name })
+    );
+    if (data) closeModal();
   }
 
   // Make the user picked in the dropdown a rep of this club
-  async function handleAssignRep(club) {
-    const userId = selectedRepByClub[club.id];
-    if (!userId) return;
-
-    setError('');
-    setSuccess('');
-    setBusyRepKey(`assign-${club.id}`);
-
-    try {
-      const res = await apiFetch(`/api/admin/clubs/${club.id}/reps`, {
+  async function handleAssignRep() {
+    const picked = users.find((u) => String(u.id) === selectedUserId);
+    const data = await runRequest(
+      `/api/admin/clubs/${editingClub.id}/reps`,
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: Number(userId) }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || t('app.serverError'));
-        return;
-      }
-
-      setSelectedRepByClub((prev) => ({ ...prev, [club.id]: '' }));
-      setSuccess(
-        t('admin.clubs.repAssignedMsg', {
-          rep: data.rep?.name || '',
-          club: club.name,
-        })
-      );
-      await onChanged();
-    } catch {
-      setError(t('app.serverError'));
-    } finally {
-      setBusyRepKey('');
-    }
+        body: JSON.stringify({ userId: Number(selectedUserId) }),
+      },
+      t('admin.clubs.repAssignedMsg', { rep: picked?.name, club: editingClub.name })
+    );
+    if (data) setSelectedUserId('');
   }
 
   // Remove a rep from this club
-  async function handleRemoveRep(club, rep) {
-    setError('');
-    setSuccess('');
-    setBusyRepKey(`remove-${club.id}-${rep.id}`);
-
-    try {
-      const res = await apiFetch(`/api/admin/clubs/${club.id}/reps/${rep.id}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || t('app.serverError'));
-        return;
-      }
-
-      setSuccess(
-        t('admin.clubs.repRemovedMsg', { rep: rep.name, club: club.name })
-      );
-      await onChanged();
-    } catch {
-      setError(t('app.serverError'));
-    } finally {
-      setBusyRepKey('');
-    }
+  async function handleRemoveRep(rep) {
+    await runRequest(
+      `/api/admin/clubs/${editingClub.id}/reps/${rep.id}`,
+      { method: 'DELETE' },
+      t('admin.clubs.repRemovedMsg', { rep: rep.name, club: editingClub.name })
+    );
   }
 
-  return (
-    <div>
-      {/* Error / success messages */}
+  // Error / success messages (inside the window while it is open)
+  const messages = (
+    <>
       {error && (
         <Alert variant="danger" role="alert">
           {error}
@@ -250,332 +184,255 @@ export default function ClubsManager({ clubs, campuses, users, onChanged }) {
           {success}
         </Alert>
       )}
+    </>
+  );
 
-      <div className="mb-3">
-        <Button
-          type="button"
-          size="sm"
-          variant={showForm ? 'outline-secondary' : 'primary'}
-          onClick={showForm ? resetForm : openNewClubForm}
-        >
-          {showForm ? t('admin.clubs.hideForm') : t('admin.clubs.toggleAdd')}
-        </Button>
-      </div>
+  // Users who can become a rep: not an admin, not already a rep of this club
+  const reps = editingClub?.reps || [];
+  const availableUsers = users.filter(
+    (u) => u.role !== 'admin' && !reps.some((r) => r.id === u.id)
+  );
 
-      {/* Add / edit club form */}
-      {showForm && (
-        <Card className="mb-4 shadow-sm border-primary-subtle">
-          <Card.Body>
-            <h2 id="club-form-heading" className="h5 mb-3">
-              {editingId !== null ? t('admin.clubs.edit') : t('admin.clubs.add')}
-            </h2>
+  return (
+    <div>
+      {!showModal && messages}
 
-            <Form
-              method="post"
-              aria-labelledby="club-form-heading"
-              onSubmit={handleSubmit}
-            >
-              <Row className="g-3">
-                <Col md={7}>
-                  <Form.Group controlId="club-name">
-                    <Form.Label>{t('admin.clubs.nameLabel')}</Form.Label>
-                    <Form.Control
-                      ref={nameInputRef}
-                      type="text"
-                      name="name"
-                      required
-                      minLength={2}
-                      maxLength={120}
-                      enterKeyHint="next"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </Form.Group>
-                </Col>
+      <Button type="button" className="mb-3" onClick={openNew}>
+        {t('admin.clubs.toggleAdd')}
+      </Button>
 
-                <Col md={5}>
-                  <fieldset>
-                    <legend className="form-label mb-2 fs-6">
-                      {t('common.campus')}
-                    </legend>
-                    {campuses.length === 0 ? (
-                      <span className="text-muted small">
-                        {t('admin.clubs.noCampusesOption')}
-                      </span>
-                    ) : (
-                      <div className="d-flex flex-wrap gap-2">
-                        {campuses.map((campus) => {
-                          const selected = String(campusId) === String(campus.id);
-                          return (
-                            <Button
-                              key={campus.id}
-                              type="button"
-                              size="sm"
-                              variant={selected ? 'primary' : 'outline-secondary'}
-                              aria-pressed={selected}
-                              onClick={() => setCampusId(String(campus.id))}
-                            >
-                              {campus.name}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </fieldset>
-                </Col>
-
-                <Col xs={12}>
-                  <Form.Group controlId="club-description">
-                    <Form.Label>{t('admin.clubs.descriptionLabel')}</Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={2}
-                      name="description"
-                      maxLength={1000}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={6}>
-                  <Form.Group controlId="club-instagram">
-                    <Form.Label>{t('admin.clubs.instagramLabel')}</Form.Label>
-                    <Form.Control
-                      type="url"
-                      name="instagramUrl"
-                      placeholder="https://instagram.com/..."
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="next"
-                      value={instagramUrl}
-                      onChange={(e) => setInstagramUrl(e.target.value)}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={6}>
-                  <Form.Group controlId="club-whatsapp">
-                    <Form.Label>{t('admin.clubs.whatsappLabel')}</Form.Label>
-                    <Form.Control
-                      type="url"
-                      name="whatsappUrl"
-                      placeholder="https://chat.whatsapp.com/..."
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="done"
-                      value={whatsappUrl}
-                      onChange={(e) => setWhatsappUrl(e.target.value)}
-                    />
-                  </Form.Group>
-                </Col>
-
-                {editingId !== null && (
-                  <Col xs={12}>
-                    <Form.Check
-                      type="checkbox"
-                      id="club-active"
-                      name="isActive"
-                      label={t('admin.clubs.activeCheck')}
-                      checked={isActive}
-                      onChange={(e) => setIsActive(e.target.checked)}
-                    />
-                  </Col>
-                )}
-
-                <Col xs={12} className="d-flex flex-wrap gap-2">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={submitting || campuses.length === 0 || !campusId}
-                  >
-                    {submitting
-                      ? t('common.saving')
-                      : editingId !== null
-                        ? t('admin.clubs.saveBtn')
-                        : t('admin.clubs.addBtn')}
-                  </Button>
+      {clubs.length === 0 ? (
+        <Alert variant="info">{t('admin.clubs.empty')}</Alert>
+      ) : (
+        <Table hover responsive className="align-middle bg-white border">
+          <thead>
+            <tr>
+              <th>{t('admin.clubs.colClub')}</th>
+              {/* The reps column is hidden on phones to keep the table narrow */}
+              <th className="d-none d-md-table-cell">{t('admin.clubs.colReps')}</th>
+              <th>{t('admin.clubs.colStatus')}</th>
+              <th>
+                <span className="visually-hidden">{t('common.actions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {clubs.map((club) => (
+              <tr key={club.id}>
+                <td>
+                  <div className="fw-semibold">{club.name}</div>
+                  <div className="small text-muted">{club.campus_name}</div>
+                </td>
+                <td className="small d-none d-md-table-cell">
+                  {club.reps?.length
+                    ? club.reps.map((r) => r.name).join(', ')
+                    : '—'}
+                </td>
+                <td>
+                  <Badge bg={club.is_active ? 'success' : 'secondary'}>
+                    {club.is_active ? t('status.active') : t('status.inactive')}
+                  </Badge>
+                </td>
+                <td className="text-end">
                   <Button
                     type="button"
-                    variant="outline-secondary"
-                    onClick={resetForm}
-                    disabled={submitting}
+                    size="sm"
+                    variant="outline-primary"
+                    onClick={() => openEdit(club)}
                   >
-                    {t('common.cancel')}
+                    {t('common.edit')}
+                    <span className="visually-hidden"> {club.name}</span>
                   </Button>
-                </Col>
-              </Row>
-            </Form>
-          </Card.Body>
-        </Card>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
 
-      {/* Said once here instead of under every club */}
-      <p className="small text-muted">{t('admin.clubs.repAutoPromoteHint')}</p>
+      {/* The add / edit window */}
+      <Modal show={showModal} onHide={closeModal} size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title as="h2" className="h5" id="club-modal-title">
+            {editingClub ? editingClub.name : t('admin.clubs.add')}
+          </Modal.Title>
+        </Modal.Header>
 
-      <div className="d-flex flex-column gap-3">
-        {clubs.length === 0 && (
-          <Alert variant="info">{t('admin.clubs.empty')}</Alert>
-        )}
+        <Modal.Body>
+          {messages}
 
-        {clubs.map((club) => {
-          const reps = club.reps || [];
-          const assignedIds = new Set(reps.map((r) => r.id));
-          const availableUsers = users.filter((u) => !assignedIds.has(u.id));
-          const selectedUserId = selectedRepByClub[club.id] || '';
-          const clubBusy = busyClubId === club.id;
+          <Form aria-labelledby="club-modal-title" onSubmit={handleSubmit}>
+            <Row className="g-3">
+              <Col md={7}>
+                <Form.Group controlId="club-name">
+                  <Form.Label>{t('admin.clubs.nameLabel')}</Form.Label>
+                  <Form.Control
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    autoFocus
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
 
-          return (
-            <Card key={club.id} as="article" className="shadow-sm">
-              <Card.Body>
-                <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                  <div>
-                    <div className="d-flex flex-wrap align-items-center gap-2">
-                      <h3 className="h5 mb-0">{club.name}</h3>
-                      <Badge bg="info" text="dark">
-                        {club.campus_name}
-                      </Badge>
-                      <Badge bg={club.is_active ? 'success' : 'secondary'}>
-                        {club.is_active
-                          ? t('status.active')
-                          : t('status.inactive')}
-                      </Badge>
-                    </div>
-                  </div>
+              <Col md={5}>
+                <Form.Group controlId="club-campus">
+                  <Form.Label>{t('common.campus')}</Form.Label>
+                  <Form.Select
+                    required
+                    value={campusId}
+                    onChange={(e) => setCampusId(e.target.value)}
+                  >
+                    {campuses.map((campus) => (
+                      <option key={campus.id} value={campus.id}>
+                        {campus.name}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
 
-                  <div className="d-flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline-secondary"
-                      onClick={() => startEdit(club)}
-                      disabled={clubBusy}
+              <Col xs={12}>
+                <Form.Group controlId="club-description">
+                  <Form.Label>{t('admin.clubs.descriptionLabel')}</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    maxLength={1000}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col md={6}>
+                <Form.Group controlId="club-instagram">
+                  <Form.Label>{t('admin.clubs.instagramLabel')}</Form.Label>
+                  <Form.Control
+                    type="url"
+                    placeholder="https://instagram.com/..."
+                    value={instagramUrl}
+                    onChange={(e) => setInstagramUrl(e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col md={6}>
+                <Form.Group controlId="club-whatsapp">
+                  <Form.Label>{t('admin.clubs.whatsappLabel')}</Form.Label>
+                  <Form.Control
+                    type="url"
+                    placeholder="https://chat.whatsapp.com/..."
+                    value={whatsappUrl}
+                    onChange={(e) => setWhatsappUrl(e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Only existing clubs can be hidden (new clubs start active) */}
+              {editingId !== null && (
+                <Col xs={12}>
+                  <Form.Check
+                    type="switch"
+                    id="club-active"
+                    label={t('admin.clubs.activeCheck')}
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                  />
+                </Col>
+              )}
+
+              <Col xs={12}>
+                <Button type="submit" disabled={busy || !campusId}>
+                  {editingId !== null
+                    ? t('admin.clubs.saveBtn')
+                    : t('admin.clubs.addBtn')}
+                </Button>
+              </Col>
+            </Row>
+          </Form>
+
+          {/* Reps: only for a club that already exists */}
+          {editingClub && (
+            <section className="border-top mt-4 pt-3">
+              <h3 className="h6">{t('admin.clubs.repsHeading')}</h3>
+              <p className="small text-muted">{t('admin.clubs.repAutoPromoteHint')}</p>
+
+              {reps.length === 0 ? (
+                <p className="small text-muted">{t('admin.clubs.noReps')}</p>
+              ) : (
+                <ListGroup className="mb-3">
+                  {reps.map((rep) => (
+                    <ListGroup.Item
+                      key={rep.id}
+                      className="d-flex justify-content-between align-items-center"
                     >
-                      {t('common.edit')}
-                      <span className="visually-hidden"> {club.name}</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={
-                        club.is_active ? 'outline-warning' : 'outline-success'
-                      }
-                      onClick={() => handleToggleStatus(club)}
-                      disabled={clubBusy}
-                    >
-                      {club.is_active
-                        ? t('admin.clubs.deactivate')
-                        : t('admin.clubs.activate')}
-                      <span className="visually-hidden"> {club.name}</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline-danger"
-                      onClick={() => handleDeleteClub(club)}
-                      disabled={clubBusy}
-                    >
-                      {t('common.delete')}
-                      <span className="visually-hidden"> {club.name}</span>
-                    </Button>
-                  </div>
-                </div>
-
-                {club.description && (
-                  <p className="text-muted small mb-3">{club.description}</p>
-                )}
-
-                <div className="border-top pt-3">
-                  <div className="small fw-semibold mb-2">
-                    {t('admin.clubs.repsHeading')}
-                  </div>
-
-                  {reps.length === 0 ? (
-                    <p className="text-muted small mb-2">
-                      {t('admin.clubs.noReps')}
-                    </p>
-                  ) : (
-                    <div className="d-flex flex-wrap gap-2 mb-3">
-                      {reps.map((rep) => {
-                        const repKey = `remove-${club.id}-${rep.id}`;
-                        return (
-                          <div
-                            key={rep.id}
-                            className="border rounded px-2 py-1 bg-light d-inline-flex align-items-center gap-2 small"
-                          >
-                            <span>
-                              {rep.name}{' '}
-                              <span className="text-muted">
-                                ({t(`roles.${rep.role}`)})
-                              </span>
-                            </span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline-danger"
-                              className="py-0 px-1"
-                              onClick={() => handleRemoveRep(club, rep)}
-                              disabled={busyRepKey === repKey}
-                            >
-                              {t('admin.clubs.removeRep')}
-                              <span className="visually-hidden">
-                                {' '}
-                                {rep.name} — {club.name}
-                              </span>
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="d-flex flex-wrap gap-2 align-items-start">
-                    <div style={{ flex: '1 1 280px', maxWidth: '380px' }}>
-                      <Form.Select
+                      <span>
+                        {rep.name}{' '}
+                        <span className="small text-muted">{rep.email}</span>
+                      </span>
+                      <Button
+                        type="button"
                         size="sm"
-                        value={selectedUserId}
-                        onChange={(e) =>
-                          setSelectedRepByClub((prev) => ({
-                            ...prev,
-                            [club.id]: e.target.value,
-                          }))
-                        }
-                        aria-label={`${t('admin.clubs.selectUserPlaceholder')} — ${club.name}`}
+                        variant="outline-danger"
+                        disabled={busy}
+                        onClick={() => handleRemoveRep(rep)}
                       >
-                        <option value="">
-                          {t('admin.clubs.selectUserPlaceholder')}
-                        </option>
-                        {availableUsers.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.name} ({u.email} · {t(`roles.${u.role}`)})
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </div>
+                        {t('admin.clubs.removeRep')}
+                        <span className="visually-hidden"> {rep.name}</span>
+                      </Button>
+                    </ListGroup.Item>
+                  ))}
+                </ListGroup>
+              )}
 
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline-primary"
-                      disabled={
-                        !selectedUserId || busyRepKey === `assign-${club.id}`
-                      }
-                      onClick={() => handleAssignRep(club)}
-                    >
-                      {busyRepKey === `assign-${club.id}`
-                        ? t('admin.clubs.assigning')
-                        : t('admin.clubs.assignRep')}
-                      <span className="visually-hidden"> — {club.name}</span>
-                    </Button>
-                  </div>
-                </div>
-              </Card.Body>
-            </Card>
-          );
-        })}
-      </div>
+              <div className="d-flex gap-2">
+                <Form.Select
+                  size="sm"
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                  aria-label={t('admin.clubs.selectUserPlaceholder')}
+                >
+                  <option value="">{t('admin.clubs.selectUserPlaceholder')}</option>
+                  {availableUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.email})
+                    </option>
+                  ))}
+                </Form.Select>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline-primary"
+                  className="text-nowrap"
+                  disabled={busy || !selectedUserId}
+                  onClick={handleAssignRep}
+                >
+                  {t('admin.clubs.assignRep')}
+                </Button>
+              </div>
+            </section>
+          )}
+        </Modal.Body>
+
+        {/* Delete sits apart from Save so it is not clicked by mistake */}
+        {editingClub && (
+          <Modal.Footer className="justify-content-start">
+            <Button
+              type="button"
+              variant="outline-danger"
+              size="sm"
+              disabled={busy}
+              onClick={handleDelete}
+            >
+              {t('admin.clubs.deleteBtn')}
+            </Button>
+          </Modal.Footer>
+        )}
+      </Modal>
     </div>
   );
 }

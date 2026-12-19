@@ -96,10 +96,8 @@ export async function updateUserRoleByAdmin({
   target.role = nextRole;
   await target.save();
 
-  // Students manage no clubs, so remove their rep links
-  if (nextRole === 'student') {
-    await ClubRep.destroy({ where: { user_id: target.id } });
-  }
+  // Students and admins manage no clubs, so remove their rep links
+  await ClubRep.destroy({ where: { user_id: target.id } });
 
   // Send back the user like the admin list shows it (with clubs)
   const clubs = await target.getClubs({

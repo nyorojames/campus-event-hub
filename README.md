@@ -65,7 +65,7 @@ Express runs at `http://localhost:3000` with endpoints:
 - `GET /api/visits/ping` (counts the visit once per IP every 2 hours, marks the browser online, returns `{ totalVisits, onlineUsers }` for the footer), `GET /api/sitemap` (JSON for the HTML `/sitemap` page)
 - `GET /api/saved-events`, `POST /api/saved-events/:postId`, `DELETE /api/saved-events/:postId` (students only, login + CSRF required)
 - `GET /api/rep/clubs`, `GET /api/rep/posts`, `POST /api/posts`, `PUT /api/posts/:postId`, `POST /api/posts/:postId/submit` (ownership-protected; unique Turkish-safe slugs)
-- `GET /api/admin/pending-count`, `/api/admin/categories`, `/api/admin/clubs`, `PATCH /api/admin/clubs/:id/status`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts` (pending posts), `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
+- `GET /api/admin/pending-count`, `/api/admin/categories`, `/api/admin/clubs`, `GET /api/admin/users`, `PATCH /api/admin/users/:userId/role`, `POST`/`DELETE /api/admin/clubs/:clubId/reps`, `GET /api/admin/posts` (pending posts), `POST /api/admin/posts/:postId/approve`, `POST /api/admin/posts/:postId/reject`
 
 ## 4. Start the frontend (`client/`)
 

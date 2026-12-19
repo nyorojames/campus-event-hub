@@ -6,7 +6,6 @@ import {
   clubSlugExists,
   createClub,
   updateClub,
-  setClubActive,
   deleteClub,
   assignRepToClub,
   removeRepFromClub,
@@ -158,20 +157,6 @@ export async function editClub(req, res) {
     }
     console.error('Update club failed:', err.message);
     return res.status(500).json({ error: 'Failed to update club' });
-  }
-}
-
-// PATCH /api/admin/clubs/:id/status — hide or show a club
-export async function toggleClubStatus(req, res) {
-  try {
-    const club = await setClubActive(req.params.id, req.body.isActive);
-    if (!club) {
-      return res.status(404).json({ error: 'Club not found' });
-    }
-    return res.json({ club });
-  } catch (err) {
-    console.error('Toggle club status failed:', err.message);
-    return res.status(500).json({ error: 'Failed to update club status' });
   }
 }
 

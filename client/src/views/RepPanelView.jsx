@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, ListGroup, Spinner, Tab, Tabs } from 'react-bootstrap';
+import { Alert, Button, Modal, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { apiFetch } from '../utils/api.js';
 import CreatePostForm from '../components/rep/CreatePostForm.jsx';
 import RepPostsList from '../components/rep/RepPostsList.jsx';
 import AlbumManager from '../components/rep/AlbumManager.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-// role ('club_rep' or 'admin') comes from App, which already knows who is logged in
-// Rep Panel (/rep): create and edit posts, manage photo albums
-export default function RepPanelView({ role }) {
+// Rep Panel (/rep, club reps only): create and edit posts, manage photo albums
+export default function RepPanelView() {
   const { t } = useLanguage();
   // Everything the panel shows
   const [clubs, setClubs] = useState([]);
@@ -16,7 +15,8 @@ export default function RepPanelView({ role }) {
   const [categories, setCategories] = useState([]);
   const [posts, setPosts] = useState([]);
   const [albums, setAlbums] = useState([]);
-  // The post being edited (null = the form creates a new post)
+  // The post form window: open or closed, and the post being edited (null = new post)
+  const [showPostForm, setShowPostForm] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
   // Green message after saving, e.g. "Post saved"
   const [notice, setNotice] = useState(null);
@@ -80,9 +80,21 @@ export default function RepPanelView({ role }) {
     };
   }, [loadData, t]);
 
-  // After the form saved a post: show a message and reload
-  async function handlePostSaved(post, wasEditing) {
+  // Open the post form window, empty (post = null) or filled with a post
+  function openPostForm(post) {
+    setNotice(null);
+    setEditingPost(post);
+    setShowPostForm(true);
+  }
+
+  function closePostForm() {
+    setShowPostForm(false);
     setEditingPost(null);
+  }
+
+  // After the form saved a post: close the window, show a message and reload
+  async function handlePostSaved(post, wasEditing) {
+    closePostForm();
     setNotice({
       key: wasEditing ? 'rep.postUpdated' : 'rep.postSaved',
       post,
@@ -92,7 +104,6 @@ export default function RepPanelView({ role }) {
 
   // After a post was sent for approval: show a message and reload
   async function handlePostSubmitted(post) {
-    setEditingPost(null);
     setNotice({
       key: 'rep.postSubmitted',
       post,
@@ -102,13 +113,16 @@ export default function RepPanelView({ role }) {
 
   return (
     <div>
-      {/* Admins reach this page from the admin bar, so it uses the same name there */}
-      <h1 className="mb-2">
-        {role === 'admin' ? t('admin.nav.posts') : t('rep.title')}
-      </h1>
-      <p className="text-muted mb-4">
-        {role === 'admin' ? t('rep.adminSubtitle') : t('rep.repSubtitle')}
-      </p>
+      <h1 className="mb-2">{t('rep.title')}</h1>
+      {/* The clubs this rep manages, in one line */}
+      {clubs.length > 0 && (
+        <p className="text-muted mb-4">
+          {t('rep.yourClubs')}{' '}
+          {clubs
+            .map((c) => (c.is_active ? c.name : `${c.name} (${t('status.inactive')})`))
+            .join(', ')}
+        </p>
+      )}
 
       {/* Loading → error → no clubs yet → the panel */}
       {loading && (
@@ -130,53 +144,26 @@ export default function RepPanelView({ role }) {
 
       {!loading && !error && clubs.length > 0 && (
         <>
-          {/* A rep sees the clubs they manage (admins see all clubs on their clubs page) */}
-          {role !== 'admin' && (
-            <ListGroup className="mb-4">
-              {clubs.map((club) => (
-                <ListGroup.Item
-                  key={club.id}
-                  className="d-flex justify-content-between align-items-center"
-                >
-                  <strong>{club.name}</strong>
-                  <Badge bg={club.is_active ? 'success' : 'secondary'}>
-                    {club.is_active ? t('status.active') : t('status.inactive')}
-                  </Badge>
-                </ListGroup.Item>
-              ))}
-            </ListGroup>
-          )}
-
           {/* Two tabs: Posts and Albums */}
           <Tabs defaultActiveKey="posts" id="rep-panel-tabs">
             <Tab eventKey="posts" title={t('rep.postsTab', { count: posts.length })}>
               <div className="pt-3">
+                <Button type="button" className="mb-3" onClick={() => openPostForm(null)}>
+                  {t('rep.newPostBtn')}
+                </Button>
+
                 {notice && (
                   <Alert variant="success" role="status" className="mb-3">
                     {t(notice.key, {
                       title: notice.post.title,
                       status: t(`status.${notice.post.status}`),
-                      slug: notice.post.slug,
                     })}
                   </Alert>
                 )}
 
-                <CreatePostForm
-                  clubs={clubs}
-                  campuses={campuses}
-                  categories={categories}
-                  editingPost={editingPost}
-                  onSaved={handlePostSaved}
-                  onCancelEdit={() => setEditingPost(null)}
-                />
-
                 <RepPostsList
                   posts={posts}
-                  editingPostId={editingPost?.id}
-                  onEdit={(post) => {
-                    setNotice(null);
-                    setEditingPost(post);
-                  }}
+                  onEdit={openPostForm}
                   onSubmitted={handlePostSubmitted}
                 />
               </div>
@@ -196,6 +183,25 @@ export default function RepPanelView({ role }) {
               </div>
             </Tab>
           </Tabs>
+
+          {/* The create / edit post window */}
+          <Modal show={showPostForm} onHide={closePostForm} size="lg">
+            <Modal.Header closeButton>
+              <Modal.Title as="h2" className="h5" id="post-modal-title">
+                {editingPost ? t('rep.formEditTitle') : t('rep.formCreateTitle')}
+              </Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              <CreatePostForm
+                clubs={clubs}
+                campuses={campuses}
+                categories={categories}
+                editingPost={editingPost}
+                onSaved={handlePostSaved}
+                onCancel={closePostForm}
+              />
+            </Modal.Body>
+          </Modal>
         </>
       )}
     </div>

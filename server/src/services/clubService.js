@@ -164,18 +164,6 @@ export async function updateClub(
   return findClubByIdAdmin(club.id);
 }
 
-// Hide or show a club. null = not found
-export async function setClubActive(id, isActive) {
-  const club = await Club.findByPk(id);
-  if (!club) {
-    return null;
-  }
-
-  club.is_active = isActive;
-  await club.save();
-  return findClubByIdAdmin(club.id);
-}
-
 // Delete a club. null = not found
 export async function deleteClub(id) {
   const club = await Club.findByPk(id, {
@@ -209,9 +197,14 @@ export async function assignRepToClub({ clubId, userId }) {
     return { status: 409, error: 'User is already assigned to this club' };
   }
 
+  // Admins don't create content, so they can't be club reps
+  if (user.role === 'admin') {
+    return { status: 400, error: 'An admin cannot be a club rep' };
+  }
+
   await ClubRep.create({ user_id: userId, club_id: clubId });
 
-  // A student becomes club_rep; an admin stays admin
+  // A student becomes club_rep
   if (user.role === 'student') {
     user.role = 'club_rep';
     await user.save();
@@ -233,7 +226,7 @@ export async function removeRepFromClub({ clubId, userId }) {
 
   const remaining = await ClubRep.count({ where: { user_id: userId } });
   if (remaining === 0) {
-    // An admin stays admin
+    // No clubs left: the rep becomes a student again
     await User.update(
       { role: 'student' },
       { where: { id: userId, role: 'club_rep' } }

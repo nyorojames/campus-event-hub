@@ -102,15 +102,15 @@ export async function getClubIdFromPhotoParam(req) {
   return { clubId };
 }
 
-// 3. Must be an admin, or a rep of the club the request is about
+// 3. Must be a rep of the club the request is about (admins don't make content)
 export function requireClubOwnership(resolveClubId) {
   return async (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Login required' });
     }
 
-    // Students can never manage clubs
-    if (req.user.role !== 'admin' && req.user.role !== 'club_rep') {
+    // Only reps manage club posts and albums (students and admins get 403)
+    if (req.user.role !== 'club_rep') {
       return res
         .status(403)
         .json({ error: 'Club representative access required' });
@@ -123,11 +123,6 @@ export function requireClubOwnership(resolveClubId) {
       }
 
       req.clubId = resolved.clubId;
-
-      // Admins can manage every club
-      if (req.user.role === 'admin') {
-        return next();
-      }
 
       // Reps only their own clubs (a row in club_reps)
       const ownsClub = await isClubRep(req.user.id, resolved.clubId);

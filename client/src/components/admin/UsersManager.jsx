@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Form, Modal, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
@@ -10,38 +10,46 @@ const ROLE_BADGE_PROPS = {
   admin: { bg: 'dark' },
 };
 
-// The role filter buttons
-const ROLE_FILTERS = ['all', 'student', 'club_rep', 'admin'];
-
-// "Kullanıcılar": search users and change their role.
-// (Reps are assigned to clubs on the "Kulüpler & Temsilciler" page.)
+// "Kullanıcılar": a short list (name + role). "Yönet" opens a window with the
+// user's details and the one role change that makes sense for them.
+// (Reps are assigned on the clubs page.)
 export default function UsersManager({ users, currentUserId, onChanged }) {
   const { t } = useLanguage();
   // Search box and role filter
   const [userQuery, setUserQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
-  // The user whose role button was just clicked
-  const [busyUserId, setBusyUserId] = useState(null);
+  // The user open in the window (null = closed)
+  const [selectedId, setSelectedId] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Change a user's role (the server blocks unsafe changes)
-  async function handleRoleChange(targetUser, nextRole) {
+  const selectedUser = users.find((u) => u.id === selectedId) || null;
+
+  function openUser(user) {
     setError('');
     setSuccess('');
-    setBusyUserId(targetUser.id);
+    setSelectedId(user.id);
+  }
+
+  // Change the role (the server blocks unsafe changes), then close the window
+  async function handleRoleChange(nextRole) {
+    setError('');
+    setBusy(true);
 
     try {
-      const res = await apiFetch(`/api/admin/users/${targetUser.id}/role`, {
+      const res = await apiFetch(`/api/admin/users/${selectedUser.id}/role`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: nextRole }),
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
+        setError(data.error || t('app.serverError'));
+        return;
       }
 
+      setSelectedId(null);
       setSuccess(
         t('admin.users.roleUpdated', {
           name: data.user.name,
@@ -49,11 +57,20 @@ export default function UsersManager({ users, currentUserId, onChanged }) {
         })
       );
       await onChanged();
-    } catch (err) {
-      setError(err.message || t('app.serverError'));
+    } catch {
+      setError(t('app.serverError'));
     } finally {
-      setBusyUserId(null);
+      setBusy(false);
     }
+  }
+
+  function roleBadge(role) {
+    const props = ROLE_BADGE_PROPS[role];
+    return (
+      <Badge bg={props.bg} text={props.text}>
+        {t(`roles.${role}`)}
+      </Badge>
+    );
   }
 
   // Filter the list by role and by the search text (name or email)
@@ -62,139 +79,149 @@ export default function UsersManager({ users, currentUserId, onChanged }) {
     if (roleFilter !== 'all' && u.role !== roleFilter) {
       return false;
     }
-    if (!normalizedQuery) return true;
-    const haystack = `${u.name || ''} ${u.email || ''}`.toLocaleLowerCase('tr-TR');
+    const haystack = `${u.name} ${u.email}`.toLocaleLowerCase('tr-TR');
     return haystack.includes(normalizedQuery);
   });
 
   return (
-    <Card className="shadow-sm">
-      <Card.Body>
-        {/* Search box and role filter */}
-        <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <Form.Control
-            type="search"
-            size="sm"
-            style={{ maxWidth: '280px' }}
-            placeholder={t('admin.users.searchPlaceholder')}
-            aria-label={t('admin.users.searchPlaceholder')}
-            value={userQuery}
-            onChange={(e) => setUserQuery(e.target.value)}
-          />
+    <div>
+      {/* Search box and role filter */}
+      <div className="d-flex flex-wrap gap-2 mb-3">
+        <Form.Control
+          type="search"
+          style={{ maxWidth: '300px' }}
+          placeholder={t('admin.users.searchPlaceholder')}
+          aria-label={t('admin.users.searchPlaceholder')}
+          value={userQuery}
+          onChange={(e) => setUserQuery(e.target.value)}
+        />
+        <Form.Select
+          style={{ maxWidth: '220px' }}
+          aria-label={t('admin.users.colRole')}
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+        >
+          <option value="all">{t('admin.users.filterAll')}</option>
+          <option value="student">{t('roles.student')}</option>
+          <option value="club_rep">{t('roles.club_rep')}</option>
+          <option value="admin">{t('roles.admin')}</option>
+        </Form.Select>
+      </div>
 
-          <div className="d-flex flex-wrap gap-1" role="group">
-            {ROLE_FILTERS.map((rf) => {
-              const selected = roleFilter === rf;
-              const label =
-                rf === 'all' ? t('admin.users.filterAll') : t(`roles.${rf}`);
-              return (
-                <Button
-                  key={rf}
-                  type="button"
-                  size="sm"
-                  variant={selected ? 'dark' : 'outline-secondary'}
-                  aria-pressed={selected}
-                  onClick={() => setRoleFilter(rf)}
-                >
-                  {label}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
+      {success && (
+        <Alert variant="success" role="status">
+          {success}
+        </Alert>
+      )}
 
-        {/* Error / success messages */}
-        {error && (
-          <Alert variant="danger" role="alert">
-            {error}
-          </Alert>
+      {filteredUsers.length === 0 ? (
+        <Alert variant="light" className="border" role="status">
+          {t('admin.users.noMatches')}
+        </Alert>
+      ) : (
+        <Table hover className="align-middle bg-white border">
+          <thead>
+            <tr>
+              <th scope="col">{t('admin.users.colUser')}</th>
+              <th scope="col">{t('admin.users.colRole')}</th>
+              <th scope="col">
+                <span className="visually-hidden">{t('common.actions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredUsers.map((u) => (
+              <tr key={u.id}>
+                <th scope="row" className="fw-semibold">
+                  {u.name}
+                </th>
+                <td>{roleBadge(u.role)}</td>
+                <td className="text-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline-primary"
+                    onClick={() => openUser(u)}
+                  >
+                    {t('admin.users.manage')}
+                    <span className="visually-hidden"> {u.name}</span>
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+
+      {/* The "Yönet" window: details + one role change */}
+      <Modal show={selectedUser !== null} onHide={() => setSelectedId(null)}>
+        {selectedUser && (
+          <>
+            <Modal.Header closeButton>
+              <Modal.Title as="h2" className="h5">
+                {selectedUser.name}
+              </Modal.Title>
+            </Modal.Header>
+
+            <Modal.Body>
+              {error && (
+                <Alert variant="danger" role="alert">
+                  {error}
+                </Alert>
+              )}
+
+              <dl className="mb-0">
+                <dt>{t('admin.users.email')}</dt>
+                <dd>{selectedUser.email}</dd>
+                <dt>{t('admin.users.colRole')}</dt>
+                <dd>{roleBadge(selectedUser.role)}</dd>
+                {/* Only reps manage clubs */}
+                {selectedUser.role === 'club_rep' && (
+                  <>
+                    <dt>{t('admin.users.clubs')}</dt>
+                    <dd>{selectedUser.clubs.map((c) => c.name).join(', ')}</dd>
+                  </>
+                )}
+              </dl>
+            </Modal.Body>
+
+            {/* The one role change that fits this user */}
+            <Modal.Footer className="d-block">
+              {selectedUser.id === currentUserId ? (
+                <p className="small text-muted mb-0">{t('admin.users.selfNote')}</p>
+              ) : selectedUser.role === 'student' ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="dark"
+                    disabled={busy}
+                    onClick={() => handleRoleChange('admin')}
+                  >
+                    {t('admin.users.makeAdmin')}
+                  </Button>
+                  <p className="small text-muted mt-2 mb-0">
+                    {t('admin.users.makeAdminHint')}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline-secondary"
+                    disabled={busy}
+                    onClick={() => handleRoleChange('student')}
+                  >
+                    {t('admin.users.makeStudent')}
+                  </Button>
+                  <p className="small text-muted mt-2 mb-0">
+                    {t('admin.users.makeStudentHint')}
+                  </p>
+                </>
+              )}
+            </Modal.Footer>
+          </>
         )}
-        {success && (
-          <Alert variant="success" role="status">
-            {success}
-          </Alert>
-        )}
-
-        {filteredUsers.length === 0 ? (
-          <Alert variant="light" className="border mb-0" role="status">
-            {t('admin.users.noMatches')}
-          </Alert>
-        ) : (
-          <div className="table-responsive">
-            {/* The list of users */}
-            <Table hover className="align-middle mb-0">
-              <thead>
-                <tr>
-                  <th scope="col">{t('admin.users.colUser')}</th>
-                  <th scope="col">{t('admin.users.colRole')}</th>
-                  <th scope="col">{t('admin.users.colClubs')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => {
-                  const isSelf = u.id === currentUserId;
-                  const isBusy = busyUserId === u.id;
-                  const badgeProps = ROLE_BADGE_PROPS[u.role] || { bg: 'secondary' };
-                  const clubNames = (u.clubs || []).map((c) => c.name).join(', ');
-
-                  return (
-                    <tr key={u.id}>
-                      <th scope="row" className="fw-normal">
-                        <strong>{u.name}</strong>
-                        {isSelf && (
-                          <Badge bg="dark" className="ms-2">
-                            {t('admin.users.you')}
-                          </Badge>
-                        )}
-                        <div className="small text-muted">{u.email}</div>
-                      </th>
-
-                      {/* Role, and the buttons to change it */}
-                      <td>
-                        <div className="d-flex flex-wrap align-items-center gap-2">
-                          <Badge bg={badgeProps.bg} text={badgeProps.text}>
-                            {t(`roles.${u.role}`)}
-                          </Badge>
-
-                          {u.role !== 'admin' && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline-dark"
-                              disabled={isBusy}
-                              onClick={() => handleRoleChange(u, 'admin')}
-                            >
-                              {t('admin.users.makeAdmin')}
-                            </Button>
-                          )}
-
-                          {(u.role === 'club_rep' ||
-                            (u.role === 'admin' && !isSelf)) && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline-secondary"
-                              disabled={isBusy}
-                              onClick={() => handleRoleChange(u, 'student')}
-                            >
-                              {t('admin.users.makeStudent')}
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Clubs this user is a rep of (read only) */}
-                      <td className="small">
-                        {clubNames || <span className="text-muted">—</span>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </div>
-        )}
-      </Card.Body>
-    </Card>
+      </Modal>
+    </div>
   );
 }

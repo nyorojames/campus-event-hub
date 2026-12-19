@@ -171,11 +171,16 @@ export default function App() {
           <Route
             path="/"
             element={
-              <HomeView
-                user={user}
-                savedEventIds={savedEventIds}
-                onToggleSave={handleToggleSaveEvent}
-              />
+              // Admins start on their approval queue (also right after login)
+              user?.role === "admin" ? (
+                <Navigate to="/admin/approval" replace />
+              ) : (
+                <HomeView
+                  user={user}
+                  savedEventIds={savedEventIds}
+                  onToggleSave={handleToggleSaveEvent}
+                />
+              )
             }
           />
           <Route
@@ -237,9 +242,9 @@ export default function App() {
               <ProtectedRoute
                 user={user}
                 authLoading={authLoading}
-                allowedRoles={["club_rep", "admin"]}
+                allowedRoles={["club_rep"]}
               >
-                <RepPanelView role={user?.role} />
+                <RepPanelView />
               </ProtectedRoute>
             }
           />

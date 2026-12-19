@@ -98,12 +98,10 @@ async function findAlbumById(id) {
   return album ? formatAlbum(album) : null;
 }
 
-// Albums for the Rep Panel (admin: all, rep: only their clubs), with photos
-export async function findAlbumsForRep(user) {
+// Albums for the Rep Panel (only this rep's clubs), with photos
+export async function findAlbumsForRep(userId) {
   const albums = await Album.findAll({
-    include: buildAlbumIncludes({
-      repUserId: user.role === 'admin' ? null : user.id,
-    }),
+    include: buildAlbumIncludes({ repUserId: userId }),
     order: [
       ['created_at', 'DESC'],
       ['id', 'DESC'],

@@ -50,14 +50,6 @@ export const clubRules = [
     .toBoolean(),
 ];
 
-// Admin turns a club on or off (hidden clubs disappear from public pages)
-export const clubStatusRules = [
-  body('isActive')
-    .isBoolean()
-    .withMessage('isActive must be true or false')
-    .toBoolean(),
-];
-
 // :clubId in the URL must be a positive number
 export const clubIdParamRule = [
   param('clubId')

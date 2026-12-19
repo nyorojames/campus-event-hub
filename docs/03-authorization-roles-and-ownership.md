@@ -14,8 +14,8 @@ Every action in Campus Event Hub is governed by **four roles** (`visitor` / logg
 | View published events, announcements, clubs, albums | Yes | Yes | Yes | Yes |
 | Register / sign in | Yes | — | — | — |
 | Save / unsave published events, view `/saved` | No | Yes | No | No |
-| Create / edit / submit posts for a club | No | No | **Own clubs only** | Any club |
-| Create / delete albums, upload / delete photos | No | No | **Own clubs only** | Any club |
+| Create / edit / submit posts for a club | No | No | **Own clubs only** | No |
+| Create / delete albums, upload / delete photos | No | No | **Own clubs only** | No |
 | Approve / reject pending posts | No | No | No | **Yes** |
 | Manage categories, clubs, users, roles, reps | No | No | No | **Yes** |
 
@@ -33,19 +33,18 @@ Every action in Campus Event Hub is governed by **four roles** (`visitor` / logg
 - Must run after `requireLogin`.
 - Checks `allowedRoles.includes(req.user.role)`. For example:
   - `adminRoutes.js` applies `router.use(requireLogin, requireRole('admin'))` to every admin route.
-  - `repRoutes.js` restricts club-rep listing routes to `'club_rep'` and `'admin'`.
+  - `repRoutes.js` restricts the Rep Panel routes to `'club_rep'` only.
 - Returns `403` if the role is not permitted.
 
 ### 3. `requireClubOwnership(resolveClubId)`
 Used on post mutations (`/api/posts`) and gallery mutations (`/api/albums`, `/api/photos`) so a rep of Club A can **never** touch Club B's data:
-1. Confirms `req.user` exists (`401`) and has role `'admin'` or `'club_rep'` (`403` for `'student'`).
+1. Confirms `req.user` exists (`401`) and has role `'club_rep'` (`403` for `'student'` and `'admin'`: admins approve content, they don't create it).
 2. Resolves the target `clubId` from PostgreSQL via a resolver function:
    - `getClubIdFromBody(req)` — used when creating a new post or album
    - `getClubIdFromPostParam(req)` — looks up `post.club_id` from PostgreSQL (`findPostClubId`) — **ignores any `clubId` sent in `req.body`!**
    - `getClubIdFromAlbumParam(req)` — looks up `album.club_id` (`findAlbumClubId`)
    - `getClubIdFromPhotoParam(req)` — joins `photos → albums` to find `album.club_id` (`findPhotoClubId`)
-3. If `req.user.role === 'admin'`, calls `next()` (admins can manage any club).
-4. Otherwise checks `await isClubRep(req.user.id, resolved.clubId)` against the `club_reps` junction table; returns `403 You can only manage your own club` if no row exists.
+3. Checks `await isClubRep(req.user.id, resolved.clubId)` against the `club_reps` junction table; returns `403 You can only manage your own club` if no row exists.
 
 ---
 
@@ -53,10 +52,10 @@ Used on post mutations (`/api/posts`) and gallery mutations (`/api/albums`, `/ap
 - `server/src/middleware/authMiddleware.js` — `requireLogin`, `requireRole`, `requireClubOwnership`, and all 5 `getClubIdFrom*` resolvers
 - `server/src/services/clubRepService.js` — Sequelize lookups (`isClubRep`, `findPostClubId`, `findAlbumClubId`, `findPhotoClubId`, `findClubsForRep`)
 - `server/src/routes/adminRoutes.js` — Enforces `requireLogin, requireRole('admin')` across `/api/admin/*`
-- `server/src/routes/repRoutes.js` — Enforces `requireLogin, requireRole('club_rep', 'admin')` across `/api/rep/*`
+- `server/src/routes/repRoutes.js` — Enforces `requireLogin, requireRole('club_rep')` across `/api/rep/*`
 - `server/src/routes/postRoutes.js`, `albumRoutes.js`, `photoRoutes.js` — Enforces `requireClubOwnership(...)` per route
 - `client/src/components/ProtectedRoute.jsx` — React route guard redirecting unauthenticated users to `/login` and showing a localized "Access denied" message for insufficient roles
-- `client/src/partials/Navbar.jsx` — Conditionally renders `Saved Events` (students), `Club Panel`, and `Admin` links
+- `client/src/partials/Navbar.jsx` — Shows `Kaydedilenler` to students and `Kulüp Paneli` to reps; admins get only the admin bar (`AdminBar.jsx`), without the public links
 
 ---
 

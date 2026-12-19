@@ -35,7 +35,6 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 | `/api/clubs/:slug` | `GET` | Public | Active club profile, upcoming events (soonest first), past events (most recent first, with a link to the event's album when it has photos), announcements, photo albums |
 | `/api/admin/categories` | `POST`, `PUT /:id`, `DELETE /:id` | `admin` | Category CRUD (`ON DELETE SET NULL` on existing posts) |
 | `/api/admin/clubs` | `GET`, `POST`, `PUT /:id`, `DELETE /:id` | `admin` | Club management (`DELETE` blocked by `409` if club has posts/albums) |
-| `/api/admin/clubs/:id/status` | `PATCH` | `admin` | Toggle `isActive` (`true` / `false`) |
 | `/api/admin/clubs/:clubId/reps` | `POST`, `DELETE /:userId` | `admin` | Assign/remove club representatives (`club_reps`) |
 
 ---
@@ -46,7 +45,7 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 - `server/src/controllers/{campus,category,club}Controller.js` — HTTP handlers + automatic slug generation for categories and clubs
 - `server/src/routes/{campus,category,club,admin}Routes.js` — Public read endpoints + Admin CRUD routes
 - `client/src/views/{ClubsView,ClubDetailView}.jsx` — Public club directory (campus filter from `components/FilterBar.jsx` with `showCategory={false}`, kept in the URL, e.g. `/clubs?campus=canik`) and club profile page (with Instagram/WhatsApp handoff links)
-- `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Admin Categories CRUD + collapsible Club form (campus pill buttons, rep dropdown)
+- `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Admin Categories CRUD; clubs as a table where **Düzenle** opens one window (react-bootstrap `Modal`) with the club form, the active switch, its reps and **Kulübü sil**
 
 ---
 
@@ -58,5 +57,5 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 
 ## 6. 60-Second Oral-Exam Summary
 - **Campuses are predefined and read-only (`Ballıca`, `Canik`, `Kavak`);** Categories and Clubs are managed in `/admin` with server-generated Turkish-safe slugs.
-- **`club_reps` models a many-to-many relationship** (`PRIMARY KEY (user_id, club_id)`), and assigning a student promotes their role to `club_rep` in the same request.
+- **`club_reps` models a many-to-many relationship** (`PRIMARY KEY (user_id, club_id)`), and assigning a student promotes their role to `club_rep` in the same request. Admins cannot be reps (`400`), because only reps create content.
 - **Clubs use `is_active` soft deactivation** paired with `ON DELETE RESTRICT` so historical events and albums are never accidentally lost.

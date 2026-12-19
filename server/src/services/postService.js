@@ -196,10 +196,10 @@ export async function createPost({
   return findPostById(created.id);
 }
 
-// Posts for the Rep Panel (admin: all, rep: only their clubs)
-export async function findPostsForRep({ userId, isAdmin }) {
+// Posts for the Rep Panel: only the clubs this rep manages
+export async function findPostsForRep(userId) {
   const posts = await Post.findAll({
-    include: buildMetaIncludes({ repUserId: isAdmin ? null : userId }),
+    include: buildMetaIncludes({ repUserId: userId }),
     order: [
       ['created_at', 'DESC'],
       ['id', 'DESC'],

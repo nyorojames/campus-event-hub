@@ -117,6 +117,13 @@ h3,
   border-bottom-color: var(--hub-blue);
 }
 
+/* Keep each menu item on one line ("Kulüp Paneli", the user's name, "Çıkış Yap") */
+.site-navbar .nav-link,
+.site-navbar .navbar-text,
+.site-navbar .btn {
+  white-space: nowrap;
+}
+
 .site-navbar .navbar-brand {
   display: flex;
   align-items: center;

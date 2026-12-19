@@ -27,7 +27,7 @@ const MAX_CAPTION_LENGTH = 200;
 // GET /api/rep/albums — albums the rep can manage, with their photos
 export async function listRepAlbums(req, res) {
   try {
-    const albums = await findAlbumsForRep(req.user);
+    const albums = await findAlbumsForRep(req.user.id);
     return res.json({ albums });
   } catch (err) {
     console.error('List rep albums failed:', err.message);

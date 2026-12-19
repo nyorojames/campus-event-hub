@@ -63,13 +63,10 @@ export async function addPost(req, res) {
   }
 }
 
-// GET /api/rep/posts — the rep's posts (admins get all posts)
+// GET /api/rep/posts — the posts of this rep's clubs
 export async function listRepPosts(req, res) {
   try {
-    const posts = await findPostsForRep({
-      userId: req.user.id,
-      isAdmin: req.user.role === 'admin',
-    });
+    const posts = await findPostsForRep(req.user.id);
     return res.json({ posts });
   } catch (err) {
     console.error('List rep posts failed:', err.message);

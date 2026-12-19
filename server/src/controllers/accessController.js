@@ -1,12 +1,9 @@
-import { findAllClubs, findClubsByRep } from '../services/clubRepService.js';
+import { findClubsByRep } from '../services/clubRepService.js';
 
-// GET /api/rep/clubs — admins get every club, reps only their own
+// GET /api/rep/clubs — the clubs this rep manages
 export async function listManagedClubs(req, res) {
   try {
-    const clubs =
-      req.user.role === 'admin'
-        ? await findAllClubs()
-        : await findClubsByRep(req.user.id);
+    const clubs = await findClubsByRep(req.user.id);
 
     return res.json({ clubs });
   } catch (err) {

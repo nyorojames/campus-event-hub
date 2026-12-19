@@ -8,13 +8,14 @@ const userIdParamRule = [
     .toInt(),
 ];
 
-// Admin changes a user's role: only these three roles exist
+// Admin changes a user's role to student or admin.
+// club_rep is not set here: a user becomes a rep when assigned to a club.
 export const updateUserRoleRules = [
   ...userIdParamRule,
   body('role')
     .isString()
     .trim()
-    .isIn(['student', 'club_rep', 'admin'])
-    .withMessage('Role must be student, club_rep, or admin'),
+    .isIn(['student', 'admin'])
+    .withMessage('Role must be student or admin'),
 ];
 
