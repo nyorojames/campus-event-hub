@@ -32,10 +32,13 @@ The frontend uses React 19 + Bootstrap (`react-bootstrap`) with custom UX polish
 
 The validator only accepts `'student'` or `'admin'`. Nobody is made `club_rep` here: a user becomes a rep when assigned to a club, and goes back to student when their last club is removed.
 
-### Users and clubs
+### The admin pages
+- **`ApprovalQueue.jsx` (`Onay Kuyruğu`):** three short steps explain the flow, then a table of pending posts (oldest first). **İncele** opens the whole post in a window with two choices: **Onayla ve yayınla** (`published`) or **Reddet**. Reddet only then shows the reason box (5–500 characters) and **Reddet ve geri gönder**; the rep sees the reason in the club panel.
 - **`UsersManager.jsx` (`Kullanıcılar`):** a search box, a role dropdown and a short table (name, role, **Yönet**). **Yönet** opens a window with the email, the role, a rep's clubs and the one role change that fits: students get **`Yönetici Yap`**, reps and other admins get **`Öğrenciye Döndür`**, and your own account only shows a note.
 - **`ClubsManager.jsx` (`Kulüpler & Temsilciler`):** a table (club + campus, reps, status, **Düzenle**). **Düzenle** opens one window with the club form, the **Aktif** switch (hides the club from public pages), the reps (**Çıkar** / **Temsilci ata**) and **Kulübü sil** (asks first). A new club stays open in the window so reps can be assigned right away. All its requests go through one helper, `runRequest`.
-- **Club panel (`/rep`):** the posts list comes first; **+ Yeni Etkinlik / Duyuru** and **Düzenle** open `CreatePostForm` in a window. Albums work the same way: **+ Yeni Albüm** shows the album form, and each album's upload form opens with its own **Fotoğraf ekle** button. Deleting an album or photo asks first.
+- **`CategoryManager.jsx` (`Kategoriler`):** one field and **Kategori Ekle** at the top; **Yeniden adlandır** turns the row into a field with **Kaydet** / **İptal**; **Sil** asks first.
+- In the club window, adding or removing a rep is saved at once (the hint says so); **Değişiklikleri kaydet** only saves the club's own fields.
+- **Club panel (`/rep`):** three short steps explain draft → approval → published; a status filter shows how many posts are in each status; published posts get **Sitede gör**. The posts list comes first; **+ Yeni Etkinlik / Duyuru** and **Düzenle** open `CreatePostForm` in a window. Albums work the same way: **+ Yeni Albüm** shows the album form, and each album's upload form opens with its own **Fotoğraf ekle** button. Deleting an album or photo asks first.
 
 ---
 

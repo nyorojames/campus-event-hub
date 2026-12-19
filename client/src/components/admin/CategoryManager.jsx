@@ -1,112 +1,115 @@
-import { useRef, useState } from 'react';
-import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { useState } from 'react';
+import { Alert, Button, Form, Table } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-// Admin "Kategoriler" tab: add, rename and delete event categories
+// Admin "Kategoriler" page: add, rename and delete event categories.
+// Adding is the small form at the top; renaming happens inside the row.
 const ENDPOINT = '/api/admin/categories';
 
 export default function CategoryManager({ items, onChanged }) {
   const { t } = useLanguage();
-  const nameInputRef = useRef(null);
-
-  // editingId = the category being renamed (null = the form adds a new one)
+  // The "add" form at the top
+  const [newName, setNewName] = useState('');
+  // The row being renamed (null = none) and its typed name
   const [editingId, setEditingId] = useState(null);
-  const [name, setName] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [busyId, setBusyId] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Empty the form and leave edit mode
-  function resetForm() {
-    setEditingId(null);
-    setName('');
+  // One helper for add / rename / delete. Returns true when it worked.
+  async function runRequest(url, options, successText) {
+    setError('');
+    setSuccess('');
+    setBusy(true);
+
+    try {
+      const res = await apiFetch(url, options);
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || t('app.serverError'));
+        return false;
+      }
+
+      setSuccess(successText(data));
+      await onChanged();
+      return true;
+    } catch {
+      setError(t('app.serverError'));
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
 
-  // Fill the form with this category to rename it
-  function startEdit(item) {
+  // Add (POST)
+  async function handleAdd(e) {
+    e.preventDefault();
+    const ok = await runRequest(
+      ENDPOINT,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName }),
+      },
+      (data) => t('admin.structure.category.created', { name: data.category?.name || newName })
+    );
+    if (ok) setNewName('');
+  }
+
+  // Rename (PUT) the row being edited
+  async function handleRename(e) {
+    e.preventDefault();
+    const ok = await runRequest(
+      `${ENDPOINT}/${editingId}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: editName }),
+      },
+      (data) => t('admin.structure.category.updated', { name: data.category?.name || editName })
+    );
+    if (ok) setEditingId(null);
+  }
+
+  // Delete after a confirm box; its posts stay, just without a category
+  function handleDelete(item) {
+    if (!window.confirm(t('admin.structure.category.confirmDelete', { name: item.name }))) {
+      return;
+    }
+    runRequest(`${ENDPOINT}/${item.id}`, { method: 'DELETE' }, () =>
+      t('admin.structure.category.deleted', { name: item.name })
+    );
+  }
+
+  function startRename(item) {
     setError('');
     setSuccess('');
     setEditingId(item.id);
-    setName(item.name);
-    nameInputRef.current?.focus();
+    setEditName(item.name);
   }
-
-  // Add (POST) or rename (PUT) a category
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-    setSubmitting(true);
-
-    const isEditing = editingId !== null;
-    const url = isEditing ? `${ENDPOINT}/${editingId}` : ENDPOINT;
-    const method = isEditing ? 'PUT' : 'POST';
-
-    try {
-      const res = await apiFetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || t('app.serverError'));
-        return;
-      }
-
-      const savedName = data.category?.name || name;
-      resetForm();
-      setSuccess(
-        t(isEditing ? 'admin.structure.category.updated' : 'admin.structure.category.created', {
-          name: savedName,
-        })
-      );
-      await onChanged();
-    } catch {
-      setError(t('app.serverError'));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  // Delete a category after a confirm box; its posts keep working without a category
-  async function handleDelete(item) {
-    setError('');
-    setSuccess('');
-    setBusyId(item.id);
-
-    try {
-      const res = await apiFetch(`${ENDPOINT}/${item.id}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || t('app.serverError'));
-        return;
-      }
-
-      if (editingId === item.id) {
-        resetForm();
-      }
-      setSuccess(t('admin.structure.category.deleted', { name: item.name }));
-      await onChanged();
-    } catch {
-      setError(t('app.serverError'));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  const headingId = 'category-form-heading';
-  const captionId = 'category-table-caption';
 
   return (
     <div>
-      {/* Error / success messages */}
+      {/* Add a category: one field and a button */}
+      <Form onSubmit={handleAdd} className="d-flex flex-wrap gap-2 mb-3">
+        <Form.Control
+          type="text"
+          style={{ maxWidth: '320px' }}
+          required
+          minLength={2}
+          maxLength={100}
+          placeholder={t('admin.structure.category.newPlaceholder')}
+          aria-label={t('admin.structure.category.newPlaceholder')}
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+        />
+        <Button type="submit" variant="primary" disabled={busy}>
+          {t('admin.structure.category.addBtn')}
+        </Button>
+      </Form>
+
       {error && (
         <Alert variant="danger" role="alert">
           {error}
@@ -118,89 +121,57 @@ export default function CategoryManager({ items, onChanged }) {
         </Alert>
       )}
 
-      <Card className="mb-4 shadow-sm">
-        <Card.Body>
-          <h2 id={headingId} className="h5 mb-3">
-            {editingId !== null
-              ? t('admin.structure.category.editTitle')
-              : t('admin.structure.category.addTitle')}
-          </h2>
-
-          <Form
-            method="post"
-            aria-labelledby={headingId}
-            onSubmit={handleSubmit}
-          >
-            <Row className="g-3 align-items-end">
-              <Col md={8}>
-                <Form.Group controlId="category-name">
-                  <Form.Label>{t('common.name')}</Form.Label>
-                  <Form.Control
-                    ref={nameInputRef}
-                    type="text"
-                    name="name"
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    enterKeyHint="done"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-
-              <Col md={4} className="d-flex flex-wrap gap-2">
-                <Button type="submit" variant="primary" disabled={submitting}>
-                  {submitting
-                    ? t('common.saving')
-                    : editingId !== null
-                      ? t('admin.structure.saveChanges')
-                      : t('admin.structure.category.addBtn')}
-                </Button>
-                {editingId !== null && (
-                  <Button
-                    type="button"
-                    variant="outline-secondary"
-                    onClick={resetForm}
-                    disabled={submitting}
-                  >
-                    {t('common.cancel')}
-                  </Button>
-                )}
-              </Col>
-            </Row>
-          </Form>
-        </Card.Body>
-      </Card>
-
-      <div
-        tabIndex={0}
-        role="region"
-        aria-labelledby={captionId}
-        className="table-responsive border rounded bg-white"
-      >
-        {/* The list of categories */}
-        <Table bordered hover size="sm" className="align-middle mb-0">
-          <caption id={captionId} className="visually-hidden">
-            {t('admin.structure.category.title')}
-          </caption>
-          <thead className="table-light">
+      {/* The list; the row being renamed shows a field instead of the name */}
+      <Table hover className="align-middle bg-white border">
+        <thead>
+          <tr>
+            <th scope="col">{t('common.name')}</th>
+            <th scope="col">
+              <span className="visually-hidden">{t('common.actions')}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.length === 0 && (
             <tr>
-              <th scope="col">{t('common.name')}</th>
-              <th scope="col" className="text-end">
-                {t('common.actions')}
-              </th>
+              <td colSpan={2} className="text-center text-muted py-3">
+                {t('admin.structure.category.empty')}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {items.length === 0 && (
-              <tr>
-                <td colSpan={2} className="text-center text-muted py-3">
-                  {t('admin.structure.category.empty')}
+          )}
+          {items.map((item) =>
+            editingId === item.id ? (
+              <tr key={item.id}>
+                <td colSpan={2}>
+                  <Form onSubmit={handleRename} className="d-flex flex-wrap gap-2">
+                    <Form.Control
+                      type="text"
+                      size="sm"
+                      style={{ maxWidth: '320px' }}
+                      required
+                      minLength={2}
+                      maxLength={100}
+                      autoFocus
+                      aria-label={t('admin.structure.category.renameLabel', { name: item.name })}
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                    />
+                    <Button type="submit" size="sm" variant="primary" disabled={busy}>
+                      {t('common.save')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline-secondary"
+                      disabled={busy}
+                      onClick={() => setEditingId(null)}
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                  </Form>
                 </td>
               </tr>
-            )}
-            {items.map((item) => (
+            ) : (
               <tr key={item.id}>
                 <th scope="row" className="fw-semibold">
                   {item.name}
@@ -211,30 +182,28 @@ export default function CategoryManager({ items, onChanged }) {
                     size="sm"
                     variant="outline-secondary"
                     className="me-2"
-                    onClick={() => startEdit(item)}
-                    disabled={busyId === item.id}
+                    disabled={busy}
+                    onClick={() => startRename(item)}
                   >
-                    {t('common.edit')}
+                    {t('admin.structure.category.rename')}
                     <span className="visually-hidden"> {item.name}</span>
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline-danger"
+                    disabled={busy}
                     onClick={() => handleDelete(item)}
-                    disabled={busyId === item.id}
                   >
-                    {busyId === item.id
-                      ? t('common.deleting')
-                      : t('common.delete')}
+                    {t('common.delete')}
                     <span className="visually-hidden"> {item.name}</span>
                   </Button>
                 </td>
               </tr>
-            ))}
-          </tbody>
-        </Table>
-      </div>
+            )
+          )}
+        </tbody>
+      </Table>
     </div>
   );
 }

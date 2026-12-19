@@ -1,14 +1,22 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, ListGroup } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
+import { Alert, Badge, Button, Card, Form, ListGroup } from 'react-bootstrap';
 import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { getStatusBadgeProps } from '../../utils/format.js';
+import { formatDateTime, getStatusBadgeProps } from '../../utils/format.js';
+
+const STATUSES = ['draft', 'pending', 'rejected', 'published'];
 
 // Rep Panel list of my posts, with status badges and edit/submit buttons
 export default function RepPostsList({ posts, onEdit, onSubmitted }) {
   const { locale, t } = useLanguage();
   const [busyPostId, setBusyPostId] = useState(null);
   const [error, setError] = useState('');
+  // 'all' or one status, to find the posts that need something
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const shownPosts =
+    statusFilter === 'all' ? posts : posts.filter((p) => p.status === statusFilter);
 
   // Send a draft or rejected post to the admin
   async function handleSubmitForApproval(post) {
@@ -37,6 +45,35 @@ export default function RepPostsList({ posts, onEdit, onSubmitted }) {
   return (
     <Card className="shadow-sm">
       <Card.Body>
+        {/* How a post goes from draft to the public site */}
+        <ol className="small text-muted ps-3 mb-3">
+          <li>{t('rep.step1')}</li>
+          <li>{t('rep.step2')}</li>
+          <li>{t('rep.step3')}</li>
+        </ol>
+
+        {/* Filter by status, with how many posts each has */}
+        {posts.length > 0 && (
+          <Form.Select
+            size="sm"
+            className="mb-2"
+            style={{ maxWidth: '240px' }}
+            aria-label={t('rep.statusFilter')}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">
+              {t('rep.allStatuses')} ({posts.length})
+            </option>
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {t(`status.${status}`)} (
+                {posts.filter((p) => p.status === status).length})
+              </option>
+            ))}
+          </Form.Select>
+        )}
+
         {error && (
           <Alert variant="danger" role="alert">
             {error}
@@ -45,9 +82,11 @@ export default function RepPostsList({ posts, onEdit, onSubmitted }) {
 
         {posts.length === 0 ? (
           <p className="text-muted mb-0">{t('rep.noPosts')}</p>
+        ) : shownPosts.length === 0 ? (
+          <p className="text-muted mb-0">{t('rep.noPostsWithStatus')}</p>
         ) : (
           <ListGroup variant="flush">
-            {posts.map((post) => {
+            {shownPosts.map((post) => {
               const statusProps = getStatusBadgeProps(post.status, t);
               // Only drafts and rejected posts can be sent for approval
               const canSubmit =
@@ -82,15 +121,24 @@ export default function RepPostsList({ posts, onEdit, onSubmitted }) {
 
                       {post.type === 'event' && (
                         <div className="text-muted small mt-1">
-                          {post.starts_at
-                            ? new Date(post.starts_at).toLocaleString(locale)
-                            : ''}
+                          {formatDateTime(post.starts_at, locale)}
                           {post.venue ? ` · ${post.venue}` : ''}
                         </div>
                       )}
                     </div>
 
                     <div className="d-flex flex-wrap gap-2">
+                      {/* Published posts can be opened on the public site */}
+                      {post.status === 'published' && (
+                        <Link
+                          className="btn btn-sm btn-outline-primary"
+                          to={`/${post.type === 'event' ? 'events' : 'announcements'}/${post.slug}`}
+                        >
+                          {t('rep.viewOnSite')}
+                          <span className="visually-hidden"> {post.title}</span>
+                        </Link>
+                      )}
+
                       <Button
                         type="button"
                         size="sm"

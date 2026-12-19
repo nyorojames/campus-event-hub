@@ -45,7 +45,7 @@ clubs (id, name, slug, description, campus_id, instagram_url, whatsapp_url, is_a
 - `server/src/controllers/{campus,category,club}Controller.js` — HTTP handlers + automatic slug generation for categories and clubs
 - `server/src/routes/{campus,category,club,admin}Routes.js` — Public read endpoints + Admin CRUD routes
 - `client/src/views/{ClubsView,ClubDetailView}.jsx` — Public club directory (campus filter from `components/FilterBar.jsx` with `showCategory={false}`, kept in the URL, e.g. `/clubs?campus=canik`) and club profile page (with Instagram/WhatsApp handoff links)
-- `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Admin Categories CRUD; clubs as a table where **Düzenle** opens one window (react-bootstrap `Modal`) with the club form, the active switch, its reps and **Kulübü sil**
+- `client/src/components/admin/{CategoryManager,ClubsManager}.jsx` — Categories: one field to add, **Yeniden adlandır** renames inside the row, **Sil** asks first (the posts keep working with no category, `SET NULL`); clubs as a table where **Düzenle** opens one window (react-bootstrap `Modal`) with the club form, the active switch, its reps and **Kulübü sil**
 
 ---
 

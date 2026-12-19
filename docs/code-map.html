@@ -266,7 +266,7 @@ const J = [
   skip:{role:'requireClubOwnership already turns students and admins away with 403.'},
   say:'The rep panel posts the form to /api/posts. The ownership middleware checks the club_reps table, so a rep can only post for their own club. The validator refuses status published, so every post has to wait for an admin.'},
  {id:'approve',t:'Admin approves a post',m:'POST',u:'/api/admin/posts/:postId/approve',who:'Admins only.',ret:'{ post } now published, or 409 if it was not pending.',
-  s:{view:['ApprovalQueue (/admin/approval, from the admin bar) lists pending posts oldest first.','client/src/components/admin/ApprovalQueue.jsx'],
+  s:{view:['ApprovalQueue (/admin/approval, from the admin bar) lists pending posts oldest first; İncele opens one, and Onayla ve yayınla sends this request.','client/src/components/admin/ApprovalQueue.jsx'],
    api:['A POST: apiFetch adds the X-CSRF-Token header.'],
    proxy:['Forwards the request to Express on port 3000.'],
    helmet:['Adds security headers to the response.'],
