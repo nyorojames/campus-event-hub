@@ -23,6 +23,7 @@ const router = Router();
 // Every route below needs a logged-in user
 router.use(requireLogin);
 
+// logged in? → belongs to this club? → valid input? → controller.
 // Rep creates an event or announcement (saved as draft or pending)
 router.post(
   '/',

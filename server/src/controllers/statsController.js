@@ -14,17 +14,17 @@ const ONE_YEAR_MS = 1000 * 60 * 60 * 24 * 365;
 // Read this browser's ID from its cookie, or make a new one
 function getVisitorId(req, res) {
   const existing = req.cookies?.[VISITOR_ID_COOKIE];
-  if (typeof existing === 'string' && /^[0-9a-f-]{36}$/.test(existing)) {
-    return existing;
+  if (typeof existing === "string" && /^[0-9a-f-]{36}$/.test(existing)) {
+    return existing; // already has an ID
   }
 
-  const visitorId = crypto.randomUUID();
+  const visitorId = crypto.randomUUID(); // new browser → random ID
   res.cookie(VISITOR_ID_COOKIE, visitorId, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     maxAge: ONE_YEAR_MS,
-    path: '/',
+    path: "/",
   });
   return visitorId;
 }

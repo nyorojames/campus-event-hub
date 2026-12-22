@@ -56,14 +56,11 @@ router.delete(
   removeAlbum
 );
 // Rep uploads up to 10 photos into an album
-router.post(
-  '/:albumId/photos',
-  requireLogin,
-  requireClubOwnership(getClubIdFromAlbumParam),
-  albumIdParamRule,
-  handleValidationErrors,
-  uploadPhotosMiddleware,
-  uploadAlbumPhotos
-);
+router.post('/:albumId/photos',
+  requireLogin,                                    // 1. logged in?
+  requireClubOwnership(getClubIdFromAlbumParam),   // 2. rep of THIS album's club?
+  albumIdParamRule, handleValidationErrors,        // 3. valid album ID?
+  uploadPhotosMiddleware,                          // 4. only now read the file bytes
+  uploadAlbumPhotos);                              // 5. verify and save
 
 export default router;

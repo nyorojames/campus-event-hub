@@ -32,7 +32,7 @@ export async function addPost(req, res) {
 
   try {
     // "Kış Futsal Turnuvası" → "kis-futsal-turnuvasi" (or "-2", "-3" if already taken)
-    const slug = await generateUniqueSlug(title, postSlugExists);
+    const slug = await generateUniqueSlug(title, postSlugExists); // slug generated automatically
     const post = await createPost({
       type,
       // req.clubId was checked by requireClubOwnership
@@ -48,7 +48,7 @@ export async function addPost(req, res) {
       openToNonMembers,
       status,
     });
-    return res.status(201).json({ post });
+    return res.status(201).json({ post }); // 201 = Created
   } catch (err) {
     if (isValidationError(err)) {
       return res.status(400).json({ error: getValidationErrorMessage(err) });

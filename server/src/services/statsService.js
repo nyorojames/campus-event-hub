@@ -64,7 +64,7 @@ export function getOnlineCount() {
   const cutoff = Date.now() - ONLINE_WINDOW_MS;
   for (const [visitorId, lastSeen] of lastSeenByVisitor) {
     if (lastSeen < cutoff) {
-      lastSeenByVisitor.delete(visitorId);
+      lastSeenByVisitor.delete(visitorId); // silent for 90 s → offline
     }
   }
   return lastSeenByVisitor.size;
