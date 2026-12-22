@@ -56,3 +56,15 @@ export async function apiFetch(url, options = {}) {
 
   return res;
 }
+
+// apiFetch + read the JSON + stop with the server's error message if it failed.
+// Example: const data = await apiJson('/api/events');
+// (Pages that must react to one status, like 404 → "not found", use apiFetch.)
+export async function apiJson(url, options) {
+  const res = await apiFetch(url, options);
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+  return data;
+}

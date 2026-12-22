@@ -26,13 +26,8 @@ const MAX_CAPTION_LENGTH = 200;
 
 // GET /api/rep/albums — albums the rep can manage, with their photos
 export async function listRepAlbums(req, res) {
-  try {
-    const albums = await findAlbumsForRep(req.user.id);
-    return res.json({ albums });
-  } catch (err) {
-    console.error('List rep albums failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load albums' });
-  }
+  const albums = await findAlbumsForRep(req.user.id);
+  return res.json({ albums });
 }
 
 // POST /api/albums — create an album (optionally linked to one of the club's events)
@@ -107,20 +102,15 @@ export async function editPhoto(req, res) {
 
 // DELETE /api/albums/:albumId — delete the album and its photo files
 export async function removeAlbum(req, res) {
-  try {
-    const result = await deleteAlbum(req.params.albumId);
-    if (!result) {
-      return res.status(404).json({ error: 'Album not found' });
-    }
-
-    await Promise.all(
-      result.photoPaths.map((photoPath) => deleteUploadFile(photoPath))
-    );
-    return res.json({ ok: true });
-  } catch (err) {
-    console.error('Delete album failed:', err.message);
-    return res.status(500).json({ error: 'Failed to delete album' });
+  const result = await deleteAlbum(req.params.albumId);
+  if (!result) {
+    return res.status(404).json({ error: 'Album not found' });
   }
+
+  await Promise.all(
+    result.photoPaths.map((photoPath) => deleteUploadFile(photoPath))
+  );
+  return res.json({ ok: true });
 }
 
 // POST /api/albums/:albumId/photos — check each photo, save it to disk, then to the database
@@ -176,18 +166,13 @@ export async function uploadAlbumPhotos(req, res) {
 
 // DELETE /api/photos/:photoId — delete the photo row and its file
 export async function removePhoto(req, res) {
-  try {
-    const deleted = await deletePhoto(req.params.photoId);
-    if (!deleted) {
-      return res.status(404).json({ error: 'Photo not found' });
-    }
-
-    await deleteUploadFile(deleted.path);
-    return res.json({ ok: true });
-  } catch (err) {
-    console.error('Delete photo failed:', err.message);
-    return res.status(500).json({ error: 'Failed to delete photo' });
+  const deleted = await deletePhoto(req.params.photoId);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Photo not found' });
   }
+
+  await deleteUploadFile(deleted.path);
+  return res.json({ ok: true });
 }
 
 // GET /api/albums/:slug — public album page
@@ -198,14 +183,9 @@ export async function getPublicAlbumBySlug(req, res) {
     return res.status(404).json({ error: 'Album not found' });
   }
 
-  try {
-    const data = await findPublicAlbumBySlug(slug);
-    if (!data) {
-      return res.status(404).json({ error: 'Album not found' });
-    }
-    return res.json(data);
-  } catch (err) {
-    console.error('Get public album failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load album' });
+  const data = await findPublicAlbumBySlug(slug);
+  if (!data) {
+    return res.status(404).json({ error: 'Album not found' });
   }
+  return res.json(data);
 }

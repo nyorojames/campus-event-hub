@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
-import { apiFetch } from '../utils/api.js';
+import { apiFetch, apiJson } from '../utils/api.js';
 import EventCard from '../components/EventCard.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
@@ -65,13 +65,9 @@ export default function HomeView({
         if (selectedCategory) query.set("category", selectedCategory);
 
         const queryString = query.toString(); // "campus=canik&category=spor"
-        const res = await apiFetch(
+        const data = await apiJson(
           queryString ? `/api/events?${queryString}` : "/api/events",
         );
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
         if (!cancelled) setEvents(data.events || []);
       } catch (err) {
         if (!cancelled) setError(err.message || t("home.loadError"));

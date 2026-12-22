@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router-dom';
-import { apiFetch } from '../utils/api.js';
+import { apiJson } from '../utils/api.js';
 import { getCampusBadgeProps } from '../utils/campusBadge.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import ClubSocialLinks from '../components/ClubSocialLinks.jsx';
@@ -29,11 +29,7 @@ export default function ClubsView() {
         : '/api/clubs';
 
       try {
-        const res = await apiFetch(url);
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
+        const data = await apiJson(url);
         if (!cancelled) setClubs(data.clubs || []);
       } catch (err) {
         if (!cancelled) setError(err.message || t('clubs.loadError'));

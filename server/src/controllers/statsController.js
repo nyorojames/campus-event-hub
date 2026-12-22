@@ -32,22 +32,17 @@ function getVisitorId(req, res) {
 // GET /api/visits/ping — called when the site opens and every 30 seconds.
 // Counts the visit, marks this browser online, returns the numbers.
 export async function pingVisit(req, res) {
-  try {
-    // 1. Count the visit (once per IP every 2 hours)
-    await recordVisit(req.ip);
-    // 2. Remember this browser is online now
-    markOnline(getVisitorId(req, res));
+  // 1. Count the visit (once per IP every 2 hours)
+  await recordVisit(req.ip);
+  // 2. Remember this browser is online now
+  markOnline(getVisitorId(req, res));
 
-    // 3. Read the numbers and send them back
-    const totals = await getVisitTotals();
-    res.set('Cache-Control', 'no-store');
-    return res.json({
-      totalVisits: totals.total_visits,
-      todayVisits: totals.today_visits, // shown in the footer
-      onlineUsers: getOnlineCount(),
-    });
-  } catch (err) {
-    console.error('Visit ping failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load site stats' });
-  }
+  // 3. Read the numbers and send them back
+  const totals = await getVisitTotals();
+  res.set('Cache-Control', 'no-store');
+  return res.json({
+    totalVisits: totals.total_visits,
+    todayVisits: totals.today_visits, // shown in the footer
+    onlineUsers: getOnlineCount(),
+  });
 }

@@ -36,13 +36,8 @@ function buildSitemapGroups({ campuses, categories, clubs, posts, albums }) {
 
 // GET /api/sitemap — the links shown on the /sitemap page
 export async function getSitemapJson(req, res) {
-  try {
-    const groups = buildSitemapGroups(await getSitemapData());
-    // Built fresh every time, so new posts appear right away
-    res.set('Cache-Control', 'no-store');
-    return res.json({ groups });
-  } catch (err) {
-    console.error('Load sitemap failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load sitemap' });
-  }
+  const groups = buildSitemapGroups(await getSitemapData());
+  // Built fresh every time, so new posts appear right away
+  res.set('Cache-Control', 'no-store');
+  return res.json({ groups });
 }

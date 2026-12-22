@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { apiFetch } from '../utils/api.js';
+import { apiJson } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 // Order of the sections (each name matches a group from GET /api/sitemap)
@@ -24,10 +24,8 @@ export default function SitemapView() {
   useEffect(() => {
     let cancelled = false;
 
-    apiFetch('/api/sitemap')
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    apiJson('/api/sitemap')
+      .then((data) => {
         if (!cancelled) setGroups(data.groups);
       })
       .catch(() => {

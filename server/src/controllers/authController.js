@@ -70,56 +70,46 @@ export async function register(req, res) {
 export async function login(req, res) {
   const { email, password, rememberMe } = req.body;
 
-  try {
-    const row = await findUserByEmail(email);
-    const passwordMatches = row
-      ? await bcrypt.compare(password, row.password_hash)
-      : false;
+  const row = await findUserByEmail(email);
+  const passwordMatches = row
+    ? await bcrypt.compare(password, row.password_hash)
+    : false;
 
-    // Same message for wrong email and wrong password, so nobody can test which emails exist
-    if (!row || !passwordMatches) {
-      return res.status(401).json({ error: 'Invalid email or password' });
-    }
-
-    // New session ID on login, so an ID someone planted before login is useless
-    await regenerateSession(req);
-    req.session.userId = row.id;
-    if (rememberMe) {
-      // "Remember me": cookie stays after the browser is closed
-      req.session.cookie.maxAge = REMEMBER_ME_MAX_AGE;
-    } else {
-      // Otherwise: cookie is deleted when the browser closes
-      req.session.cookie.expires = false;
-    }
-    await saveSession(req);
-    clearCsrfCookie(res);
-
-    // Never send password_hash to the browser
-    const user = {
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      role: row.role,
-    };
-
-    return res.json({ user });
-  } catch (err) {
-    console.error('Login failed:', err.message);
-    return res.status(500).json({ error: 'Login failed' });
+  // Same message for wrong email and wrong password, so nobody can test which emails exist
+  if (!row || !passwordMatches) {
+    return res.status(401).json({ error: 'Invalid email or password' });
   }
+
+  // New session ID on login, so an ID someone planted before login is useless
+  await regenerateSession(req);
+  req.session.userId = row.id;
+  if (rememberMe) {
+    // "Remember me": cookie stays after the browser is closed
+    req.session.cookie.maxAge = REMEMBER_ME_MAX_AGE;
+  } else {
+    // Otherwise: cookie is deleted when the browser closes
+    req.session.cookie.expires = false;
+  }
+  await saveSession(req);
+  clearCsrfCookie(res);
+
+  // Never send password_hash to the browser
+  const user = {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+  };
+
+  return res.json({ user });
 }
 
 // POST /api/auth/logout — delete the session and the cookies
 export async function logout(req, res) {
-  try {
-    await destroySession(req);
-    res.clearCookie('connect.sid', cookieClearOptions);
-    clearCsrfCookie(res);
-    return res.json({ ok: true });
-  } catch (err) {
-    console.error('Logout failed:', err.message);
-    return res.status(500).json({ error: 'Logout failed' });
-  }
+  await destroySession(req);
+  res.clearCookie('connect.sid', cookieClearOptions);
+  clearCsrfCookie(res);
+  return res.json({ ok: true });
 }
 
 // GET /api/me — who is logged in? (App.jsx asks this when the site opens)
@@ -128,21 +118,16 @@ export async function me(req, res) {
     return res.json({ user: null });
   }
 
-  try {
-    // Read the user again, so a role change by the admin shows up right away
-    const user = await findUserById(req.session.userId);
+  // Read the user again, so a role change by the admin shows up right away
+  const user = await findUserById(req.session.userId);
 
-    if (!user) {
-      // The user was deleted: log them out
-      await destroySession(req);
-      res.clearCookie('connect.sid', cookieClearOptions);
-      clearCsrfCookie(res);
-      return res.json({ user: null });
-    }
-
-    return res.json({ user });
-  } catch (err) {
-    console.error('/api/me failed:', err.message);
-    return res.status(500).json({ error: 'Failed to load current user' });
+  if (!user) {
+    // The user was deleted: log them out
+    await destroySession(req);
+    res.clearCookie('connect.sid', cookieClearOptions);
+    clearCsrfCookie(res);
+    return res.json({ user: null });
   }
+
+  return res.json({ user });
 }

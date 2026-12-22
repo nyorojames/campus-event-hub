@@ -81,7 +81,10 @@ app.use('/api', (req, res) => {
   return res.status(404).json({ error: 'API endpoint not found' });
 });
 
-// Last stop for any other error → 400 (broken JSON) or 500 JSON
+// Last stop for any other error → 400 (broken JSON) or 500 JSON.
+// Express 5 sends an error thrown in an async controller here by itself,
+// so controllers only use try/catch when they answer a special error
+// differently (e.g. a duplicate email → 409).
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON request body' });

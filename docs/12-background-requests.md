@@ -44,7 +44,7 @@ Every page talks to the server with **background requests**: `apiFetch()` sends 
 | `403` | Not allowed (wrong role, not your club, or a missing/wrong CSRF token) | `requireRole`, `requireClubOwnership`, `csrfErrorHandler` |
 | `404` | Does not exist | The controller |
 | `409` | Conflict (name already taken, post no longer pending) | The controller |
-| `500` | Server error | The `catch` in the controller |
+| `500` | Server error | The error handler at the end of `server/src/index.js` (Express 5 sends it any error thrown in an `async` controller) |
 
 ---
 
@@ -57,6 +57,17 @@ const data = await res.json();                                          // 2. re
 if (!res.ok) { setError(data.error); return; }                          // 3. failed → show the error
 setSomething(data.something);                                           // 4. worked → state → React redraws
 ```
+
+Steps 1–3 are so common that `api.js` has a short form, **`apiJson`**: it sends, reads the JSON, and **throws** the server's `error` message if the request failed. The page catches it and shows it:
+```js
+try {
+  const data = await apiJson('/api/events');   // 1–3 in one line
+  setEvents(data.events);                      // 4.
+} catch (err) {
+  setError(err.message);                       // the server's message, e.g. "Album not found"
+}
+```
+Pages that must react to one status code use `apiFetch` itself, e.g. the detail pages check `res.status === 404` to show "not found".
 
 **When it runs:**
 - **When a page opens:** inside `useEffect`, to load the page's data (GET).
@@ -75,7 +86,10 @@ Vite proxy (5173 → 3000)
   → controllers/*.js (HTTP: status codes, res.json)
   → services/*.js (Sequelize → PostgreSQL)
   → res.json(...) back the same way
+  (any unexpected error on the way → the error handler at the end of index.js → 500 JSON)
 ```
+
+**Why most controllers have no `try/catch`:** in Express 5, an error thrown inside an `async` controller (for example the database is down) goes to the error handler at the end of `index.js` by itself, which logs it and answers `500 { error: 'Internal server error' }`. Controllers only keep a `try/catch` when they answer a known error differently: a duplicate name → `409`, a missing club/campus/category → `400`, or a failed photo upload that must delete the files it already saved.
 
 **How to find one:** search for the URL in `client/src` to find who sends it. The first part of the URL tells you the route file: `/api/admin/...` → `server/src/routes/adminRoutes.js`, `/api/posts/...` → `postRoutes.js`, `/api/albums/...` → `albumRoutes.js`, and so on (all listed in `server/src/index.js`).
 
@@ -180,6 +194,9 @@ A: No. The post is already in the `posts` state from `GET /api/admin/posts`. `op
 
 **Q: How does the page update without reloading?**
 A: The JSON answer goes into React state (`setPosts`, `setNotice`), and React redraws only the parts that use that state.
+
+**Q: Most controllers have no `try/catch`. What happens if the database fails?**
+A: The `await` throws, and Express 5 passes the error to the error handler at the end of `index.js`. It logs the error and answers `500 { error: 'Internal server error' }`, so the page shows an error instead of waiting forever. A controller only has a `try/catch` when it answers a known error differently, like a duplicate name → `409`.
 
 ---
 
