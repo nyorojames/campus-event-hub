@@ -37,7 +37,7 @@ We prevent CSRF using **`csrf-csrf`** (`doubleCsrf` signed double-submit cookie 
 - `server/src/controllers/csrfController.js` — `getCsrfToken` issuing `{ csrfToken }`
 - `server/src/routes/csrfRoutes.js` — Exposes `GET /api/csrf-token`
 - `server/src/index.js` — Applies `doubleCsrfProtection` to `/api` and `csrfErrorHandler` after all API routes
-- `client/src/utils/api.js` — `apiFetch()` automatically fetches/caches `X-CSRF-Token` in RAM for `POST`/`PUT`/`PATCH`/`DELETE` and provides `clearCsrfToken()`; `apiJson()` is `apiFetch` + read the JSON + throw the server's error message
+- `client/src/utils/api.js` — `apiFetch()` automatically fetches/caches `X-CSRF-Token` in RAM for `POST`/`PUT`/`PATCH`/`DELETE` and provides `clearCsrfToken()`
 
 ---
 

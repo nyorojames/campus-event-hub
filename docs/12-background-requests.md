@@ -58,17 +58,6 @@ if (!res.ok) { setError(data.error); return; }                          // 3. fa
 setSomething(data.something);                                           // 4. worked → state → React redraws
 ```
 
-Steps 1–3 are so common that `api.js` has a short form, **`apiJson`**: it sends, reads the JSON, and **throws** the server's `error` message if the request failed. The page catches it and shows it:
-```js
-try {
-  const data = await apiJson('/api/events');   // 1–3 in one line
-  setEvents(data.events);                      // 4.
-} catch (err) {
-  setError(err.message);                       // the server's message, e.g. "Album not found"
-}
-```
-Pages that must react to one status code use `apiFetch` itself, e.g. the detail pages check `res.status === 404` to show "not found".
-
 **When it runs:**
 - **When a page opens:** inside `useEffect`, to load the page's data (GET).
 - **When the user clicks:** inside a handler such as `handleApprove` or `handleSubmit`, to change data (POST/PUT/PATCH/DELETE).

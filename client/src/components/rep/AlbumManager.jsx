@@ -9,7 +9,7 @@ import {
   Spinner,
 } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { apiJson } from '../../utils/api.js';
+import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 // Upload form under each album: pick photos, optional caption, upload
@@ -43,10 +43,14 @@ function AlbumUploadForm({ albumId, albumTitle, onUploaded }) {
         formData.append('photos', file);
       }
 
-      const data = await apiJson(`/api/albums/${albumId}/photos`, {
+      const res = await apiFetch(`/api/albums/${albumId}/photos`, {
         method: 'POST',
         body: formData,
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
 
       setCaption('');
       setFiles([]);
@@ -155,11 +159,15 @@ function InlineEditForm({ url, field, initialValue, label, maxLength, minLength,
     setSaving(true);
     setError('');
     try {
-      await apiJson(url, {
+      const res = await apiFetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [field]: value }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
       await onSaved();
     } catch (err) {
       setError(err.message || t('app.serverError'));
@@ -243,7 +251,7 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     setCreating(true);
 
     try {
-      const data = await apiJson('/api/albums', {
+      const res = await apiFetch('/api/albums', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -252,6 +260,10 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
           postId: postId ? Number(postId) : null,
         }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
 
       setTitle('');
       setPostId('');
@@ -278,9 +290,13 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     setActionError('');
     setBusyId(`album-${album.id}`);
     try {
-      await apiJson(`/api/albums/${album.id}`, {
+      const res = await apiFetch(`/api/albums/${album.id}`, {
         method: 'DELETE',
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
       await onChanged();
     } catch (err) {
       setActionError(err.message || t('app.serverError'));
@@ -297,9 +313,13 @@ export default function AlbumManager({ clubs, posts, albums, onChanged }) {
     setActionError('');
     setBusyId(`photo-${photoId}`);
     try {
-      await apiJson(`/api/photos/${photoId}`, {
+      const res = await apiFetch(`/api/photos/${photoId}`, {
         method: 'DELETE',
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
       await onChanged();
     } catch (err) {
       setActionError(err.message || t('app.serverError'));

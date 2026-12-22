@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Form, Modal, Spinner, Table } from 'react-bootstrap';
-import { apiFetch, apiJson } from '../../utils/api.js';
+import { apiFetch } from '../../utils/api.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { formatDateTime } from '../../utils/format.js';
 
@@ -27,7 +27,11 @@ export default function ApprovalQueue({ onChanged }) {
 
   // Get the pending posts (oldest first)
   const fetchPosts = useCallback(async () => {
-    const data = await apiJson('/api/admin/posts');
+    const res = await apiFetch('/api/admin/posts');
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
     return data.posts || [];
   }, []);
 

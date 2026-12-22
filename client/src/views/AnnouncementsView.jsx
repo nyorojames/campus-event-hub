@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { useSearchParams } from 'react-router-dom';
-import { apiJson } from '../utils/api.js';
+import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 import AnnouncementCard from '../components/AnnouncementCard.jsx';
@@ -32,11 +32,15 @@ export default function AnnouncementsView() {
         if (selectedCategory) query.set('category', selectedCategory);
 
         const queryString = query.toString();
-        const data = await apiJson(
+        const res = await apiFetch(
           queryString
             ? `/api/announcements?${queryString}`
             : '/api/announcements'
         );
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
         if (!cancelled) setAnnouncements(data.announcements || []);
       } catch (err) {
         if (!cancelled) setError(err.message || t('announcements.loadError'));

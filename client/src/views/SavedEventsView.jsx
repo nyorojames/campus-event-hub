@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { apiJson } from '../utils/api.js';
+import { apiFetch } from '../utils/api.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import EventCard from '../components/EventCard.jsx';
 
@@ -21,7 +21,11 @@ export default function SavedEventsView({ user, savedEventIds, onToggleSave }) {
       setError('');
 
       try {
-        const data = await apiJson('/api/saved-events');
+        const res = await apiFetch('/api/saved-events');
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
         if (!cancelled) setEvents(data.events || []);
       } catch (err) {
         if (!cancelled) setError(err.message || '__fallback__');
