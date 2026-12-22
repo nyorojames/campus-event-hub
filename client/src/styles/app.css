@@ -310,6 +310,67 @@ search {
   background: #0b1220;
 }
 
+/* ---------- Photo upload (Rep Panel) ---------- */
+
+/* The big box you click or drop photos on (a <label> for the hidden file input) */
+.upload-dropzone {
+  display: block;
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 2px dashed #b8c4e6;
+  border-radius: var(--hub-radius);
+  background: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.is-dragging {
+  border-color: var(--hub-blue);
+  background: rgba(35, 72, 196, 0.06);
+}
+
+/* Keyboard focus is on the hidden input just before the box: show it on the box */
+input:focus-visible + .upload-dropzone {
+  outline: 3px solid rgba(35, 72, 196, 0.4);
+  outline-offset: 2px;
+}
+
+.upload-dropzone.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.upload-dropzone-icon {
+  color: var(--hub-blue);
+}
+
+/* A chosen photo before upload, with its × button in the corner */
+.upload-preview {
+  position: relative;
+}
+
+.upload-preview-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: #e9ecef;
+}
+
+.upload-preview-remove {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  padding: 0.4rem;
+  border-radius: 50%;
+  background-color: #fff;
+  opacity: 0.9;
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.3);
+}
+
 /* ---------- Sitemap ---------- */
 
 .sitemap-section {

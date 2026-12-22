@@ -132,7 +132,7 @@ Vite proxy (5173 → 3000)
 | New album | `POST /api/albums` | `rep/AlbumManager.jsx` |
 | Rename an album | `PATCH /api/albums/:id` | `rep/AlbumManager.jsx` |
 | Delete an album | `DELETE /api/albums/:id` | `rep/AlbumManager.jsx` |
-| Upload photos | `POST /api/albums/:id/photos` (body is `FormData`, not JSON) | `rep/AlbumManager.jsx` |
+| Upload photos | `POST /api/albums/:id/photos` (body is `FormData`, not JSON) | `rep/AlbumUploadForm.jsx` |
 | Change a caption | `PATCH /api/photos/:id` | `rep/AlbumManager.jsx` |
 | Delete a photo | `DELETE /api/photos/:id` | `rep/AlbumManager.jsx` |
 
