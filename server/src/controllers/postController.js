@@ -17,8 +17,6 @@ import {
 import { cleanSlug, generateUniqueSlug } from '../utils/slugify.js';
 import {
   isForeignKeyViolation,
-  isValidationError,
-  getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
 // POST /api/posts — rep creates an event or announcement
@@ -50,9 +48,6 @@ export async function addPost(req, res) {
     });
     return res.status(201).json({ post }); // 201 = Created
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isForeignKeyViolation(err)) {
       return res
         .status(400)
@@ -115,9 +110,6 @@ export async function editPost(req, res) {
 
     return res.json({ post });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isForeignKeyViolation(err)) {
       return res
         .status(400)

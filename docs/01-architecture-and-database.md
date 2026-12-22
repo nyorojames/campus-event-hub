@@ -62,10 +62,10 @@ Defined in both `schema.sql` and Sequelize models:
 
 ---
 
-## 5. Two-Layer Validation & Seed Safety
-1. **Boundary validation (`express-validator`):** `server/src/middleware/validators/*.js` validates shapes, lengths, IDs, URLs, and normalizes optional empty strings (`emptyToNull`) before controllers execute.
-2. **Model validation (Sequelize):** Model validators (`isEmail`, `isIn`, `isUrl`, `len`, `min`, `is`) enforce invariants even when called internally by services or `seed.js`.
-3. **Auto-sync safety:** Both `index.js` and `seed.js` call `await sequelize.sync()` (creates missing tables without `{ force: true }`, preserving existing rows). Allowed values (roles, post types and statuses) are checked by the models' `validate: { isIn }` before anything is saved; `schema.sql` also has the same `CHECK` constraints for a database built from it.
+## 5. Validation & Seed Safety
+1. **Input validation (`express-validator`):** `server/src/middleware/validators/*.js` checks every value a user sends (lengths, emails, IDs, URLs, allowed roles/types/statuses) and normalizes optional empty strings (`emptyToNull`) before the controller runs. Each rule lives only here; the models have no `validate: {...}` rules repeating them.
+2. **Database rules:** the models define the columns' `NOT NULL`, `UNIQUE` and foreign keys, so PostgreSQL itself refuses a missing value, a duplicate (e.g. email → `409`) or a link to a row that does not exist. `schema.sql` adds `CHECK` constraints for the allowed roles, post types and statuses (and visit count ≥ 0); the project database was built from it.
+3. **Auto-sync safety:** Both `index.js` and `seed.js` call `await sequelize.sync()` (creates missing tables without `{ force: true }`, preserving existing rows). A table created only by `sync()` gets `NOT NULL`, `UNIQUE` and foreign keys, but not the `CHECK` constraints from `schema.sql`.
 
 ---
 

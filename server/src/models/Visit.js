@@ -15,10 +15,6 @@ const Visit = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 0,
-      validate: {
-        isInt: true,
-        min: 0,
-      },
     },
   },
   {

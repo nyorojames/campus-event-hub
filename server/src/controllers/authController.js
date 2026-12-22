@@ -7,8 +7,6 @@ import {
 import { clearCsrfCookie } from '../middleware/csrfMiddleware.js';
 import {
   isUniqueViolation,
-  isValidationError,
-  getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
 const REMEMBER_ME_MAX_AGE = 1000 * 60 * 60 * 24 * 30; // 30 days in ms
@@ -54,9 +52,6 @@ export async function register(req, res) {
 
     return res.status(201).json({ user });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     // users.email is UNIQUE, so a second account with the same email is refused
     if (isUniqueViolation(err)) {
       return res.status(409).json({ error: 'An account with this email already exists' });

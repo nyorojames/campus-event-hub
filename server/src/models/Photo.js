@@ -21,9 +21,6 @@ const Photo = sequelize.define(
     path: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        notEmpty: { msg: 'Photo path is required' },
-      },
     },
     caption: {
       type: DataTypes.TEXT,

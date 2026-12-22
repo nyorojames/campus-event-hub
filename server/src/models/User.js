@@ -17,22 +17,11 @@ const User = sequelize.define(
     name: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        notEmpty: { msg: 'Name is required' },
-        len: {
-          args: [2, 100],
-          msg: 'Name must be between 2 and 100 characters',
-        },
-      },
     },
     email: {
       type: DataTypes.TEXT,
       allowNull: false,
       unique: true,
-      validate: {
-        notEmpty: { msg: 'Email is required' },
-        isEmail: { msg: 'Valid email address is required' },
-      },
     },
     // VIRTUAL: not a column. We set `password`; the hook saves `password_hash`.
     password: {
@@ -41,21 +30,12 @@ const User = sequelize.define(
     password_hash: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        notEmpty: true,
-      },
     },
     // student, club_rep or admin
     role: {
       type: DataTypes.TEXT,
       allowNull: false,
       defaultValue: 'student',
-      validate: {
-        isIn: {
-          args: [['student', 'club_rep', 'admin']],
-          msg: 'Role must be student, club_rep, or admin',
-        },
-      },
     },
     created_at: {
       type: DataTypes.DATE,

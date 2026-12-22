@@ -18,8 +18,6 @@ import {
 import { cleanSlug, generateUniqueSlug } from '../utils/slugify.js';
 import {
   isForeignKeyViolation,
-  isValidationError,
-  getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
 const MAX_CAPTION_LENGTH = 200;
@@ -53,9 +51,6 @@ export async function addAlbum(req, res) {
     const album = await createAlbum({ clubId, postId, title, slug });
     return res.status(201).json({ album: { ...album, photos: [] } });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isForeignKeyViolation(err)) {
       return res
         .status(400)
@@ -68,36 +63,20 @@ export async function addAlbum(req, res) {
 
 // PATCH /api/albums/:albumId — rename an album
 export async function editAlbum(req, res) {
-  try {
-    const album = await updateAlbumTitle(req.params.albumId, req.body.title);
-    if (!album) {
-      return res.status(404).json({ error: 'Album not found' });
-    }
-    return res.json({ album });
-  } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
-    console.error('Update album failed:', err.message);
-    return res.status(500).json({ error: 'Failed to update album' });
+  const album = await updateAlbumTitle(req.params.albumId, req.body.title);
+  if (!album) {
+    return res.status(404).json({ error: 'Album not found' });
   }
+  return res.json({ album });
 }
 
 // PATCH /api/photos/:photoId — change a photo's caption
 export async function editPhoto(req, res) {
-  try {
-    const photo = await updatePhotoCaption(req.params.photoId, req.body.caption);
-    if (!photo) {
-      return res.status(404).json({ error: 'Photo not found' });
-    }
-    return res.json({ photo });
-  } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
-    console.error('Update photo failed:', err.message);
-    return res.status(500).json({ error: 'Failed to update photo' });
+  const photo = await updatePhotoCaption(req.params.photoId, req.body.caption);
+  if (!photo) {
+    return res.status(404).json({ error: 'Photo not found' });
   }
+  return res.json({ photo });
 }
 
 // DELETE /api/albums/:albumId — delete the album and its photo files

@@ -26,22 +26,11 @@ const Album = sequelize.define(
     title: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        notEmpty: { msg: 'Album title is required' },
-        len: {
-          args: [2, 160],
-          msg: 'Album title must be between 2 and 160 characters',
-        },
-      },
     },
     slug: {
       type: DataTypes.TEXT,
       allowNull: false,
       unique: true,
-      validate: {
-        notEmpty: true,
-        is: /^[a-z0-9-]+$/,
-      },
     },
     created_at: {
       type: DataTypes.DATE,

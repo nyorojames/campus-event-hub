@@ -10,13 +10,3 @@ export function isUniqueViolation(err) {
 export function isForeignKeyViolation(err) {
   return err?.name === 'SequelizeForeignKeyConstraintError';
 }
-
-// A model rule (e.g. len, isEmail) refused the value
-export function isValidationError(err) {
-  return err?.name === 'SequelizeValidationError';
-}
-
-// The first validation message, to show to the user
-export function getValidationErrorMessage(err) {
-  return err?.errors?.[0]?.message || 'Invalid input';
-}

@@ -13,12 +13,6 @@ const Post = sequelize.define(
     type: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        isIn: {
-          args: [['event', 'announcement']],
-          msg: 'Post type must be event or announcement',
-        },
-      },
     },
     // The club that posted it
     club_id: {
@@ -51,29 +45,15 @@ const Post = sequelize.define(
     title: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        notEmpty: { msg: 'Post title is required' },
-        len: {
-          args: [3, 200],
-          msg: 'Title must be between 3 and 200 characters',
-        },
-      },
     },
     slug: {
       type: DataTypes.TEXT,
       allowNull: false,
       unique: true,
-      validate: {
-        notEmpty: true,
-        is: /^[a-z0-9-]+$/,
-      },
     },
     body: {
       type: DataTypes.TEXT,
       allowNull: false,
-      validate: {
-        notEmpty: { msg: 'Post body is required' },
-      },
     },
     // Only events have a date and venue
     starts_at: {
@@ -94,12 +74,6 @@ const Post = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: false,
       defaultValue: 'draft',
-      validate: {
-        isIn: {
-          args: [['draft', 'pending', 'published', 'rejected']],
-          msg: 'Invalid post status',
-        },
-      },
     },
     // The admin who approved or rejected it
     reviewed_by: {

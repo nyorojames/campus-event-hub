@@ -8,8 +8,6 @@ import {
 import { generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,
-  isValidationError,
-  getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
 // GET /api/categories — all categories
@@ -30,9 +28,6 @@ export async function addCategory(req, res) {
     const category = await createCategory({ name, slug });
     return res.status(201).json({ category });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isUniqueViolation(err)) {
       return res
         .status(409)
@@ -55,9 +50,6 @@ export async function editCategory(req, res) {
     }
     return res.json({ category });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isUniqueViolation(err)) {
       return res
         .status(409)

@@ -71,7 +71,7 @@ Both share club ownership, author/reviewer foreign keys, category/campus filters
 - **Deep dive:** [`docs/10-visitor-counter-online-users-and-sitemap.md`](docs/10-visitor-counter-online-users-and-sitemap.md)
 
 ### 13. If I ask you to add a new role or change a rule right now, where would you do it?
-- **Database (`schema.sql` + `server/src/models/User.js`):** Update the `role` enum (`CHECK` constraint in `schema.sql`, and Sequelize `isIn`).
+- **Database (`schema.sql`):** Update the `role` `CHECK` constraint (`users_role_check`) to allow the new role.
 - **Server validation & guards (`server/src/middleware/validators/userValidator.js`, `server/src/middleware/authMiddleware.js`, `server/src/routes/*Routes.js`):** Update `updateUserRoleRules`, `requireRole(...)`, or `requireClubOwnership`.
 - **Frontend UI (`client/src/App.jsx`, `Navbar.jsx`, `client/src/components/admin/UsersManager.jsx`, `client/src/i18n/translations.js`):** Update `<ProtectedRoute allowedRoles={...}>`, role badges/action buttons, and TR/EN labels.
 
@@ -81,11 +81,11 @@ Both share club ownership, author/reviewer foreign keys, category/campus filters
 - **Why `beforeValidate` and not `beforeCreate`?** Sequelize's order is `beforeValidate → validate → beforeCreate → INSERT`. `password_hash` is `allowNull: false`, so it must be filled in before validation.
 
 ### 15. What kinds of validation do you use?
-Four layers, each catching what the one before it cannot:
+Three layers, and each rule is written only once per layer:
 1. **Browser (HTML):** `required`, `minLength`, `maxLength`, `type="email"`, `accept=` in the React forms. Convenience only: Postman/curl skip it.
-2. **`express-validator`** (`server/src/middleware/validators/*.js`), in the route chain before the controller. The real API check; it also sanitizes (`trim`, `toLowerCase`, `toInt`). Failure → `400` and the controller never runs.
-3. **Sequelize model validators** (`validate: { isEmail, len, isIn }` in `server/src/models/`). Guard every write, from any code path (seed, admin tools). Errors → `400`.
-4. **PostgreSQL constraints:** `NOT NULL`, `UNIQUE` (duplicate email → `409`), foreign keys, `CHECK` (in `schema.sql`). The last line of defence if the code has a bug.
+2. **`express-validator`** (`server/src/middleware/validators/*.js`), in the route chain before the controller. The real check for everything a user sends; it also sanitizes (`trim`, `toLowerCase`, `toInt`). Failure → `400` and the controller never runs.
+3. **PostgreSQL constraints:** `NOT NULL`, `UNIQUE` (duplicate email → `409`), foreign keys, and `CHECK` for the allowed roles, post types and statuses (`schema.sql`). The last line of defence if the code has a bug.
+- **Why no Sequelize `validate: {...}` rules?** They repeated express-validator, and the two had drifted apart (e.g. title 160 vs 200 characters). Now a length or format rule lives in one file.
 - Uploads add `multer` size/count/type limits plus a magic-byte check.
 
 ---

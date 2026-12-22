@@ -44,7 +44,7 @@ Events and announcements live in **one shared `posts` table**, differentiated by
 ---
 
 ## 4. Files & Responsibilities
-- `server/src/models/Post.js` — Schema, `type` & `status` `isIn` validations, and composite indexes (`idx_posts_public_events`, `idx_posts_club_status`, `idx_posts_status_created`)
+- `server/src/models/Post.js` — Columns (`NOT NULL`, unique `slug`, foreign keys) and composite indexes (`idx_posts_public_events`, `idx_posts_club_status`, `idx_posts_status_created`)
 - `server/src/services/postService.js` — Queries for public feeds, rep lists, moderation queue, and approve/reject updates
 - `server/src/controllers/postController.js` — Public handlers, rep create/edit/submit, admin approve/reject
 - `server/src/middleware/validators/postValidator.js` — Validation rules for creating, updating, filtering, and rejecting posts (`reason` 5–500 chars)

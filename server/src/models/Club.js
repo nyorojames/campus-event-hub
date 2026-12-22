@@ -14,26 +14,12 @@ const Club = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: false,
       unique: true,
-      validate: {
-        notEmpty: { msg: 'Club name is required' },
-        len: {
-          args: [2, 120],
-          msg: 'Club name must be between 2 and 120 characters',
-        },
-      },
     },
     // URL name made from the club name, e.g. /clubs/doga-ve-spor
     slug: {
       type: DataTypes.TEXT,
       allowNull: false,
       unique: true,
-      validate: {
-        notEmpty: { msg: 'Club slug is required' },
-        is: {
-          args: /^[a-z0-9-]+$/,
-          msg: 'Slug may contain only lowercase letters, numbers, and hyphens',
-        },
-      },
     },
     description: {
       type: DataTypes.TEXT,
@@ -49,22 +35,10 @@ const Club = sequelize.define(
     instagram_url: {
       type: DataTypes.TEXT,
       allowNull: true,
-      validate: {
-        isUrl: {
-          args: { protocols: ['http', 'https'], require_protocol: true },
-          msg: 'Instagram URL must be a valid http(s) URL',
-        },
-      },
     },
     whatsapp_url: {
       type: DataTypes.TEXT,
       allowNull: true,
-      validate: {
-        isUrl: {
-          args: { protocols: ['http', 'https'], require_protocol: true },
-          msg: 'WhatsApp URL must be a valid http(s) URL',
-        },
-      },
     },
     // false = hidden from the public pages
     is_active: {

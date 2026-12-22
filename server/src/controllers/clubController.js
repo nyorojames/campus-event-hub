@@ -20,8 +20,6 @@ import { cleanSlug, generateUniqueSlug } from '../utils/slugify.js';
 import {
   isUniqueViolation,
   isForeignKeyViolation,
-  isValidationError,
-  getValidationErrorMessage,
 } from '../utils/dbErrors.js';
 
 // GET /api/clubs — active clubs (?campus= filter)
@@ -89,9 +87,6 @@ export async function addClub(req, res) {
     });
     return res.status(201).json({ club });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isUniqueViolation(err)) {
       return res
         .status(409)
@@ -124,9 +119,6 @@ export async function editClub(req, res) {
     }
     return res.json({ club });
   } catch (err) {
-    if (isValidationError(err)) {
-      return res.status(400).json({ error: getValidationErrorMessage(err) });
-    }
     if (isUniqueViolation(err)) {
       return res
         .status(409)
